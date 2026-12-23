@@ -1,3 +1,7 @@
+## Purpose
+
+Lập lịch ôn tập độc lập theo mục tiêu và cấp độ.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T19-A · Ôn theo mục tiêu

@@ -1,3 +1,7 @@
+## Purpose
+
+Chỉ đưa vào bản phát hành những nội dung và tài sản có bằng chứng duyệt phù hợp.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T20-A · Duyệt gói nội dung

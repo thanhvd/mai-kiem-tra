@@ -1,3 +1,7 @@
+## Purpose
+
+Giữ môi trường phát triển và bản dựng web có thể tái lập từ một lockfile.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T01-A · Khởi tạo workspace

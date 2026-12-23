@@ -1,3 +1,7 @@
+## Purpose
+
+Bảo đảm mọi nhánh lựa chọn hợp lệ đều có thể dẫn đến ngày kế và kết chương.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T04-A · Dữ liệu ngày học

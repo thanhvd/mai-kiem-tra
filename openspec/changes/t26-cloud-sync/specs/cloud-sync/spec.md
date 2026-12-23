@@ -1,3 +1,7 @@
+## Purpose
+
+Bảo vệ dữ liệu từng hồ sơ khi liên kết tài khoản và giải quyết xung đột giữa hai thiết bị.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T26-A · Liên kết và xung đột

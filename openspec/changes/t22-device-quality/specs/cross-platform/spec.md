@@ -1,3 +1,7 @@
+## Purpose
+
+Duy trì khả năng chơi, lưu và khôi phục trên web, Android và iOS.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T22-A · Hiệu năng và trợ năng

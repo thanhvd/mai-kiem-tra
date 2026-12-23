@@ -1,3 +1,7 @@
+## Purpose
+
+Quản lý hồ sơ, ngoại hình và cấp độ học mà không làm mất tiến độ.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T13-A · Hồ sơ học sinh

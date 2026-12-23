@@ -1,3 +1,7 @@
+## Purpose
+
+Đo độ khó và lợi thế khi tự nguyện sử dụng tiếng Anh trên cùng tập seed.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T06-B · Thứ tự chiến đấu

@@ -1,3 +1,7 @@
+## Purpose
+
+Bảo đảm người chơi có đường tiến triển miễn phí và các giao dịch không bị nhân đôi.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T16-A · Thu chi xuyên chương

@@ -1,3 +1,7 @@
+## Purpose
+
+Cho phép người chơi chọn kỹ năng ở mốc truyện dù không nhận thêm EXP.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T08-B · Hành trình C3

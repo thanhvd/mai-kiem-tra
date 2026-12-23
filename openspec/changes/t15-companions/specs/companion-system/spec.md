@@ -1,3 +1,7 @@
+## Purpose
+
+Duy trì lựa chọn đồng hành và hiệu ứng nhất quán suốt lượt.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T15-A · Bạn đồng hành

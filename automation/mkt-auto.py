@@ -683,6 +683,7 @@ def main():
             "--permission-mode",
             "dontAsk",
             "--strict-mcp-config",
+            "--no-session-persistence",
             "--output-format",
             "json",
             "--allowedTools",

@@ -1,3 +1,7 @@
+## Purpose
+
+Giúp người chơi theo dõi và điều khiển hành trình trên màn hình nhỏ và bằng bàn phím.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T02-A · Cảnh sân trường

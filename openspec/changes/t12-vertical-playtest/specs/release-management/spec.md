@@ -1,3 +1,7 @@
+## Purpose
+
+Xác định bằng chứng nghiệm thu, điều kiện phát hành và ngưỡng dừng theo từng mốc.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T12-A · Thử C3 với người mới

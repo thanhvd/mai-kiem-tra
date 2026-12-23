@@ -1,3 +1,7 @@
+## Purpose
+
+Xử lý lệnh một cách xác định, tách kết quả lượt chơi khỏi tốc độ hiển thị.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T05-A · Phát lại hành động

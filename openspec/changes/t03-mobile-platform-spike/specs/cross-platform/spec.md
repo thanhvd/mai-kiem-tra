@@ -1,3 +1,7 @@
+## Purpose
+
+Duy trì khả năng chơi, lưu và khôi phục trên web, Android và iOS.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T03-A · Vòng đời ứng dụng

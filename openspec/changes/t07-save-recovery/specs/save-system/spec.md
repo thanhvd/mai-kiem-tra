@@ -1,3 +1,7 @@
+## Purpose
+
+Bảo toàn tiến độ, phần thưởng và khả năng khôi phục khi bị gián đoạn hoặc mất mạng.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T07-A · Lưu nguyên tử

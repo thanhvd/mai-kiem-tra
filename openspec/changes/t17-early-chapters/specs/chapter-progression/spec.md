@@ -1,3 +1,7 @@
+## Purpose
+
+Bảo đảm mọi nhánh lựa chọn hợp lệ đều có thể dẫn đến ngày kế và kết chương.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T17-A · Hai chương mở đầu

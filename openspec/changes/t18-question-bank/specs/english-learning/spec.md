@@ -1,3 +1,7 @@
+## Purpose
+
+Cung cấp cơ hội luyện A1 và A2 tự chọn mà không chặn tiến trình chơi.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T18-A · Ngân hàng câu hỏi

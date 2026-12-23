@@ -1,3 +1,7 @@
+## Purpose
+
+Quy định thứ tự đòn đánh, chuyển pha và các điều kiện kết thúc trận.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T06-A · Thứ tự chiến đấu

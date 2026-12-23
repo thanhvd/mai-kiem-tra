@@ -1,3 +1,7 @@
+## Purpose
+
+Kiểm soát trang bị, thói quen và chỉ số đã khóa trong một lượt.
+
 ## ADDED Requirements
 
 ### Requirement: MKT-T14-A · Trang bị và thói quen
