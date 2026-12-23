@@ -724,6 +724,11 @@ def main():
             "--permission-mode",
             "dontAsk",
             "--strict-mcp-config",
+            # Bỏ plugin, hook và output style cá nhân. Model phải nêu rõ vì settings user không được nạp.
+            "--setting-sources",
+            "project,local",
+            "--model",
+            "opus",
             "--no-session-persistence",
             "--output-format",
             "stream-json",
