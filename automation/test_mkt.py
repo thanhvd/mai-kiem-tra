@@ -2,6 +2,7 @@
 
 import contextlib
 import fcntl
+import importlib.util
 import io
 import json
 import os
@@ -16,6 +17,52 @@ from unittest.mock import patch
 
 import mkt
 from mkt_runtime import classify, stream_call
+
+
+def engine():
+    spec = importlib.util.spec_from_file_location("autopilot", mkt.ENGINE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class PRRecovery(unittest.TestCase):
+    def setUp(self):
+        self.bot = engine()
+        self.state = dict(repo="a/b", head="new", id="123", remotes={"topic": "new"})
+        self.job = dict(pr=2, remote="topic")
+        self.old = dict(
+            number=2,
+            state="open",
+            head=dict(ref="topic", sha="old", repo=dict(full_name="a/b")),
+            base=dict(ref="main"),
+            body="<!-- mkt-auto-123 -->",
+        )
+        self.new = {**self.old, "head": {**self.old["head"], "sha": "new"}}
+
+    def test_stale_head_refreshes_same_pr(self):
+        with (
+            patch.object(self.bot, "api", side_effect=[self.old, self.new]) as get,
+            patch.object(self.bot, "remote_head", return_value="new"),
+            patch.object(time, "sleep"),
+        ):
+            self.assertEqual(self.bot.ensure_pr(self.state, self.job), self.new)
+        self.assertEqual([c.args for c in get.call_args_list], [("a/b", "/pulls/2")] * 2)
+
+    def test_changed_origin_or_wrong_identity_stops(self):
+        for sample in [
+            self.old,
+            {**self.new, "number": 3},
+            {**self.new, "state": "closed"},
+            {**self.new, "body": ""},
+        ]:
+            with (
+                patch.object(self.bot, "remote_head", return_value="external"),
+                patch.object(self.bot, "api", return_value=sample) as get,
+                self.assertRaises(SystemExit),
+            ):
+                self.bot.ensure_pr(self.state, self.job)
+            self.assertEqual(get.call_count, 1)
 
 
 class Runtime(unittest.TestCase):

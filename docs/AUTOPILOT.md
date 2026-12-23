@@ -47,3 +47,19 @@ Mặc định có PR tích lũy theo ticket, 3 lượt sửa CI, thời gian ch�
 Khi phụ thuộc vào VPN, proxy riêng hoặc biến môi trường xác thực chỉ có ở Terminal, dùng `run`. Mã 403 cần rà quyền, registry và proxy. Không suy diễn rằng mọi lỗi 403 là mất mạng. Không tự tắt proxy hoặc thay cấu hình toàn máy. Giữ máy mở và có mạng. Caffeinate hỗ trợ chống ngủ khi nhàn rỗi, không đảm bảo chạy khi gập nắp, tắt máy hoặc đăng xuất.
 
 Checkpoint vẫn dùng `.git/mkt-auto/github-v3.json` để tương thích cùng clone, branch và HEAD. Việc phục hồi có thể chạy lại phần dở của một ticket và tiêu tốn thêm hạn mức. Không sửa tay SHA hoặc xóa checkpoint để ép chạy. Xem [quy trình OpenSpec](OPENSPEC.md) về điều kiện đồng bộ, lưu trữ và quyền của từng agent.
+
+## Cập nhật bộ chạy khi đang có checkpoint
+
+Nếu một đợt đã dừng sau push và trước khi ghi kết quả CI, giữ nguyên nhánh và HEAD. Khi PR có SHA cũ, bản vá này đối chiếu nhánh trên origin và đọc lại đúng số PR trong tối đa 59 giây chờ cộng thời gian mạng. PR đóng, sai repo, thiếu dấu nhận diện hoặc nhánh remote có thay đổi khác sẽ bị chặn.
+
+Chờ status báo cả hai khóa đều rảnh. Chạy ở gốc bản clone có checkpoint. Dùng thư mục .git riêng của clone thường, không dùng chuỗi dưới cho linked worktree. Kiểm tra nguồn cập nhật trước khi chạy script, không đưa file điều khiển vào commit game.
+
+~~~sh
+git fetch origin chore/openspec-autopilot-v3 &&
+mkdir -p .git/mkt-auto/runner &&
+git archive FETCH_HEAD automation | tar -xf - -C .git/mkt-auto/runner
+python3 .git/mkt-auto/runner/automation/mkt.py check
+python3 .git/mkt-auto/runner/automation/mkt.py start
+~~~
+
+Dùng cùng đường dẫn bộ chạy đã cập nhật cho mọi lệnh tiếp theo. Không đổi nhánh game, không xóa checkpoint và không chạy lại từ T01 khi đã có PR.

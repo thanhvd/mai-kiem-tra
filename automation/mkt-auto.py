@@ -464,11 +464,11 @@ def pr_body(state, job, result=None):
 
 def ensure_pr(state, job):
     repo, branch = state["repo"], job["remote"]
+    if job.get("pr"):
+        return wait_for_pr_head(state, job, api(repo, f"/pulls/{job['pr']}"))
     head = repo.split("/")[0] + ":" + branch
     rows = api(repo, "/pulls?" + urlencode({"state": "all", "head": head, "base": "main"}))
     if not rows:
-        if job.get("pr"):
-            stop("Không tìm thấy PR đã ghi, giữ checkpoint.")
         pr = api(
             repo,
             "/pulls",
@@ -484,17 +484,36 @@ def ensure_pr(state, job):
         pr = rows[0]
     else:
         stop("Nhiều PR trùng nhánh. Không tự chọn.")
-    verify_pr(state, job, pr)
-    return pr
+    return wait_for_pr_head(state, job, pr)
 
 
-def verify_pr(state, job, pr):
+def wait_for_pr_head(state, job, pr):
+    # GitHub can return the previous PR head immediately after a successful push.
+    # A stale SHA is the only retryable mismatch. Never regenerate or retarget the PR.
+    number = job.get("pr", pr["number"])
+    target = {**job, "pr": number}
+    for pause in (0, 2, 4, 8, 15, 30):
+        if pause:
+            time.sleep(pause)
+            pr = api(state["repo"], f"/pulls/{number}")
+        verify_identity(state, target, pr)
+        if pr["head"]["sha"] == state["head"]:
+            return pr
+        if (
+            state.get("remotes", {}).get(job["remote"]) != state["head"]
+            or remote_head(job["remote"]) != state["head"]
+        ):
+            stop("SHA trên origin khác checkpoint. Dừng để bảo toàn thay đổi bên ngoài.")
+        print(f"PR #{number} đang cập nhật SHA {state['head'][:10]}. Giữ checkpoint.", flush=True)
+    retry("ci")
+
+
+def verify_identity(state, job, pr):
     if (
         pr["state"] != "open"
-        or pr["head"]["sha"] != state["head"]
         or pr["head"]["ref"] != job["remote"]
         or pr["base"]["ref"] != "main"
-        or pr["head"]["repo"]["full_name"].lower() != state["repo"].lower()
+        or (pr["head"].get("repo") or {}).get("full_name", "").lower() != state["repo"].lower()
         or ("<!-- mkt-auto-" + state["id"] + " -->") not in (pr["body"] or "")
         or pr["number"] != job.get("pr", pr["number"])
     ):
@@ -925,7 +944,7 @@ def main():
             enter("watch")
         elif step == "watch":
             r = wait_run(state, job, log, args.ci_timeout * 60)
-            verify_pr(state, job, api(repo, f"/pulls/{job['pr']}"))
+            wait_for_pr_head(state, job, api(repo, f"/pulls/{job['pr']}"))
             job["result"] = {k: r[k] for k in ("id", "html_url", "run_attempt", "conclusion")}
             if (
                 r["conclusion"] == "success"
@@ -1002,7 +1021,7 @@ def main():
         elif step == "record":
             r = job["result"]
             path = f"/pulls/{job['pr']}"
-            verify_pr(state, job, api(repo, path))
+            wait_for_pr_head(state, job, api(repo, path))
             title = "[MKT] " + (
                 "P0–P6 · tổng hợp nghiệm thu" if tag == "FINAL" else tag + " · tích lũy, chưa merge"
             )
