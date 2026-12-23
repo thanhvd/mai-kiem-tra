@@ -1,0 +1,10 @@
+<!-- Placeholder, hand written for T02. Hangs straight down from the shoulder pivot at (64,24). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <g stroke="#1c2b4a" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M64 46V76" fill="none" stroke-width="25"/>
+    <path d="M64 46V76" fill="none" stroke="#ffe0c2" stroke-width="13"/>
+    <circle cx="64" cy="82" r="12" fill="#ffe0c2" stroke-width="6"/>
+    <path d="M64 48V74" fill="none" stroke="#ffe0c2" stroke-width="13"/>
+    <path d="M48 24Q50 10 64 10Q78 10 80 24L83 54Q64 60 45 54Z" fill="#fffdf7" stroke-width="6"/>
+  </g>
+</svg>

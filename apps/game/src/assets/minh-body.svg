@@ -1,0 +1,45 @@
+<!-- Placeholder, hand written for T02. Feet rest on y=308, right shoulder at (196,212). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <g stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Backpack behind the body -->
+    <path d="M100 204Q104 192 122 192H200Q218 192 220 206L224 254Q222 266 208 266H112Q98 266 96 254Z" fill="#2f63b5"/>
+    <!-- Legs and shoes -->
+    <path d="M122 246H198L200 294H168L161 268L153 294H120Z" fill="#33427a"/>
+    <path d="M154 292V302Q154 308 146 308H112Q104 308 106 300Q108 292 122 290Z" fill="#fff"/>
+    <path d="M167 292V302Q167 308 175 308H209Q217 308 215 300Q213 292 199 290Z" fill="#fff"/>
+    <!-- Shirt -->
+    <path d="M124 196Q160 184 196 196L204 254Q160 264 116 254Z" fill="#fffdf7"/>
+    <path d="M160 214V256" fill="none" stroke="#b9c3d6" stroke-width="3"/>
+    <!-- Backpack straps -->
+    <path d="M134 196Q128 220 132 250M186 196Q192 220 188 250" fill="none" stroke-width="15"/>
+    <path d="M134 198Q128 220 132 248M186 198Q192 220 188 248" fill="none" stroke="#4b86da" stroke-width="6"/>
+    <!-- Left arm -->
+    <path d="M106 232L100 256" fill="none" stroke-width="25"/>
+    <path d="M106 232L100 256" fill="none" stroke="#ffd9b8" stroke-width="13"/>
+    <path d="M124 198Q106 206 92 232L118 246L130 226Z" fill="#fffdf7"/>
+    <!-- Red scarf -->
+    <path d="M128 192Q160 214 192 192L186 206Q160 222 134 206Z" fill="#e23b36"/>
+    <path d="M158 212L142 240L156 236L161 216L170 240L180 232L164 212Z" fill="#e23b36" stroke-width="5"/>
+    <!-- Head -->
+    <ellipse cx="86" cy="136" rx="13" ry="15" fill="#ffd0a8"/>
+    <ellipse cx="234" cy="136" rx="13" ry="15" fill="#ffd0a8"/>
+    <ellipse cx="160" cy="128" rx="75" ry="65" fill="#ffe0c2"/>
+  </g>
+  <g fill="#ff9c8f" opacity="0.65">
+    <ellipse cx="112" cy="160" rx="12" ry="7"/>
+    <ellipse cx="208" cy="160" rx="12" ry="7"/>
+  </g>
+  <g fill="#1c2b4a">
+    <ellipse cx="131" cy="140" rx="10" ry="14"/>
+    <ellipse cx="189" cy="140" rx="10" ry="14"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="134.500" cy="134" r="4"/>
+    <circle cx="192.500" cy="134" r="4"/>
+  </g>
+  <path d="M143 160Q160 167 177 160Q175 183 160 183Q145 183 143 160Z" fill="#9d2b35" stroke="#1c2b4a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M151 177Q160 170 169 177Q160 183 151 177Z" fill="#ff8b85"/>
+  <path d="M78 134L62 110L82 102L70 72L98 74L102 42L130 54Q138 20 174 14Q160 34 170 48L196 34L200 62L230 62L224 88L250 100L236 116L243 136L224 132L212 104L197 116L185 92L168 114L153 90L138 114L123 95L108 116L97 134Z"
+    fill="#29314a" stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M112 68Q132 60 150 66M176 62Q192 62 204 76" fill="none" stroke="#5a6788" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -18,6 +18,7 @@ Cần đúng Node `24.13.0` (`.node-version`) và npm `11.6.2` (`packageManager`
 | `npm run dev` | Mở bản phát triển tại `127.0.0.1` |
 | `npm run typecheck` · `npm run lint` · `npm test` | Kiểm kiểu, lint và Vitest |
 | `npm run build:web` | Xuất web vào `apps/game/dist` |
+| `npm run test:e2e` | Playwright trên Chromium, tự build và mở server. Lần đầu chạy `./node_modules/.bin/playwright install chromium`. CI chỉ chạy lệnh này từ T11 |
 | `node .github/scripts/ci.mjs` | Cài sạch rồi chạy toàn bộ kiểm tra của mức CI hiện tại |
 
 `packages/core` là TypeScript thuần, lint chặn React, Phaser, DOM, đồng hồ và số ngẫu nhiên. `packages/platform` bọc Capacitor. `apps/game` chứa React và Phaser. `packages/content` sẽ có từ T04.
@@ -72,4 +73,4 @@ Nếu chỉ muốn làm một ticket, yêu cầu “Chỉ xử lý T06 nếu đ�
 
 Đọc [hướng dẫn GitHub và CI/CD](docs/GITHUB-CICD.md) trước khi tạo repo hoặc tích hợp bộ v2. Giữ `.github`, `.claude`, `.node-version`, `CLAUDE.md` và `docs` ở gốc. Từ thư mục này, chạy `node .github/scripts/ci.mjs` bằng Node 24.13.0. Lệnh này kiểm cấu trúc, cài sạch dependency rồi chạy các script của dự án.
 
-PR vào `main` chạy CI. Sau T01, push vào `main` tạo gói web nội bộ khi kiểm tra đạt. Build mobile và GitHub Release nháp cần bật riêng. Mã game hiện mới là khung kỹ thuật T01, chưa có nội dung chơi.
+PR vào `main` chạy CI. Sau T01, push vào `main` tạo gói web nội bộ khi kiểm tra đạt. Build mobile và GitHub Release nháp cần bật riêng. Mã game hiện mới có cảnh sân trường thử của T02, chưa có nội dung chơi.

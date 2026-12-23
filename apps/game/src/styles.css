@@ -1,5 +1,12 @@
 :root {
-  color: #1c2b4a;
+  --ink: #1c2b4a;
+  --paper: #fffdf5;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  color: var(--ink);
   background: #fbe7b2;
   font-family: system-ui, sans-serif;
   line-height: 1.5;
@@ -9,24 +16,185 @@ body {
   margin: 0;
 }
 
-.shell {
-  display: grid;
-  grid-template-rows: minmax(12rem, 1fr) auto;
-  min-height: 100dvh;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-.shell-canvas {
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+
+.schoolyard {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 30rem);
+  height: 100vh;
+  height: 100dvh;
+  max-height: 60rem;
+  margin: 0 auto;
+  background: var(--paper);
+}
+
+/* About 45% of the screen. Gives way to the text on short screens and with large type. */
+.scene {
   position: relative;
+  flex: 0 0 calc(max(30%, min(45%, 100% - 24rem)) + var(--safe-top) / 2);
+  min-width: 0;
+  border-bottom: 3px solid var(--ink);
+}
+
+.scene-canvas {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
 }
 
-.shell-canvas canvas {
-  position: absolute;
-  inset: 0;
+/* The drawing buffer follows the pixel ratio, the element always fills its host. */
+.scene-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
 }
 
-.shell-panel {
-  padding: 1rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
-    max(1rem, env(safe-area-inset-left));
-  background: #fffdf5;
+.sound-toggle {
+  position: absolute;
+  top: calc(var(--safe-top) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  width: clamp(48px, 3rem, 64px);
+  height: clamp(48px, 3rem, 64px);
+  padding: 8px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.sound-toggle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound-toggle .sound-toggle-speaker {
+  fill: currentcolor;
+}
+
+.panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px)
+    calc(var(--safe-left) + 16px);
+}
+
+/* Scrolls on its own, so the button below never leaves the screen. The shadow
+   at an edge shows that there is more text in that direction. */
+.story {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 12px 4px;
+  overflow: hidden auto;
+  overflow-wrap: break-word;
+  background:
+    linear-gradient(var(--paper) 30%, transparent) center top / 100% 32px no-repeat local,
+    linear-gradient(transparent, var(--paper) 70%) center bottom / 100% 32px no-repeat local,
+    linear-gradient(rgb(28 43 74 / 28%), transparent) center top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, rgb(28 43 74 / 28%)) center bottom / 100% 10px no-repeat scroll;
+}
+
+.story:focus-visible {
+  outline-offset: -3px;
+}
+
+.story h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.story p {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.status {
+  flex: none;
+  margin: 0;
+  padding: 0 4px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.primary-action {
+  flex: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 1rem;
+  color: var(--ink);
+  background: #ffc531;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: transform 80ms ease-out;
+}
+
+.primary-action:active {
+  transform: translateY(3px);
+}
+
+.primary-action:focus-visible {
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 0 0 3px #fff;
+}
+
+/* Phones held sideways are too short to stack the scene above the text. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .schoolyard {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .scene {
+    flex-basis: 45%;
+    border-right: 3px solid var(--ink);
+    border-bottom: 0;
+  }
+
+  .sound-toggle {
+    right: 12px;
+  }
+
+  .panel {
+    padding-top: var(--safe-top);
+    padding-left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-action {
+    transition: none;
+  }
+
+  .primary-action:active {
+    transform: none;
+  }
 }

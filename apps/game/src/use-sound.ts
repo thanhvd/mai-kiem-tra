@@ -1,0 +1,57 @@
+import { createSoundPlayer } from '@mkt/platform';
+import type { SoundCue, SoundError, SoundPlayer } from '@mkt/platform';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+export interface Sound {
+  readonly muted: boolean;
+  readonly error: SoundError['code'] | null;
+  /** Call directly from a user gesture. Never rejects and never blocks play. */
+  readonly play: (cue: SoundCue) => void;
+  readonly toggleMuted: () => void;
+}
+
+export function useSound(): Sound {
+  const playerRef = useRef<SoundPlayer | null>(null);
+  /** Outlives the player, so a recreated one keeps the player's choice. */
+  const mutedRef = useRef(false);
+  const [muted, setMuted] = useState(false);
+  const [error, setError] = useState<SoundError['code'] | null>(null);
+
+  // Created on demand, so a StrictMode remount starts with a fresh player.
+  const getPlayer = useCallback(() => {
+    if (!playerRef.current) {
+      playerRef.current = createSoundPlayer();
+      playerRef.current.setMuted(mutedRef.current);
+    }
+    return playerRef.current;
+  }, []);
+
+  useEffect(
+    () => () => {
+      playerRef.current?.dispose();
+      playerRef.current = null;
+    },
+    [],
+  );
+
+  const play = useCallback(
+    (cue: SoundCue) => {
+      void getPlayer()
+        .play(cue)
+        .then((result) => {
+          setError(result.ok ? null : result.error.code);
+        });
+    },
+    [getPlayer],
+  );
+
+  const toggleMuted = () => {
+    const next = !muted;
+    mutedRef.current = next;
+    getPlayer().setMuted(next);
+    setMuted(next);
+    setError(null);
+  };
+
+  return { muted, error, play, toggleMuted };
+}

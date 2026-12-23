@@ -1,0 +1,34 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = 4173;
+const DEV_PORT = 4174;
+export const DEV_URL = `http://127.0.0.1:${DEV_PORT}`;
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  outputDir: 'test-results',
+  forbidOnly: true,
+  // A retry would hide flaky behaviour, so failures surface on the first run.
+  retries: 0,
+  reporter: 'list',
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    locale: 'vi-VN',
+    screenshot: 'only-on-failure',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: [
+    {
+      // Tests run against the shipped bundle by default.
+      command: `npm run build:web && npm run preview --workspace @mkt/game -- --port ${PORT} --strictPort`,
+      url: `http://127.0.0.1:${PORT}`,
+      reuseExistingServer: false,
+    },
+    {
+      // Only the dev build makes StrictMode mount every component twice.
+      command: `npm run dev -- -- --port ${DEV_PORT} --strictPort`,
+      url: DEV_URL,
+      reuseExistingServer: false,
+    },
+  ],
+});
