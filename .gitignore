@@ -1,0 +1,34 @@
+# Local only
+.DS_Store
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+delivery/
+*.log
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+# Mobile builds and local credentials
+.gradle/
+DerivedData/
+xcuserdata/
+local.properties
+**/android/**/build/
+**/ios/**/build/
+*.keystore
+*.jks
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+*.apk
+*.aab
+*.ipa
+google-services.json
+GoogleService-Info.plist

@@ -1,0 +1,54 @@
+name: MKT mobile smoke
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Chọn một nền tảng. iOS dùng runner macOS.'
+        required: true
+        type: choice
+        options: [android, ios]
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: MKT / Mobile preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate manual request
+        env:
+          ENABLED: ${{ vars.MKT_ENABLE_MOBILE }}
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main && "$ENABLED" == true &&
+             "$PLATFORM" =~ ^(android|ios)$ && "$(cat .github/ci-stage)" != docs ]] ||
+            { echo "Requires main, T03 setup and MKT_ENABLE_MOBILE=true"; exit 1; }
+          node -e 'if (!require("./package.json").scripts?.["ci:" + process.env.PLATFORM]) process.exit(1)'
+  build:
+    name: MKT / Smoke ${{ inputs.platform }}
+    needs: preflight
+    runs-on: ${{ inputs.platform == 'ios' && 'macos-15' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Compile without distribution credentials
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build:web
+          npm run "ci:$PLATFORM"
+          echo "Native smoke build only · $PLATFORM · $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

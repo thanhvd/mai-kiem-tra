@@ -1,0 +1,104 @@
+name: MKT CI and delivery
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+    inputs:
+      draft_sha:
+        description: 'Để trống để chạy CI. Nhập SHA đầy đủ của main để tạo bản nháp đã được phép.'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mkt-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: MKT / CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      web_name: ${{ steps.package.outputs.web_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check delivery request
+        if: github.event_name == 'workflow_dispatch' && inputs.draft_sha != ''
+        env:
+          REQUEST: ${{ inputs.draft_sha }}
+          ENABLED: ${{ vars.MKT_ENABLE_DRAFT }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main && "$REQUEST" == "$GITHUB_SHA" &&
+             "$ENABLED" == true && "$(cat .github/ci-stage)" == candidate ]] ||
+            { echo "Draft requires main, exact SHA, candidate and MKT_ENABLE_DRAFT=true"; exit 1; }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Run checks
+        id: checks
+        run: |
+          set -euo pipefail
+          node .github/scripts/ci.mjs
+          stage=$(tr -d '\r\n' < .github/ci-stage)
+          echo "stage=$stage" >> "$GITHUB_OUTPUT"
+          echo "### MKT · $stage · $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$stage" == docs ]]; then
+            echo "Chỉ kiểm cấu trúc tài liệu. Chưa build hay test game." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Check web package
+        id: package
+        if: steps.checks.outputs.stage != 'docs'
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/package_web.py
+          echo "web_name=web-$GITHUB_SHA-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Upload web package
+        if: steps.checks.outputs.stage != 'docs' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.package.outputs.web_name }}
+          path: |
+            delivery/web.zip
+            delivery/web.zip.sha256
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  draft:
+    name: MKT / Draft only
+    needs: check
+    if: needs.check.outputs.web_name != '' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.draft_sha == github.sha && vars.MKT_ENABLE_DRAFT == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.check.outputs.web_name }}
+          path: delivery
+          digest-mismatch: error
+      - name: Create unpublished GitHub release
+        working-directory: delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -f web.zip && test -f web.zip.sha256
+          sha256sum web.zip | cmp - web.zip.sha256
+          gh release create "mkt-rc-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" web.zip web.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "Mai Kiểm Tra! · RC $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT" \
+            --notes "Internal web candidate. Commit $GITHUB_SHA. Run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Human QA and release approval pending."
