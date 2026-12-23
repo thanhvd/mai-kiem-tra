@@ -1,4 +1,6 @@
-# Mai Kiểm Tra! · Quy trình OpenSpec và Autopilot v3
+# Mai Kiểm Tra! · Quy trình OpenSpec và Autopilot v4
+
+[Autopilot v4 trên macOS](AUTOPILOT.md) · Dùng `python3 automation/mkt.py check` trước khi khởi động. Không chạy song song CLI cũ.
 
 [Plan](Mai-Kiem-Tra-Plan.md) xác định sản phẩm. [Ma trận](OPENSPEC-MATRIX.md) ánh xạ T01–T28 với 18 nhóm chức năng và 56 scenario. [Routing](MKT-ROUTING.md) chỉ định đầu mối. Đây là đợt chuyển đổi tài liệu trước triển khai. Việc có đủ change chưa chứng minh game đã hoàn thành.
 
@@ -23,11 +25,11 @@ Kiểm tra tự động xác nhận cấu trúc, mã và liên kết. Reviewer �
 Yêu cầu Git, gh, Claude Code đã đăng nhập, Python 3.11+, Node 24 và OpenSpec 2.4.1. Dùng bản làm việc sạch và riêng. Giữ thư mục này cho tiến trình, vì nó stage toàn bộ thay đổi không bị bỏ qua. Chỉ dùng nhánh xuất phát đã kiểm tra. Không chạy trên thay đổi từ fork lạ. Không truyền token qua dòng lệnh. Repo public cần xác nhận đúng tên bằng tham số. Script sẽ đẩy mã và tài liệu công khai, không tự merge hoặc phát hành.
 
 ~~~sh
-python3 automation/mkt-auto.py --public-repo thanhvd/mai-kiem-tra --start-ref chore/openspec-autopilot-v3 --check
-python3 automation/mkt-auto.py --public-repo thanhvd/mai-kiem-tra --start-ref chore/openspec-autopilot-v3
+python3 automation/mkt.py check
+python3 automation/mkt.py start
 ~~~
 
-Khi PR tích hợp chưa merge, bắt đầu từ nhánh làm việc riêng có HEAD trùng nhánh tích hợp đã push. PR tính năng chứa cả phần tích hợp, so với main để chạy workflow hiện có. Sau khi đã merge tích hợp, bỏ `--start-ref` nếu tạo đợt mới từ main. Không chạy hai bản cùng lúc. Mỗi ticket tạo PR tích lũy, PR cuối là nơi review tổng thể. Không merge các PR giữa chừng. Có thể chọn `--single-pr` ngay từ đầu và giữ tùy chọn đó khi chạy lại.
+Khi PR tích hợp chưa merge, bắt đầu từ nhánh làm việc riêng có HEAD trùng nhánh tích hợp đã push. PR tính năng chứa cả phần tích hợp, so với main để chạy workflow hiện có. Sau khi đã merge tích hợp, dùng `--start-ref main` nếu tạo đợt mới từ main. Không chạy hai bản cùng lúc. Mỗi ticket tạo PR tích lũy, PR cuối là nơi review tổng thể. Không merge các PR giữa chừng. Có thể chọn `--single-pr` ngay từ đầu và giữ tùy chọn đó khi chạy lại.
 
 ## Kiểm soát chất lượng và lưu trữ
 

@@ -1,8 +1,10 @@
 # Mai Kiểm Tra! · GitHub và GitHub Actions
 
+[Autopilot v4 trên macOS](AUTOPILOT.md) · Dùng `python3 automation/mkt.py check` trước khi khởi động. Không chạy song song CLI cũ.
+
 ## Bản tích hợp OpenSpec v3
 
-**Đọc [quy trình hiện hành](OPENSPEC.md) và [ma trận ticket](OPENSPEC-MATRIX.md) trước khi chạy.** Repo `thanhvd/mai-kiem-tra` hiện công khai, đã khởi tạo Git và OpenSpec. Bỏ qua phần tạo repo mới và thiết lập private bên dưới khi làm việc với repo này. Cài OpenSpec CLI 2.4.1 và Python 3.11+ cho kiểm tra cục bộ, bên cạnh Node 24. GitHub Actions cài CLI riêng. Autopilot chạy từ `automation/mkt-auto.py`. Không chạy v2 đồng thời. Mọi PR, mã, log Actions và artifact trên repo public cần phù hợp để công khai.
+**Đọc [quy trình hiện hành](OPENSPEC.md) và [ma trận ticket](OPENSPEC-MATRIX.md) trước khi chạy.** Repo `thanhvd/mai-kiem-tra` hiện công khai, đã khởi tạo Git và OpenSpec. Bỏ qua phần tạo repo mới và thiết lập private bên dưới khi làm việc với repo này. Cài OpenSpec CLI 2.4.1 và Python 3.11+ cho kiểm tra cục bộ, bên cạnh Node 24. GitHub Actions cài CLI riêng. Autopilot chạy từ `automation/mkt.py`. Không chạy v2 đồng thời. Mọi PR, mã, log Actions và artifact trên repo public cần phù hợp để công khai.
 
 **Sổ tay vận hành v3 · P0–P6 · T01–T28**
 Dành cho một chủ dự án làm việc với Claude Orchestrator và các agent. Kế hoạch chuẩn nằm ở [Mai-Kiem-Tra-Plan.md](Mai-Kiem-Tra-Plan.md). Dùng [MKT-ROUTING.md](MKT-ROUTING.md) để giao việc và [CLAUDE.md](../CLAUDE.md) để xác định quyền. Các liên kết tương đối hoạt động trong repo.

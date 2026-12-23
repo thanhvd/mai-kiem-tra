@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mai Kiểm Tra! · Claude Code và GitHub Actions, phiên bản 3.
+"""Mai Kiểm Tra! · Claude Code và GitHub Actions, phiên bản 4. Dùng automation/mkt.py để quản lý tiến trình.
 
 Chạy bằng Python 3 trên macOS tại gốc repo đã tích hợp OpenSpec đã có main và ci.yml.
 --check chỉ đọc cấu hình. Mặc định mỗi ticket có PR tích lũy riêng vào main.
@@ -18,9 +18,12 @@ import re
 import shutil
 import signal
 import subprocess
+import threading
 import time
 from urllib.parse import urlencode
 from uuid import uuid4
+
+from mkt_runtime import classify, stream_call
 
 Path = pathlib.Path
 STATUS = Path("docs/IMPLEMENTATION-STATUS.md")
@@ -199,6 +202,14 @@ def save(path, obj):
     temp.replace(path)
 
 
+def retry(kind, reset=0):
+    if os.environ.get("MKT_MANAGED") == "1":
+        path = Path(git("rev-parse", "--absolute-git-dir")) / "mkt-auto"
+        save(path / "retry.json", {"kind": kind, "reset": reset})
+        raise SystemExit(75)
+    raise SystemExit(f"Gián đoạn {kind}. Dùng python3 automation/mkt.py run để tiếp tục.")
+
+
 def stop(msg):
     raise SystemExit(msg)
 
@@ -257,8 +268,14 @@ def command(argv, payload=None, timeout=100):
             timeout=timeout,
         )
     except subprocess.TimeoutExpired:
+        if argv[0] == "gh" or argv[1] in ("push", "ls-remote", "-c"):
+            retry("network")
         stop("Hết thời gian chờ " + " ".join(argv[:2]) + ". Chạy lại để tiếp tục.")
     if p.returncode:
+        if classify(p.stderr) in ("network", "quota") and (
+            argv[0] == "gh" or argv[1] in ("push", "ls-remote", "-c")
+        ):
+            retry("network")
         stop("Lỗi " + " ".join(argv[:2]) + " · " + clean(p.stderr)[-800:])
     return p.stdout
 
@@ -298,7 +315,8 @@ def api(repo, path="", method="GET", data=None):
 def preflight(repo, public_repo):
     info = api(repo)
     if (
-        info["full_name"].lower() != repo.lower()
+        (public_repo and public_repo != repo)
+        or info["full_name"].lower() != repo.lower()
         or (not info["private"] and public_repo != repo)
         or info.get("archived")
         or not info.get("permissions", {}).get("push")
@@ -400,6 +418,8 @@ def wait_run(state, job, log, seconds):
                     stop("Workflow xanh nhưng MKT / CI chưa đạt. Không xác nhận nhầm.")
                 return r
         time.sleep(15)
+    if os.environ.get("MKT_MANAGED") == "1":
+        retry("ci")
     stop(
         "Chưa có kết quả CI đúng PR và SHA. Kiểm tra quyền Actions, xung đột hoặc hàng đợi rồi chạy lại."
     )
@@ -540,7 +560,19 @@ def promote(tag):
         path.write_text(STAGES[ix] + "\n")
 
 
+def watch_parent(parent):
+    while True:
+        time.sleep(5)
+        if os.getppid() != parent:
+            os.kill(os.getpid(), signal.SIGTERM)
+            return
+
+
 def main():
+    if os.environ.get("MKT_MANAGED") == "1" and os.environ.get("MKT_SUPERVISOR"):
+        threading.Thread(
+            target=watch_parent, args=(int(os.environ["MKT_SUPERVISOR"]),), daemon=True
+        ).start()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--public-repo", help="Xác nhận đúng owner/repo công khai được phép push")
     ap.add_argument(
@@ -580,7 +612,10 @@ def main():
     repo = origin()
     validate_all()
     mainsha = preflight(repo, args.public_repo)
-    if args.start_ref != "main":
+    first_run = not (
+        Path(git("rev-parse", "--absolute-git-dir")) / "mkt-auto" / "github-v3.json"
+    ).exists()
+    if args.start_ref != "main" and first_run:
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._/-]+", args.start_ref):
             stop("Tên nhánh không hợp lệ.")
         mainsha = remote_head(args.start_ref)
@@ -595,6 +630,12 @@ def main():
     print(f"Repo {repo} · {branch} · {head[:10]} · CI active", flush=True)
     folder = Path(git("rev-parse", "--absolute-git-dir")) / "mkt-auto"
     if args.check:
+        if not first_run:
+            previous = json.loads((folder / "github-v3.json").read_text())
+            if previous["repo"] != repo or previous["branch"] != branch:
+                stop("Checkpoint thuộc branch hoặc repo khác.")
+            if previous["head"] != head and previous.get("active", {}).get("step") != "committing":
+                stop("HEAD khác checkpoint.")
         if head != mainsha and not (folder / "github-v3.json").exists():
             stop("Đầu đợt cần HEAD trùng nhánh xuất phát đã push.")
         if git("status", "--porcelain"):
@@ -646,7 +687,7 @@ def main():
             stop(
                 "Đã có thay đổi. Rà git status, git diff và file chưa theo dõi trước khi dùng --include-existing."
             )
-        if branch == "main":
+        if branch in ("main", args.start_ref):
             branch = "work/mkt-p0-p6"
             command(["git", "switch", "-c", branch])
         state = {
@@ -685,7 +726,8 @@ def main():
             "--strict-mcp-config",
             "--no-session-persistence",
             "--output-format",
-            "json",
+            "stream-json",
+            "--verbose",
             "--allowedTools",
             *ALLOW,
             "--disallowedTools",
@@ -700,62 +742,30 @@ def main():
             for k, v in os.environ.items()
             if k not in ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN")
         }
-        for attempt in range(3):
-            branch_guard(state)
-            proc = subprocess.Popen(
-                cmd,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                start_new_session=True,
-                env=env,
-            )
-            try:
-                out, err = proc.communicate(BASE + prompt, timeout=10800)
-            except (KeyboardInterrupt, subprocess.TimeoutExpired, SystemExit):
-                try:
-                    os.killpg(proc.pid, signal.SIGTERM)
-                    proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                    proc.wait()
-                except ProcessLookupError:
-                    pass
-                stop("Đã ngắt hoặc quá 3 giờ. Chạy lại cùng lệnh.")
-            try:
-                data = json.loads(out)
-                if isinstance(data, list):
-                    data = next(
-                        (
-                            item
-                            for item in reversed(data)
-                            if isinstance(item, dict) and item.get("type") == "result"
-                        ),
-                        {},
-                    )
-                if not isinstance(data, dict):
-                    data = {}
-            except ValueError:
-                data = {}
-            msg = clean(str(data.get("result") or data.get("errors") or err or out))
+        branch_guard(state)
+        try:
+            rc, events = stream_call(cmd, BASE + prompt, env, log)
+        except TimeoutError as exc:
+            log(str(exc))
+            retry("stall")
+        data = events.result
+        msg = clean(str(data.get("result") or data.get("errors") or events.err or ""))
+        if rc == 0 and not data.get("is_error") and data.get("result"):
+            (folder / (label + ".md")).write_text(msg + "\n")
             if (
-                proc.returncode == 0
-                and data.get("type") == "result"
-                and not data.get("is_error")
-                and data.get("result")
+                events.net_error
+                and statuses().get(ticket) in ("BLOCKED", None)
+                and classify(msg) == "network"
             ):
-                (folder / (label + ".md")).write_text(msg + "\n")
-                return
-            (folder / "last-error.log").write_text(msg[-4000:])
-            if attempt < 2 and re.search(
-                r"overloaded|temporarily unavailable|ECONNRESET|ETIMEDOUT|HTTP 50[234]",
-                msg,
-                re.IGNORECASE,
-            ):
-                time.sleep(30 * (attempt + 1))
-                continue
-            stop("Claude chưa hoàn tất. Xem .git/mkt-auto/last-error.log rồi chạy lại.")
+                retry("network")
+            return
+        kind = classify(msg + " " + events.err, events.rejected)
+        (folder / "last-error.log").write_text(now() + " · " + kind + "\n" + msg[-1500:])
+        if kind in ("network", "quota"):
+            retry(kind, events.reset)
+        if rc < 0 or (not data and not msg):
+            retry("crash")
+        stop("Claude chưa hoàn tất. Kiểm tra .git/mkt-auto/last-error.log, quyền truy cập và đăng nhập.")
 
     def enter(step):
         job["step"] = step

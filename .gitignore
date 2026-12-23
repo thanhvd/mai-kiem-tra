@@ -32,3 +32,7 @@ local.properties
 *.ipa
 google-services.json
 GoogleService-Info.plist
+
+# Local Python helper caches
+__pycache__/
+*.py[cod]
