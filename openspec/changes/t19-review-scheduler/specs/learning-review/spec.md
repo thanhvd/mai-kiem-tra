@@ -1,6 +1,6 @@
 ## Purpose
 
-Lập lịch ôn tập độc lập theo mục tiêu và cấp độ.
+Lập lịch ôn tập độc lập theo mục tiêu và cấp độ, giữ lại lịch học khi đổi giữa A1 và A2.
 
 ## ADDED Requirements
 
