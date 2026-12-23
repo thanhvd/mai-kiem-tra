@@ -1,5 +1,9 @@
 # Mai Kiểm Tra! · Bộ prompt cho Claude Code
 
+## Bản tích hợp OpenSpec v3
+
+**Đọc [quy trình hiện hành](docs/OPENSPEC.md) và [ma trận ticket](docs/OPENSPEC-MATRIX.md) trước khi chạy.** Repo `thanhvd/mai-kiem-tra` hiện công khai, đã khởi tạo Git và OpenSpec. Bỏ qua phần tạo repo mới và thiết lập private bên dưới khi làm việc với repo này. Cài OpenSpec CLI 2.4.1 và Python 3.11+ cho kiểm tra cục bộ, bên cạnh Node 24. GitHub Actions cài CLI riêng. Autopilot chạy từ `automation/mkt-auto.py`. Không chạy v2 đồng thời. Mọi PR, mã, log Actions và artifact trên repo public cần phù hợp để công khai.
+
 Gồm một Orchestrator chạy trong phiên chính và chín agent chuyên trách theo dự án. Mỗi agent có mô tả, phạm vi, đầu vào, test, điều kiện dừng và cách báo cáo. Hệ thống gọi vai trò theo ticket để giảm chi phí và xung đột. Không cần khởi chạy mười cửa sổ.
 
 ## Dùng từ thư mục mới

@@ -96,3 +96,11 @@ P7+ chỉ là định hướng đến khi được giao. Mô phỏng không thay
 - T01 chuyển `docs` sang `web` cùng mã nguồn đầu tiên. T04, T06, T11, T20 lần lượt thêm `content`, `balance`, `e2e`, `candidate`. Chạy `node .github/scripts/ci.mjs` ở gốc sau khi kiểm tra môi trường. Từ `web`, lệnh này chạy `npm ci`. Không hạ mức, bỏ test, đổi quyền, đặt secret hoặc thêm script giả để qua CI.
 - Trước merge cần kiểm tra `MKT / CI` trên phiên bản mới nhất. CI chỉ xác minh phần đã tự động hóa. Giữ riêng bằng chứng thật ở T03, T12, T20, T22–T25 và quyết định T28. Dùng `Refs` nếu ticket còn thiếu bằng chứng.
 - Chỉ tạo nội dung issue/PR ở máy khi chưa được phép đăng. Không tự push, mở PR, merge, đổi Settings, bật biến, dispatch workflow, tạo tag, release hoặc deploy. Nêu rõ tác dụng của push lên main, kể cả việc lưu artifact.
+
+## 10. OpenSpec và Autopilot v3
+
+- Đọc `docs/OPENSPEC.md` và dòng ticket trong `openspec/mkt-map.json` trước khi giao việc. Dùng tên change chính xác, không tạo bản trùng. Đọc delta, task và design của change cùng các spec đã đồng bộ có liên quan.
+- Plan mô tả đích sản phẩm. `openspec/specs` ghi hành vi đã được xác nhận trên nhánh. Delta là thay đổi cần làm. Khi khác nhau, giữ bằng chứng, ghi rõ phần chưa thống nhất và chặn nghiệm thu mục đó. Không sửa yêu cầu để hợp thức hóa code.
+- Mỗi scenario Txx-A và Txx-B phải có kết quả, lệnh hoặc bằng chứng tại checkpoint. Cập nhật `tasks.md` theo việc thật. Chỉ Orchestrator tích hợp trạng thái, các agent khác báo bằng chứng. Mốc cần người duyệt không tự đánh dấu.
+- Trong phiên v3 đã được chủ dự án ủy quyền, chỉ script Python thực hiện commit, push nhánh riêng, PR tích lũy, kiểm tra đúng SHA, đồng bộ và archive trong nhánh. Claude không ghi Git hoặc gọi gh. Không merge, thay quyền, đăng dữ liệu riêng, bật thanh toán hay phát hành.
+- Khi được phép làm trước các phase sau, giữ nguyên các điều kiện nghiệm thu chưa đạt. Khi chạy không tương tác, ghi quyết định cần người vào báo cáo. Chạy `python3 .github/scripts/check_specs.py` trước bàn giao. Trạng thái artifact của OpenSpec không thay kết quả kiểm thử game.

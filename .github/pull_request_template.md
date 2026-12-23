@@ -21,3 +21,7 @@ Nêu thay đổi, phần giữ nguyên và cách thử bằng dữ liệu giả.
 ## Quay lui
 
 Nêu cách hoàn tác, ảnh hưởng đến save, gói nội dung cũ và bước kiểm lại. Ghi lý do cho mục không áp dụng.
+
+## OpenSpec
+
+- [ ] Ghi tên change, Txx-A/B, kết quả strict validation và bằng chứng hồi quy. Phân biệt mục chờ duyệt với mục đã đạt.
