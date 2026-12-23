@@ -4,9 +4,23 @@
 
 ## Bản tích hợp OpenSpec v3
 
-**Đọc [quy trình hiện hành](docs/OPENSPEC.md) và [ma trận ticket](docs/OPENSPEC-MATRIX.md) trước khi chạy.** Repo `thanhvd/mai-kiem-tra` hiện công khai, đã khởi tạo Git và OpenSpec. Bỏ qua phần tạo repo mới và thiết lập private bên dưới khi làm việc với repo này. Cài OpenSpec CLI 2.4.1 và Python 3.11+ cho kiểm tra cục bộ, bên cạnh Node 24. GitHub Actions cài CLI riêng. Autopilot chạy từ `automation/mkt.py`. Không chạy v2 đồng thời. Mọi PR, mã, log Actions và artifact trên repo public cần phù hợp để công khai.
+**Đọc [quy trình hiện hành](docs/OPENSPEC.md) và [ma trận ticket](docs/OPENSPEC-MATRIX.md) trước khi chạy.** Repo `thanhvd/mai-kiem-tra` hiện công khai, đã khởi tạo Git và OpenSpec. Bỏ qua phần tạo repo mới và thiết lập private bên dưới khi làm việc với repo này. Cài OpenSpec CLI 2.4.1 và Python 3.11+ cho kiểm tra cục bộ, bên cạnh Node 24.13.0. GitHub Actions cài CLI riêng. Autopilot chạy từ `automation/mkt.py`. Không chạy v2 đồng thời. Mọi PR, mã, log Actions và artifact trên repo public cần phù hợp để công khai.
 
 Gồm một Orchestrator chạy trong phiên chính và chín agent chuyên trách theo dự án. Mỗi agent có mô tả, phạm vi, đầu vào, test, điều kiện dừng và cách báo cáo. Hệ thống gọi vai trò theo ticket để giảm chi phí và xung đột. Không cần khởi chạy mười cửa sổ.
+
+## Chạy mã game (từ T01)
+
+Cần đúng Node `24.13.0` (`.node-version`) và npm `11.6.2` (`packageManager`). Mọi phiên bản thư viện được ghim chính xác, chỉ có một `package-lock.json` ở gốc. Riêng `ci.mjs` cần thêm Python 3.11+ và OpenSpec CLI 2.4.1.
+
+| Lệnh ở gốc repo | Tác dụng |
+|---|---|
+| `npm ci` | Cài sạch từ lockfile |
+| `npm run dev` | Mở bản phát triển tại `127.0.0.1` |
+| `npm run typecheck` · `npm run lint` · `npm test` | Kiểm kiểu, lint và Vitest |
+| `npm run build:web` | Xuất web vào `apps/game/dist` |
+| `node .github/scripts/ci.mjs` | Cài sạch rồi chạy toàn bộ kiểm tra của mức CI hiện tại |
+
+`packages/core` là TypeScript thuần, lint chặn React, Phaser, DOM, đồng hồ và số ngẫu nhiên. `packages/platform` bọc Capacitor. `apps/game` chứa React và Phaser. `packages/content` sẽ có từ T04.
 
 ## Dùng từ thư mục mới
 
@@ -56,6 +70,6 @@ Nếu chỉ muốn làm một ticket, yêu cầu “Chỉ xử lý T06 nếu đ�
 
 ## GitHub · bộ v3
 
-Đọc [hướng dẫn GitHub và CI/CD](docs/GITHUB-CICD.md) trước khi tạo repo hoặc tích hợp bộ v2. Giữ `.github`, `.claude`, `.node-version`, `CLAUDE.md` và `docs` ở gốc. Từ thư mục này, chạy `node .github/scripts/ci.mjs` bằng Node 24 để kiểm tra cấu trúc ban đầu. Từ T01 lệnh sẽ cài sạch dependency và chạy các script của dự án.
+Đọc [hướng dẫn GitHub và CI/CD](docs/GITHUB-CICD.md) trước khi tạo repo hoặc tích hợp bộ v2. Giữ `.github`, `.claude`, `.node-version`, `CLAUDE.md` và `docs` ở gốc. Từ thư mục này, chạy `node .github/scripts/ci.mjs` bằng Node 24.13.0. Lệnh này kiểm cấu trúc, cài sạch dependency rồi chạy các script của dự án.
 
-PR vào `main` chạy CI. Sau T01, push vào `main` tạo gói web nội bộ khi kiểm tra đạt. Build mobile và GitHub Release nháp cần bật riêng. Bộ này chưa chứa mã game và chưa kết nối repo từ xa.
+PR vào `main` chạy CI. Sau T01, push vào `main` tạo gói web nội bộ khi kiểm tra đạt. Build mobile và GitHub Release nháp cần bật riêng. Mã game hiện mới là khung kỹ thuật T01, chưa có nội dung chơi.

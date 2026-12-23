@@ -1,0 +1,32 @@
+:root {
+  color: #1c2b4a;
+  background: #fbe7b2;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+.shell {
+  display: grid;
+  grid-template-rows: minmax(12rem, 1fr) auto;
+  min-height: 100dvh;
+}
+
+.shell-canvas {
+  position: relative;
+  overflow: hidden;
+}
+
+.shell-canvas canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.shell-panel {
+  padding: 1rem max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+  background: #fffdf5;
+}
