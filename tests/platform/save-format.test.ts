@@ -49,17 +49,19 @@ const asking = runIn(thirdRun, ({ phase }) => 'question' in phase && phase.quest
 const throughFile = (profile: unknown) => decodeSnapshot(encodeSnapshot(PROFILE_FORMAT.version, 1, profile), PROFILE_FORMAT);
 
 describe('T07-B save format of a profile', () => {
-  it('gives back every state of real runs unchanged, through every kind of phase', () => {
+  it.each([
+    // The stand-in combat rules never offer a revive. The real ones go through every phase.
+    ['stand-in combat', CONTEXT, []],
+    ['real combat', REAL_CONTEXT, ['revive']],
+  ])('gives back every state of real runs unchanged, through every kind of phase, %s', (_name, context, onlyHere) => {
     const phases = new Set<string>();
-    for (const context of [CONTEXT, REAL_CONTEXT]) {
-      for (const [index, day8] of DAY8_BRANCHES.entries()) {
-        for (const english of ['right', 'wrong', 'skip'] as const) {
-          for (const seed of [1, 2, 3]) {
-            const choices = policy({ day8, english, level: seed % 2 ? 'A1' : 'A2', variant: index + seed });
-            for (const profile of profilesOf(seed, choices, context)) {
-              expect(throughFile(profile)).toEqual({ ok: true, value: profile });
-              phases.add(profile.run?.phase.kind ?? 'none');
-            }
+    for (const [index, day8] of DAY8_BRANCHES.entries()) {
+      for (const english of ['right', 'wrong', 'skip'] as const) {
+        for (const seed of [1, 2, 3]) {
+          const choices = policy({ day8, english, level: seed % 2 ? 'A1' : 'A2', variant: index + seed });
+          for (const profile of profilesOf(seed, choices, context)) {
+            expect(throughFile(profile)).toEqual({ ok: true, value: profile });
+            phases.add(profile.run?.phase.kind ?? 'none');
           }
         }
       }
@@ -74,11 +76,11 @@ describe('T07-B save format of a profile', () => {
         'english',
         'finished',
         'none',
-        'revive',
         'skill_pick',
         'story',
         'support_pick',
         'support_swap',
+        ...onlyHere,
       ].sort(),
     );
   });

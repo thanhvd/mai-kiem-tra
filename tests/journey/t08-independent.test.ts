@@ -55,7 +55,7 @@ function nextAction(run: RunState, pick: number, auto: boolean) {
 }
 
 describe('T08-A in data and in many runs', () => {
-  it('T08-A gives what the plan says on every run that reaches day 8', async () => {
+  it('T08-A has the effects of the plan in the data', () => {
     const options = c3.days
       .find(({ day }) => day === 8)
       ?.nodes.flatMap((node) => ('options' in node && node.options ? node.options : []));
@@ -63,56 +63,61 @@ describe('T08-A in data and in many runs', () => {
     expect(effects[DAY8.study]).toEqual([{ type: 'add_xp', amount: 20 }]);
     expect(effects[DAY8.rest]).toEqual([{ type: 'heal', amount: 15 }]);
     expect(effects[DAY8.search]).toContainEqual({ type: 'reveal_hint', hintId: 'hint.c3.boss_armor' });
-
-    let reached = 0;
-    for (const seed of SEEDS) {
-      for (const companionId of COMPANIONS) {
-        for (const branch of BRANCHES) {
-          const journey = await startedJourney(seed, companionId);
-          const isChoice = ({ phase }: RunState) => phase.kind === 'choice' && phase.nodeId === 'c3.d08.activity';
-          const before = (await play(journey, { day8: branch }, isChoice)).at(-1);
-          if (!before || !isChoice(before)) {
-            continue;
-          }
-          reached += 1;
-          await journey.act({ type: 'choose_option', optionId: DAY8[branch] }, before.revision);
-          const after = runOf(journey);
-          expect(after.xp - before.xp).toBe(branch === 'study' ? 20 : 0);
-          expect(after.hp - before.hp).toBe(branch === 'rest' ? Math.min(15, before.maxHp - before.hp) : 0);
-          expect(after.hintIds.filter((id) => !before.hintIds.includes(id))).toEqual(
-            branch === 'search' ? ['hint.c3.boss_armor'] : [],
-          );
-        }
-      }
-    }
-    expect(reached).toBeGreaterThan(100);
   });
+
+  // One test per companion and branch: all 360 runs in one test took over 5 seconds on the CI machine.
+  it.each(COMPANIONS.flatMap((companionId) => BRANCHES.map((branch) => ({ companionId, branch }))))(
+    'T08-A gives what the plan says on every run that reaches day 8, $companionId, $branch',
+    async ({ companionId, branch }) => {
+      let reached = 0;
+      for (const seed of SEEDS) {
+        const journey = await startedJourney(seed, companionId);
+        const isChoice = ({ phase }: RunState) => phase.kind === 'choice' && phase.nodeId === 'c3.d08.activity';
+        const before = (await play(journey, { day8: branch }, isChoice)).at(-1);
+        if (!before || !isChoice(before)) {
+          continue;
+        }
+        reached += 1;
+        await journey.act({ type: 'choose_option', optionId: DAY8[branch] }, before.revision);
+        const after = runOf(journey);
+        expect(after.xp - before.xp).toBe(branch === 'study' ? 20 : 0);
+        expect(after.hp - before.hp).toBe(branch === 'rest' ? Math.min(15, before.maxHp - before.hp) : 0);
+        expect(after.hintIds.filter((id) => !before.hintIds.includes(id))).toEqual(
+          branch === 'search' ? ['hint.c3.boss_armor'] : [],
+        );
+      }
+      // Six tests with more than 17 each: more than the 100 runs asked for in total.
+      expect(reached).toBeGreaterThan(17);
+    },
+  );
 });
 
 describe('T08-B and QA08 in many runs', () => {
-  it('T08-B offers the three skills on day 9 to everyone who gets there, then day 10', async () => {
+  it.each(BRANCHES)('T08-B offers the three skills on day 9 to everyone who gets there, then day 10, %s', async (branch) => {
     const skills = c3.days
       .find(({ day }) => day === 9)
       ?.nodes.flatMap((node) => ('skillIds' in node && node.skillIds ? node.skillIds : []));
+    let reached = 0;
     let belowSwap = 0;
     for (const seed of SEEDS) {
-      for (const branch of BRANCHES) {
-        const states = await play(await startedJourney(seed), { day8: branch });
-        const nine = states.filter(({ day }) => day === 9);
-        if (nine.length === 0) {
-          continue;
-        }
-        const pick = nine.find(({ phase }) => phase.kind === 'skill_pick');
-        expect(pick && movesOf(CONTENT, pick).choices.map(({ id }) => id)).toEqual(skills);
-        expect(states.at(-1)?.day).toBe(10);
-        belowSwap += (pick?.xp ?? 0) < c3.xpRules.rerollAt ? 1 : 0;
+      const states = await play(await startedJourney(seed), { day8: branch });
+      const nine = states.filter(({ day }) => day === 9);
+      if (nine.length === 0) {
+        continue;
       }
+      reached += 1;
+      const pick = nine.find(({ phase }) => phase.kind === 'skill_pick');
+      expect(pick && movesOf(CONTENT, pick).choices.map(({ id }) => id)).toEqual(skills);
+      expect(states.at(-1)?.day).toBe(10);
+      belowSwap += (pick?.xp ?? 0) < c3.xpRules.rerollAt ? 1 : 0;
     }
-    expect(belowSwap).toBeGreaterThan(30);
+    expect(reached).toBeGreaterThan(15);
+    // Only studying reaches the EXP of the swap. The other two add up to more than 30 runs below it.
+    expect(belowSwap).toBe(branch === 'study' ? 0 : reached);
   });
 
-  it('QA08 random choices by hand and by itself end the same', async () => {
-    for (const seed of SEEDS) {
+  it.each([0, 1, 2])('QA08 random choices by hand and by itself end the same, seeds %i of 3', async (part) => {
+    for (const seed of SEEDS.filter((_, index) => index % 3 === part)) {
       const journeys = [await startedJourney(seed), await startedJourney(seed)];
       for (const [index, journey] of journeys.entries()) {
         const roll = dice(seed % 9973);

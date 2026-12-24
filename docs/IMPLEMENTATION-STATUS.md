@@ -2,7 +2,7 @@
 
 Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator cập nhật.
 
-- **Phiên và revision:** T08, thay đổi chưa commit. Trình điều phối Python commit sau phiên.
+- **Phiên và revision:** T08, sửa CI lượt 1 trên SHA `12dde26`, thay đổi chưa commit. Trình điều phối Python commit sau phiên.
 - **Phase:** P0 chưa đạt vì còn thiếu bằng chứng máy thật của T03. P1 và P2 làm trước theo ngoại lệ bên dưới.
 - **Đang làm / đang review:** không có. Việc đầu tiên phiên tới là T09.
 - **Lệnh đã xác minh ở phiên T08:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS) và `npm run test:e2e`. Mức CI là `balance`, chưa gồm `test:e2e` và build native. Build native chạy lần cuối ở T03.
@@ -18,7 +18,7 @@ Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator 
 | P1 | T05 | DONE | mkt-gameplay | Không có. GitHub CI chưa chạy. Trận và bộ phát hiệu ứng trong test là giả lập, kiểm lại ở T06 và T09 | T05-A, T05-B ở mục bằng chứng. `packages/core/src/run/`, `tests/core/` |
 | P1 | T06 | DONE | mkt-gameplay | Không có. GitHub CI chưa chạy. Mới kiểm ở mức engine, màn trận thật ở T09 | T06-A, T06-B ở mục bằng chứng. `packages/core/src/combat/`, `tools/balance/`, `tests/core/t06-independent.test.ts` |
 | P1 | T07 | DONE | mkt-platform | Không có. GitHub CI chưa chạy. Mới kiểm trên Node, chưa thử trình duyệt, Android, iOS. Màn hình chưa dùng, nối ở T08 | T07-A, T07-B ở mục bằng chứng. `packages/core/src/profile/`, `packages/platform/src/save/`, `tests/platform/` |
-| P2 | T08 | DONE | mkt-ui | Không có. GitHub CI, Safari và máy thật chưa chạy. Chưa có câu hỏi (T10) và hoạt cảnh trận (T09) | T08-A, T08-B ở mục bằng chứng. `apps/game/src/journey/`, `tests/journey/`, `tests/e2e/t08-*.spec.ts` |
+| P2 | T08 | DONE | mkt-ui | Không có. GitHub CI thất bại ở `12dde26` vì một test quá giờ, đã sửa, chờ chạy lại. Safari và máy thật chưa chạy. Chưa có câu hỏi (T10) và hoạt cảnh trận (T09) | T08-A, T08-B ở mục bằng chứng. `apps/game/src/journey/`, `tests/journey/`, `tests/e2e/t08-*.spec.ts` |
 | P2 | T09 | TODO | mkt-ui | — | — |
 | P2 | T10 | TODO | mkt-content | — | — |
 | P2 | T11 | TODO | mkt-ui | — | — |
@@ -299,7 +299,7 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 | T06-B | `npm run test:balance`: 6 cặp × 10.000 seed × 2 điều kiện. `tests/balance/` kiểm cờ ngưỡng ở đúng biên | PASS. Đủ 120.000 trận, khớp plan. Đổi giáp 7 thành 8 hoặc sửa sai luật thì lệnh thoát mã 1 | macOS cục bộ | GitHub CI: NOT_RUN |
 | T07-A | `npm run test`: `tests/core/t07-profile.test.ts`, `tests/platform/save-recovery.test.ts`, `t07-independent.test.ts`. Gửi lệnh nhận thưởng 100 lần cùng lúc, 100 lần sau đó, 100 lần sau khi mở lại | PASS. Xu tăng 150 một lần, sổ có một dòng. Lệnh mới có revision cũ bị từ chối, dữ liệu trên máy không đổi | macOS cục bộ, SQLite của Node và IndexedDB giả lập, câu hỏi là fixture | Màn nhận thưởng (T11). GitHub CI: NOT_RUN |
 | T07-B | Cùng lệnh. Làm hỏng từng lần ghi theo bốn kiểu, tắt tiến trình bằng SIGKILL, bản lưu bị cắt, nâng schema lỗi ở từng bước, nhiều phiên xen kẽ ngẫu nhiên | PASS. Phục hồi bản tốt, gửi lại cùng ID ra đúng trạng thái, giữ nguyên thứ tự đáp án và RNG | Như trên. Bản nâng schema là fixture vì game chưa có migration thật | Trình duyệt, plugin SQLite, máy thật, mất điện. GitHub CI: NOT_RUN |
-| T08-A | `npm run test -- tests/journey`: so trạng thái trước và sau D8 ở mọi lượt tới được, 60 seed × 2 bạn × 3 nhánh. `npm run test:e2e -- t08`: bấm thật cả ba nhánh từ ngày 1 đến nhận thưởng | PASS. Đúng 20 EXP, 15 tinh thần (không vượt mức đầy) hoặc manh mối trang hai, không có tác dụng phụ | Vitest và Chromium headless, macOS cục bộ, seed ghim sẵn trong E2E | Safari, máy thật. GitHub CI: NOT_RUN |
+| T08-A | `npm run test -- tests/journey`: so trạng thái trước và sau D8 ở mọi lượt tới được, 60 seed × 2 bạn × 3 nhánh. `npm run test:e2e -- t08`: bấm thật cả ba nhánh từ ngày 1 đến nhận thưởng | PASS. Đúng 20 EXP, 15 tinh thần (không vượt mức đầy) hoặc manh mối trang hai, không có tác dụng phụ | Vitest và Chromium headless, macOS cục bộ, seed ghim sẵn trong E2E | Safari, máy thật. GitHub CI: FAIL ở `12dde26` (test quá giờ), bản sửa NOT_RUN |
 | T08-B | Cùng lệnh: D9 ở 80 và 100 EXP, mọi lượt tới được D9 trong 60 seed × 3 nhánh | PASS. Luôn đủ ba kỹ năng, cả ba đều dẫn tới D10 | Như trên | Như trên |
 | QA02 | `t07-independent.test.ts`: trả lời sai rồi đúng, mở lại giữa các lần, A1 và A2 | PASS phần lưu. Mỗi câu một kết quả, không thêm thưởng | Như trên | Đóng app khi đang hiện giải thích: T10 |
 | QA05 | `t07-independent.test.ts`: SIGKILL ở 5 điểm (rút thẻ, mở câu, mời hồi sức, đã hồi sức, nhận thưởng) × 5 thời điểm | PASS phần này. Không mất lệnh đã xác nhận, chơi tiếp ra cùng kết cục | Tiến trình Node với SQLite, không phải máy thật | 5 lần mỗi điểm trên web, Android, iOS |
@@ -311,7 +311,15 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 | QA05, QA06 | Phần lưu và mở lại của T03-B | PASS phần này trên web | Như trên | Rút thẻ, câu hỏi, hồi sức, nhận thưởng và sổ tay chưa có. Chưa thử Android và iOS |
 | QA09 | Phần màn nhỏ và chữ lớn, theo T02-B | PASS phần này | Như trên | Đổi A1/A2, chỉnh giờ máy, đáp án và nút bỏ qua chưa có tính năng để thử |
 
-**Kết quả T08 trên bản cuối.** `ci.mjs` mức `balance` đạt với 676 test. `test:e2e` đạt 81/81. Sau đó chỉ sửa file này và `tasks.md`.
+**Sửa CI của T08, lượt 1.** Run 51544056078 thất bại: 675 test đạt, một ca T08-A quá giới hạn 5 giây.
+
+- Nguyên nhân: ca này dồn 360 lượt chơi vào một test. Máy ở đây mất khoảng 1,75 giây, máy CI mất hơn 5 giây. Không có kỳ vọng nào về luật chơi bị sai.
+- Tái hiện bằng `npm run test -- --testTimeout=1000`: ca T08-A, ca T08-B, ca QA08 và một ca trong `save-format.test.ts` (T07) quá giờ.
+- Đã tách bốn ca này thành các ca nhỏ, giữ nguyên seed, số lượt và giới hạn 5 giây. Số lượt tối thiểu tới D8 và D9 nay đòi ở từng ca, cộng lại không thấp hơn trước. Các ca đã tách đều dưới 0,7 giây trên máy này.
+- `ci.mjs` mức `balance` đạt với 687 test. Chỉ sửa hai file test, không sửa mã game, nên không chạy lại `test:e2e`. Phần sửa do Orchestrator tự kiểm, chưa có review độc lập.
+- Còn lại: ca đầu của `core-purity.test.ts` mất 0,6–1 giây vì nạp ESLint. Nếu CI quá giờ ở đây thì đưa phần nạp ra `beforeAll`.
+
+**Kết quả T08 trước lượt sửa CI.** `ci.mjs` mức `balance` đạt với 676 test. `test:e2e` đạt 81/81. Sau đó chỉ sửa file này và `tasks.md`.
 
 **Agent đã chạy ở T08.** Orchestrator viết phần nối và màn hình, `mkt-ui` không được gọi. `mkt-qa` kiểm độc lập và viết hai file `t08-independent`, để lại 7 ca đỏ. `mkt-reviewer` review hai vòng, cả hai đều yêu cầu sửa. Vòng hai còn một lỗi mất tiêu điểm khi mở Bản đồ và không yêu cầu thêm vòng review đầy đủ nếu sửa lỗi đó, thêm test và chạy lại đạt. Orchestrator đã làm cả ba, thêm số liệu đòn kết liễu, và chỉ tự kiểm phần này bằng test. Orchestrator cũng sửa test của QA: chờ hết 350 ms trước mỗi lần chạm, nới thời hạn, và nhận dòng nhật ký có thêm phần khiên đỡ.
 
