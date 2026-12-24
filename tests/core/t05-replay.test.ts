@@ -1,10 +1,14 @@
-/* T05-A on the real C3 content. Battles and questions are labelled fixtures from support.ts. */
+/*
+ * T05-A on the real C3 content, with the real combat rules and with fixture rules that always win.
+ * Questions are labelled fixtures from support.ts.
+ */
 import { applyCommand, nextRandom } from '@mkt/core';
 import type { BattleRules, RunAction, RunCommand, RunContext, RunState } from '@mkt/core';
 import { describe, expect, it } from 'vitest';
 import {
   CHAPTER,
   CONTEXT,
+  CONTEXTS,
   contextWith,
   DAY8,
   DAY8_BRANCHES,
@@ -13,8 +17,10 @@ import {
   fixtureBattleRules,
   newRunOf,
   policy,
+  REAL_CONTEXT,
   record,
   replay,
+  resultOf,
   throughJson,
   unwrap,
 } from './support.ts';
@@ -32,23 +38,54 @@ const cases = SEEDS.flatMap((seed) =>
   ),
 );
 
-describe('T05-A replay of whole C3 runs', () => {
+describe.each(CONTEXTS)('T05-A replay of whole C3 runs with $rules rules', ({ rules, context }) => {
   it.each(cases)('seed %i with %j ends the same 100 times', (seed, choices) => {
-    const recording = record(newRunOf(seed), choices);
+    const recording = record(newRunOf(seed), choices, context);
     const { final } = recording;
-    expect(final).toMatchObject({ day: 10, phase: { kind: 'finished', result: 'won' } });
+    expect(final).toMatchObject({ day: 10, phase: { kind: 'finished' } });
+    if (rules === 'fixture') {
+      expect(resultOf(final)).toBe('won');
+    }
     expect(eventsOfType(final, 'day_started').map(({ day }) => day)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(eventsOfType(final, 'option_chosen').map(({ optionId }) => optionId)).toContain(DAY8[choices.day8]);
     expect(final.journal).toHaveLength(recording.commands.length + 1);
-    expect(replay(recording)).toStrictEqual(final);
+    expect(replay(recording, { context })).toStrictEqual(final);
 
     // The state is plain JSON (checked below), so equal text means equal state and journal.
     const expected = JSON.stringify(final);
     let equal = 0;
     for (let i = 0; i < REPEATS; i += 1) {
-      equal += JSON.stringify(replay(recording)) === expected ? 1 : 0;
+      equal += JSON.stringify(replay(recording, { context })) === expected ? 1 : 0;
     }
     expect(equal).toBe(REPEATS);
+  });
+
+  it.each(DAY8_BRANCHES)('resumes from JSON at every revision, day 8 %s', (day8) => {
+    for (const seed of SEEDS) {
+      const recording = record(newRunOf(seed), policy({ day8, level: 'A2' }), context);
+      const { newRun, commands, states, final } = recording;
+      states.forEach((state, revision) => {
+        const restored = throughJson(state);
+        expect(restored).toStrictEqual(state);
+        const resumed = commands
+          .slice(revision)
+          .reduce((current, command) => unwrap(applyCommand(context, current, command)).state, restored);
+        expect(JSON.stringify(resumed)).toBe(JSON.stringify(final));
+      });
+      expect(replay({ newRun, commands }, { context, between: throughJson })).toStrictEqual(final);
+    }
+  });
+
+  it('control: another seed gives another journal', () => {
+    const journals = SEEDS.map((seed) => JSON.stringify(record(newRunOf(seed), policy(), context).final.journal));
+    expect(new Set(journals).size).toBe(SEEDS.length);
+  });
+});
+
+describe('T05-A replay of forced endings', () => {
+  it('the real runs above include wins and defeats', () => {
+    const results = cases.map(([seed, choices]) => resultOf(record(newRunOf(seed), choices, REAL_CONTEXT).final));
+    expect([...new Set(results)].sort()).toEqual(['lost', 'won']);
   });
 
   it('ends a lost run the same 100 times', () => {
@@ -60,26 +97,7 @@ describe('T05-A replay of whole C3 runs', () => {
     }
   });
 
-  it.each(DAY8_BRANCHES)('resumes from JSON at every revision, day 8 %s', (day8) => {
-    for (const seed of SEEDS) {
-      const recording = record(newRunOf(seed), policy({ day8, level: 'A2' }));
-      const { newRun, commands, states, final } = recording;
-      states.forEach((state, revision) => {
-        const restored = throughJson(state);
-        expect(restored).toStrictEqual(state);
-        const resumed = commands
-          .slice(revision)
-          .reduce((current, command) => unwrap(applyCommand(CONTEXT, current, command)).state, restored);
-        expect(JSON.stringify(resumed)).toBe(JSON.stringify(final));
-      });
-      expect(replay({ newRun, commands }, { between: throughJson })).toStrictEqual(final);
-    }
-  });
-
-  it('control: another seed gives another journal, and an impure battle rule is caught', () => {
-    const journals = SEEDS.map((seed) => JSON.stringify(record(newRunOf(seed), policy()).final.journal));
-    expect(new Set(journals).size).toBe(SEEDS.length);
-
+  it('control: an impure battle rule is caught', () => {
     let calls = 0;
     const pure = fixtureBattleRules();
     const impure: BattleRules = {
@@ -126,6 +144,36 @@ describe('T05-A separate random streams', () => {
         }
       }
     }
+  });
+
+  it('with the real rules English changes the boss only through armor, never the cards or the luck', () => {
+    const criticals = (state: RunState) =>
+      eventsOfType(state, 'enemy_damaged').flatMap(({ by, critical }) => (by === 'counter' ? [] : [critical]));
+    let changedBosses = 0;
+    for (let seed = 0; seed < 100; seed += 1) {
+      const play = (english: Policy['english']) =>
+        record(newRunOf(seed), policy({ english, variant: seed % 6 }), REAL_CONTEXT).final;
+      const skipped = play('skip');
+      for (const english of ['open_then_skip', 'wrong'] as const) {
+        const used = play(english);
+        expect({ ...used.rng, question: null }).toEqual({ ...skipped.rng, question: null });
+        expect([drawn(used), offers(used), turns(used), used.hp, used.reward]).toEqual([
+          drawn(skipped),
+          offers(skipped),
+          turns(skipped),
+          skipped.hp,
+          skipped.reward,
+        ]);
+      }
+      const right = play('right');
+      expect(right.rng.events).toEqual(skipped.rng.events);
+      expect([drawn(right), offers(right)]).toEqual([drawn(skipped), offers(skipped)]);
+      // The battle may end sooner or later, but hit number n has the same luck.
+      const shared = Math.min(criticals(right).length, criticals(skipped).length);
+      expect(criticals(right).slice(0, shared)).toEqual(criticals(skipped).slice(0, shared));
+      changedBosses += JSON.stringify(turns(right)) === JSON.stringify(turns(skipped)) ? 0 : 1;
+    }
+    expect(changedBosses).toBeGreaterThan(0);
   });
 
   it('does not let battle draws change cards or questions, nor extra offers change battles', () => {
@@ -195,9 +243,11 @@ describe('T05-A separate random streams', () => {
   });
 });
 
-/** Two runs that together wait in every phase, including an open question and the swap. */
-const recordings = [policy(), policy({ day8: 'search', english: 'open_then_skip', variant: 1 })].map((choices) =>
-  record(newRunOf(42), choices),
+/** Runs that together wait in every phase, including an open question, the swap and the milk. */
+const recordings = CONTEXTS.flatMap(({ context }) =>
+  [policy(), policy({ english: 'skip' }), policy({ day8: 'search', english: 'open_then_skip', variant: 1 })].map(
+    (choices) => ({ ...record(newRunOf(42), choices, context), context }),
+  ),
 );
 const ALL_PHASES = [
   'battle',
@@ -207,6 +257,7 @@ const ALL_PHASES = [
   'end_day',
   'english',
   'finished',
+  'revive',
   'skill_pick',
   'story',
   'support_pick',
@@ -216,7 +267,7 @@ const ALL_PHASES = [
 describe('T05-A repeated and refused commands', () => {
   it('ignores 100 repeats in every phase, even malformed or with another action', () => {
     const phases = new Set<string>();
-    for (const { commands, states } of recordings) {
+    for (const { commands, states, context } of recordings) {
       states.forEach((state, revision) => {
         phases.add(state.phase.kind);
         const before = JSON.stringify(state);
@@ -228,7 +279,7 @@ describe('T05-A repeated and refused commands', () => {
         ];
         for (const command of repeats) {
           for (let i = 0; i < REPEATS; i += 1) {
-            const result = unwrap(applyCommand(CONTEXT, state, command));
+            const result = unwrap(applyCommand(context, state, command));
             if (result.state !== state || !result.duplicate || result.events.length > 0) {
               expect.fail(`Repeat ${String(i)} of ${command.commandId} was applied in ${state.phase.kind}`);
             }
@@ -248,7 +299,7 @@ describe('T05-A repeated and refused commands', () => {
       { type: 'answer_question', choiceId: 'nope' },
     ];
     const codes = new Set<string>();
-    for (const { commands, states, final } of recordings) {
+    for (const { commands, states, final, context } of recordings) {
       let state = states[0];
       for (const command of commands) {
         if (!state) {
@@ -264,14 +315,14 @@ describe('T05-A repeated and refused commands', () => {
           ...wrongActions.map((action) => ({ ...fresh, action })),
         ];
         for (const bad of refused) {
-          const result = applyCommand(CONTEXT, state, bad);
+          const result = applyCommand(context, state, bad);
           expect(result).not.toHaveProperty('value');
           codes.add(result.ok ? 'accepted' : result.error.code);
         }
         expect(JSON.stringify(state)).toBe(before);
         // A refused ID is not used up: the same ID works once the command is right.
-        expect(applyCommand(CONTEXT, state, fresh).ok).toBe(true);
-        state = unwrap(applyCommand(CONTEXT, state, command)).state;
+        expect(applyCommand(context, state, fresh).ok).toBe(true);
+        state = unwrap(applyCommand(context, state, command)).state;
       }
       expect(state).toStrictEqual(final);
     }

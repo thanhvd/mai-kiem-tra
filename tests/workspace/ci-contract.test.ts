@@ -157,32 +157,35 @@ describe('T01-B CI contract at stage web', () => {
   });
 });
 
-describe('T04-B CI contract at stage content', () => {
+describe.each([
+  ['T04-B', 'content', 'validate:content'],
+  ['T06-B', 'balance', 'test:balance'],
+])('%s CI contract at stage %s', (_, stage, script) => {
   beforeEach(() => {
-    writeFileSync(join(repo, '.github/ci-stage'), 'content\n');
+    writeFileSync(join(repo, '.github/ci-stage'), `${stage}\n`);
   });
 
-  it('control: also runs validate:content', () => {
+  it(`control: also runs ${script}`, () => {
     const { status, output } = runCi();
-    expect(output).toContain('STUB npm run validate:content');
-    expect(output).toContain('PASS content');
+    expect(output).toContain(`STUB npm run ${script}`);
+    expect(output).toContain(`PASS ${stage}`);
     expect(status).toBe(0);
   });
 
-  it('fails when validate:content is missing', () => {
+  it(`fails when ${script} is missing`, () => {
     editManifest((manifest) => {
-      manifest.scripts['validate:content'] = '';
+      manifest.scripts[script] = '';
     });
     const { status, output } = runCi();
-    expect(output).toContain('Thiếu script validate:content');
+    expect(output).toContain(`Thiếu script ${script}`);
     expect(status).not.toBe(0);
   });
 
-  it('stops when validate:content exits with an error', () => {
-    stubNpm('validate:content');
+  it(`stops when ${script} exits with an error`, () => {
+    stubNpm(script);
     const { status, output } = runCi();
-    expect(output).toContain('STUB npm run validate:content');
-    expect(output).not.toContain('PASS content');
+    expect(output).toContain(`STUB npm run ${script}`);
+    expect(output).not.toContain(`PASS ${stage}`);
     expect(status).not.toBe(0);
   });
 });

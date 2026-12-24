@@ -1,9 +1,17 @@
 {
-  "schemaVersion": 1,
-  "contentVersion": "0.1.0",
+  "schemaVersion": 2,
+  "contentVersion": "0.2.0",
   "companions": [
-    { "id": "companion.lan", "nameKey": "companion.lan.name" },
-    { "id": "companion.nam", "nameKey": "companion.nam.name" }
+    {
+      "id": "companion.lan",
+      "nameKey": "companion.lan.name",
+      "combatEffects": [{ "type": "heal_at_turn_start", "every": 3, "amount": 5 }]
+    },
+    {
+      "id": "companion.nam",
+      "nameKey": "companion.nam.name",
+      "combatEffects": [{ "type": "increase_attack", "percent": 6 }]
+    }
   ],
   "locations": [
     { "id": "location.schoolyard", "nameKey": "location.schoolyard.name" },
@@ -11,18 +19,83 @@
     { "id": "location.library", "nameKey": "location.library.name" }
   ],
   "enemies": [
-    { "id": "enemy.scrap_paper", "nameKey": "enemy.scrap_paper.name", "tier": "normal" },
-    { "id": "enemy.missing_homework", "nameKey": "enemy.missing_homework.name", "tier": "normal" },
-    { "id": "enemy.ringing_bell", "nameKey": "enemy.ringing_bell.name", "tier": "miniboss" },
-    { "id": "enemy.two_sided_exam", "nameKey": "enemy.two_sided_exam.name", "tier": "boss" }
+    {
+      "id": "enemy.scrap_paper",
+      "nameKey": "enemy.scrap_paper.name",
+      "tier": "normal",
+      "hp": 96,
+      "damage": 4,
+      "turnLimit": null
+    },
+    {
+      "id": "enemy.missing_homework",
+      "nameKey": "enemy.missing_homework.name",
+      "tier": "normal",
+      "hp": 144,
+      "damage": 5,
+      "turnLimit": null,
+      "shield": { "turn": 2, "amount": 12 }
+    },
+    {
+      "id": "enemy.ringing_bell",
+      "nameKey": "enemy.ringing_bell.name",
+      "tier": "miniboss",
+      "hp": 250,
+      "damage": 6,
+      "turnLimit": null,
+      "heavyHit": { "every": 3, "bonusDamage": 4 }
+    },
+    {
+      "id": "enemy.two_sided_exam",
+      "nameKey": "enemy.two_sided_exam.name",
+      "tier": "boss",
+      "hp": 600,
+      "damage": 7,
+      "turnLimit": 12,
+      "heavyHit": { "every": 3, "bonusDamage": 4 },
+      "secondPhase": { "atHp": 300, "armor": 7, "armorBreakHits": 2 }
+    }
   ],
   "skills": [
-    { "id": "skill.main.swift_writing", "nameKey": "skill.main.swift_writing.name", "slot": "main" },
-    { "id": "skill.main.steady_mind", "nameKey": "skill.main.steady_mind.name", "slot": "main" },
-    { "id": "skill.main.lucky_guess", "nameKey": "skill.main.lucky_guess.name", "slot": "main" },
-    { "id": "skill.support.deep_breath", "nameKey": "skill.support.deep_breath.name", "slot": "support" },
-    { "id": "skill.support.extra_hint", "nameKey": "skill.support.extra_hint.name", "slot": "support" },
-    { "id": "skill.support.quick_review", "nameKey": "skill.support.quick_review.name", "slot": "support" }
+    {
+      "id": "skill.main.swift_writing",
+      "nameKey": "skill.main.swift_writing.name",
+      "slot": "main",
+      "combatEffects": [{ "type": "extra_hit", "every": 3, "powerPercent": 40 }]
+    },
+    {
+      "id": "skill.main.steady_mind",
+      "nameKey": "skill.main.steady_mind.name",
+      "slot": "main",
+      "combatEffects": [
+        { "type": "reduce_damage", "percent": 15 },
+        { "type": "counter", "every": 3, "damage": 12 }
+      ]
+    },
+    {
+      "id": "skill.main.lucky_guess",
+      "nameKey": "skill.main.lucky_guess.name",
+      "slot": "main",
+      "combatEffects": [{ "type": "add_crit", "percent": 25 }]
+    },
+    {
+      "id": "skill.support.deep_breath",
+      "nameKey": "skill.support.deep_breath.name",
+      "slot": "support",
+      "combatEffects": [{ "type": "heal_at_battle_start", "amount": 8 }]
+    },
+    {
+      "id": "skill.support.extra_hint",
+      "nameKey": "skill.support.extra_hint.name",
+      "slot": "support",
+      "combatEffects": []
+    },
+    {
+      "id": "skill.support.quick_review",
+      "nameKey": "skill.support.quick_review.name",
+      "slot": "support",
+      "combatEffects": [{ "type": "add_attack", "amount": 2 }]
+    }
   ],
   "items": [{ "id": "item.rare_pencil_case", "nameKey": "item.rare_pencil_case.name" }],
   "hints": [

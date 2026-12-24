@@ -17,33 +17,79 @@ export interface Question {
   readonly correctChoiceIds: readonly string[];
 }
 
+/** A turn is resolved as a whole, so there is never a half-played turn to save. */
 export interface BattleState {
   readonly enemyId: string;
   /** Turns already played. */
   readonly turn: number;
+  /** Copied from the enemy. Milk is not offered on the last turn, and the screen shows a countdown. */
+  readonly turnLimit: number | null;
   readonly enemyHp: number;
+  readonly enemyPhase: 1 | 2;
+  /** Damage the shield can still absorb. */
+  readonly shield: number;
+  /** Hits left that ignore armor. Only hits in phase 2 use them up. */
+  readonly armorBreakHits: number;
 }
 
 /** What a battle may read about the student. */
 export interface BattlePlayer {
   readonly hp: number;
   readonly maxHp: number;
+  /** Before support cards and companion. */
+  readonly attack: number;
+  /** Whole percentage points, before skills. */
+  readonly critPercent: number;
+  /** A support card held twice appears twice, and counts twice. */
   readonly skillIds: readonly string[];
   readonly companionId: string | null;
 }
+
+/** Every hit and heal in the order it happened. HP values are those right after the step. */
+export type BattleEvent =
+  | { readonly type: 'battle_turn_started'; readonly turn: number }
+  /** `sourceId` is a companion or skill. Not sent when nothing was gained. */
+  | { readonly type: 'student_healed'; readonly sourceId: string; readonly amount: number; readonly hp: number }
+  | { readonly type: 'enemy_shielded'; readonly shield: number }
+  | {
+      readonly type: 'enemy_damaged';
+      readonly by: 'main_hit' | 'extra_hit' | 'counter';
+      /** What the hit was worth, including the part the shield took. */
+      readonly damage: number;
+      readonly absorbed: number;
+      readonly critical: boolean;
+      /** True when this hit used up one armor break. */
+      readonly brokeArmor: boolean;
+      readonly enemyHp: number;
+    }
+  /** At most once per battle, right after the hit that caused it. Not sent when that hit won. */
+  | { readonly type: 'enemy_phase_changed'; readonly armor: number }
+  | { readonly type: 'student_damaged'; readonly damage: number; readonly heavy: boolean; readonly hp: number };
+
+export interface BattleStart {
+  readonly battle: BattleState;
+  readonly hp: number;
+  readonly events: readonly BattleEvent[];
+}
+
+export type DefeatReason = 'exhausted' | 'out_of_turns';
 
 export interface BattleTurnResult {
   readonly battle: BattleState;
   readonly hp: number;
   readonly rng: RngState;
-  readonly outcome: 'ongoing' | 'won' | 'lost';
+  readonly events: readonly BattleEvent[];
+  /** `exhausted` wins over `out_of_turns` when both happen on the last turn. */
+  readonly outcome: 'ongoing' | 'won' | DefeatReason;
 }
 
-/** Seam for the combat rules of T06. Must be pure and draw only from the given stream. */
+/** Must be pure and draw only from the given stream. */
 export interface BattleRules {
-  /** Null when the enemy is unknown. */
-  start(enemyId: string, player: BattlePlayer): BattleState | null;
+  /** Null when the enemy, a skill or the companion is unknown. */
+  start(enemyId: string, player: BattlePlayer): BattleStart | null;
   playTurn(battle: BattleState, player: BattlePlayer, rng: RngState): BattleTurnResult;
+  /** Reward for a correct answer. May come before phase 2: the hits then wait for it. */
+  breakArmor(battle: BattleState): BattleState;
 }
 
 /** Read-only data and rules for one run. Must match the versions stored in the run. */
@@ -74,7 +120,22 @@ export type RunPhase =
       readonly opportunityId: string;
       readonly question: OpenQuestion | null;
     }
-  | { readonly kind: 'battle'; readonly nodeId: string; readonly battle: BattleState }
+  | {
+      readonly kind: 'battle';
+      readonly nodeId: string;
+      readonly battle: BattleState;
+      /** The one English prompt of this battle. Null when there is none, or once answered or skipped. */
+      readonly opportunityId: string | null;
+      /** While a question is open the battle is paused. */
+      readonly question: OpenQuestion | null;
+    }
+  /** Exhausted before the last turn with milk left. */
+  | {
+      readonly kind: 'revive';
+      readonly nodeId: string;
+      readonly battle: BattleState;
+      readonly opportunityId: string | null;
+    }
   | { readonly kind: 'skill_pick'; readonly nodeId: string; readonly offeredSkillIds: readonly string[] }
   | { readonly kind: 'end_day'; readonly nodeId: string }
   | { readonly kind: 'end_chapter'; readonly nodeId: string }
@@ -90,6 +151,9 @@ export type RunAction =
   /** Allowed before and after opening. Never counts as a wrong answer. */
   | { readonly type: 'skip_question' }
   | { readonly type: 'play_battle_turn' }
+  /** Uses the free milk of this chapter. */
+  | { readonly type: 'revive' }
+  | { readonly type: 'accept_defeat' }
   /** Support card at the start of a day, or the main skill of a skill_pick node. */
   | { readonly type: 'pick_skill'; readonly skillId: string }
   | { readonly type: 'swap_support'; readonly removeSkillId: string; readonly addSkillId: string }
@@ -129,8 +193,14 @@ export type RunEvent =
   | { readonly type: 'question_answered'; readonly questionId: string; readonly choiceId: string; readonly correct: boolean }
   | { readonly type: 'question_skipped'; readonly opportunityId: string }
   | { readonly type: 'battle_started'; readonly enemyId: string }
+  | BattleEvent
+  /** Closes the events of a turn with the totals the next turn starts from. */
   | { readonly type: 'battle_turn_played'; readonly turn: number; readonly enemyHp: number; readonly hp: number }
-  | { readonly type: 'battle_ended'; readonly enemyId: string; readonly outcome: 'won' | 'lost' }
+  /** A correct answer in battle. */
+  | { readonly type: 'armor_break_gained'; readonly hits: number }
+  | { readonly type: 'revive_offered' }
+  | { readonly type: 'student_revived'; readonly hp: number }
+  | { readonly type: 'battle_ended'; readonly enemyId: string; readonly outcome: 'won' | DefeatReason }
   | { readonly type: 'skills_offered'; readonly skillIds: readonly string[] }
   | { readonly type: 'skill_gained'; readonly skillId: string }
   | { readonly type: 'skill_removed'; readonly skillId: string }
@@ -163,6 +233,11 @@ export interface RunState {
   readonly phase: RunPhase;
   readonly hp: number;
   readonly maxHp: number;
+  /** Fixed for the whole run, so gear changed meanwhile only counts from the next one. */
+  readonly attack: number;
+  readonly critPercent: number;
+  /** The one milk of the chapter has been used. */
+  readonly revived: boolean;
   readonly xp: number;
   /** In the order they were set, without repeats. */
   readonly flags: readonly string[];
@@ -187,7 +262,10 @@ export interface NewRun {
   readonly seed: number;
   readonly commandId: string;
   readonly at: number;
+  /** These three are the chapter's `baseStats` plus gear. */
   readonly maxHp: number;
+  readonly attack: number;
+  readonly critPercent: number;
   readonly companionId: string | null;
   /** True while the profile has never cleared this chapter. */
   readonly firstClear: boolean;

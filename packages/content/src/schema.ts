@@ -1,7 +1,7 @@
-import type { ChapterDefinition } from '@mkt/core';
+import type { ChapterDefinition, CombatData } from '@mkt/core';
 import { z } from 'zod';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const LOCALES = ['vi', 'en'] as const;
 export type LocaleCode = (typeof LOCALES)[number];
 
@@ -9,6 +9,8 @@ const id = z
   .string()
   .regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/, 'ID phải là chữ thường, phân cấp bằng dấu chấm, ví dụ c3.d08.activity');
 const count = z.int().nonnegative();
+const positive = z.int().positive();
+const percent = z.int().min(1).max(100);
 const schemaVersion = z.literal(SCHEMA_VERSION);
 const contentVersion = z.string().regex(/^\d+\.\d+\.\d+$/, 'contentVersion phải có dạng 0.1.0');
 
@@ -98,6 +100,7 @@ export const chapterFileSchema = z.strictObject({
   id,
   titleKey: id,
   dayCount: z.int().positive(),
+  baseStats: z.strictObject({ maxHp: positive, attack: positive, critPercent: percent }),
   flags: z.array(id),
   requiredFlags: uniqueIds,
   xpRules: z.strictObject({
@@ -115,19 +118,53 @@ export const chapterFileSchema = z.strictObject({
   days: z.array(day).min(1),
 }) satisfies z.ZodType<ChapterDefinition>;
 
+const combatEffects = z.array(
+  z.discriminatedUnion(
+    'type',
+    [
+      z.strictObject({ type: z.literal('extra_hit'), every: positive, powerPercent: percent }),
+      z.strictObject({ type: z.literal('reduce_damage'), percent }),
+      z.strictObject({ type: z.literal('counter'), every: positive, damage: positive }),
+      z.strictObject({ type: z.literal('add_crit'), percent }),
+      z.strictObject({ type: z.literal('add_attack'), amount: positive }),
+      z.strictObject({ type: z.literal('increase_attack'), percent }),
+      z.strictObject({ type: z.literal('heal_at_battle_start'), amount: positive }),
+      z.strictObject({ type: z.literal('heal_at_turn_start'), every: positive, amount: positive }),
+    ],
+    { error: 'Loại hiệu ứng chiến đấu không được hỗ trợ' },
+  ),
+);
+
+const enemy = z
+  .strictObject({
+    id,
+    nameKey: id,
+    tier: z.enum(['normal', 'miniboss', 'boss']),
+    hp: positive,
+    damage: positive,
+    turnLimit: positive.nullable(),
+    heavyHit: z.strictObject({ every: positive, bonusDamage: positive }).optional(),
+    shield: z.strictObject({ turn: positive, amount: positive }).optional(),
+    secondPhase: z.strictObject({ atHp: positive, armor: positive, armorBreakHits: positive }).optional(),
+  })
+  .refine(({ hp, secondPhase }) => !secondPhase || secondPhase.atHp < hp, {
+    path: ['secondPhase', 'atHp'],
+    error: 'Mốc chuyển pha phải nhỏ hơn HP của đối thủ',
+  });
+
 export const catalogFileSchema = z.strictObject({
   schemaVersion,
   contentVersion,
-  companions: z.array(z.strictObject({ id, nameKey: id })),
+  companions: z.array(z.strictObject({ id, nameKey: id, combatEffects })),
   locations: z.array(z.strictObject({ id, nameKey: id })),
-  enemies: z.array(z.strictObject({ id, nameKey: id, tier: z.enum(['normal', 'miniboss', 'boss']) })),
-  skills: z.array(z.strictObject({ id, nameKey: id, slot: z.enum(['main', 'support']) })),
+  enemies: z.array(enemy),
+  skills: z.array(z.strictObject({ id, nameKey: id, slot: z.enum(['main', 'support']), combatEffects })),
   items: z.array(z.strictObject({ id, nameKey: id })),
   hints: z.array(z.strictObject({ id, textKey: id })),
   /** Situations that match English prompts to questions. Never shown to the player. */
   contexts: z.array(z.strictObject({ id })),
   objectives: z.array(z.strictObject({ id, nameKey: id, level: z.enum(['A1', 'A2']) })),
-});
+}) satisfies z.ZodType<CombatData>;
 
 export const localeFileSchema = z.strictObject({
   schemaVersion,

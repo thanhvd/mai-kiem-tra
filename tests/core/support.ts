@@ -1,11 +1,12 @@
 /*
- * Shared helpers for the T05 checks. The chapter is the real C3 content.
- * Everything named fixture* is made up for testing: it is not a combat rule (T06), not a question
+ * Shared helpers for the T05 checks. The chapter is the real C3 content, played with the real combat
+ * rules (REAL_CONTEXT) and with fixture rules that always win (CONTEXT).
+ * Everything named fixture* is made up for testing: it is not a combat rule, not a question
  * bank (T10) and not balance data.
  */
 import { loadBundledContent } from '@mkt/content';
-import type { ChapterFile } from '@mkt/content';
-import { applyCommand, createRun, nextRandom } from '@mkt/core';
+import type { ContentBundle } from '@mkt/content';
+import { applyCommand, createBattleRules, createRun, nextRandom } from '@mkt/core';
 import type {
   BattleRules,
   CommandResult,
@@ -13,6 +14,7 @@ import type {
   NewRun,
   Question,
   Result,
+  RewardGrant,
   RunAction,
   RunCommand,
   RunContext,
@@ -22,25 +24,49 @@ import type {
   RunState,
 } from '@mkt/core';
 
+const CONTENT = loadContent();
 export const CHAPTER = loadC3();
 
-function loadC3(): ChapterFile {
+function loadContent(): ContentBundle {
   const content = loadBundledContent();
-  const chapter = content.ok ? content.value.chapters.find(({ id }) => id === 'c3') : undefined;
+  if (!content.ok) {
+    throw new Error('Bundled content is not valid');
+  }
+  return content.value;
+}
+
+function loadC3() {
+  const chapter = CONTENT.chapters.find(({ id }) => id === 'c3');
   if (!chapter) {
-    throw new Error('Bundled content has no valid c3');
+    throw new Error('Bundled content has no c3');
   }
   return chapter;
 }
 
-/** FIXTURE. "HP" is a countdown from 3, one or two steps per turn. `deadlyEnemyId` wins at once. */
+/**
+ * FIXTURE. "HP" is a countdown from 3, one or two steps per turn. `deadlyEnemyId` wins on its first
+ * and only turn, so no milk is offered. Armor breaks are counted but change nothing.
+ */
 export function fixtureBattleRules(deadlyEnemyId?: string): BattleRules {
   return {
-    start: (enemyId) => ({ enemyId, turn: 0, enemyHp: 3 }),
+    start: (enemyId, { hp }) => ({
+      battle: {
+        enemyId,
+        turn: 0,
+        turnLimit: enemyId === deadlyEnemyId ? 1 : null,
+        enemyHp: 3,
+        enemyPhase: 1,
+        shield: 0,
+        armorBreakHits: 0,
+      },
+      hp,
+      events: [],
+    }),
+    breakArmor: (battle) => ({ ...battle, armorBreakHits: 2 }),
     playTurn: (battle, player, rng) => {
       const turn = battle.turn + 1;
       if (battle.enemyId === deadlyEnemyId) {
-        return { battle: { ...battle, turn }, hp: 0, rng, outcome: 'lost' };
+        return { battle: { ...battle, turn }, hp: 0, rng, events: [], outcome: 'exhausted' };
       }
       const steps = nextRandom(rng);
       const scratch = nextRandom(steps.rng);
@@ -49,6 +75,7 @@ export function fixtureBattleRules(deadlyEnemyId?: string): BattleRules {
         battle: { ...battle, turn, enemyHp },
         hp: player.hp - 1 - Math.floor(scratch.value * 3),
         rng: scratch.rng,
+        events: [],
         outcome: enemyHp === 0 ? 'won' : 'ongoing',
       };
     },
@@ -58,7 +85,9 @@ export function fixtureBattleRules(deadlyEnemyId?: string): BattleRules {
 /** FIXTURE. Two questions per opportunity and level. The choice ending in `.right` is correct. */
 const fixtureQuestions: readonly Question[] = CHAPTER.days
   .flatMap(({ nodes }) => nodes)
-  .flatMap((node) => (node.kind === 'english' ? [node.opportunity] : []))
+  .flatMap((node) =>
+    (node.kind === 'english' || node.kind === 'battle') && node.opportunity ? [node.opportunity] : [],
+  )
   .flatMap(({ context, objectives }) =>
     [objectives.A1, objectives.A2].flatMap((objectiveId) =>
       [1, 2].map((index) => {
@@ -80,6 +109,28 @@ export function contextWith(battleRules: BattleRules = fixtureBattleRules()): Ru
 
 /** Real content is frozen, so any write by the engine throws. */
 export const CONTEXT: RunContext = deepFreeze(contextWith());
+
+/** The combat rules and numbers of the game. The student can lose, almost always to the boss. */
+export const REAL_CONTEXT: RunContext = deepFreeze(contextWith(createBattleRules(CONTENT.catalog)));
+
+export const CONTEXTS = [
+  { rules: 'fixture', context: CONTEXT },
+  { rules: 'real', context: REAL_CONTEXT },
+] as const;
+
+/** The reward of a first run that ends on day 10, typed in from plan section 07. */
+export function dayTenReward(final: RunState): RewardGrant {
+  return resultOf(final) === 'won'
+    ? { operationId: 'first_clear:c3', kind: 'first_clear', coins: 150, itemId: 'item.rare_pencil_case' }
+    : { operationId: `defeat:${final.runId}`, kind: 'defeat', coins: 24, itemId: null };
+}
+
+export function resultOf({ phase }: RunState): 'won' | 'lost' {
+  if (phase.kind !== 'finished') {
+    throw new Error(`The run is still in ${phase.kind}`);
+  }
+  return phase.result;
+}
 
 export const DAY8 = {
   study: 'c3.d08.activity.study_lan',
@@ -107,7 +158,7 @@ export function newRunOf(seed: number, overrides: Partial<NewRun> = {}): NewRun 
     seed,
     commandId: 'cmd-0',
     at: 1000,
-    maxHp: 100,
+    ...CHAPTER.baseStats,
     companionId: 'companion.lan',
     firstClear: true,
     ...overrides,
@@ -148,7 +199,11 @@ export function decide(state: RunState, { day8, english, level, variant }: Polic
       const index = state.day <= 4 ? variant : Math.floor(variant / 2);
       return { type: 'choose_option', optionId: pick(card?.options.map(({ id }) => id) ?? [], index) };
     }
+    case 'battle':
     case 'english': {
+      if (phase.opportunityId === null) {
+        return { type: 'play_battle_turn' };
+      }
       if (english === 'skip' || (english === 'open_then_skip' && phase.question)) {
         return { type: 'skip_question' };
       }
@@ -159,8 +214,8 @@ export function decide(state: RunState, { day8, english, level, variant }: Polic
       const wrong = phase.question.choiceOrder.filter((id) => id !== right);
       return { type: 'answer_question', choiceId: english === 'right' ? right : pick(wrong) };
     }
-    case 'battle':
-      return { type: 'play_battle_turn' };
+    case 'revive':
+      return { type: 'revive' };
     case 'story':
     case 'end_day':
     case 'end_chapter':

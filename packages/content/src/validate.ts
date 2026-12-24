@@ -279,6 +279,10 @@ function checkReferences(
         checkRecord('enemies', node.enemyId, [...path, 'enemyId']);
         if (node.opportunity) {
           checkOpportunity(node.opportunity, [...path, 'opportunity']);
+          const enemy = catalog?.enemies.find(({ id }) => id === node.enemyId);
+          if (enemy && !enemy.secondPhase) {
+            report('no_armor_to_break', [...path, 'opportunity'], `"${enemy.id}" không có giáp nên trả lời đúng không được gì`);
+          }
         }
         break;
       case 'skill_pick':

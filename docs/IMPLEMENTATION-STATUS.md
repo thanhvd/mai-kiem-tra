@@ -2,10 +2,10 @@
 
 Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator cập nhật.
 
-- **Phiên và revision:** T05, thay đổi chưa commit, gốc `9ba6603`. Trình điều phối Python commit sau phiên.
+- **Phiên và revision:** T06, thay đổi chưa commit, gốc `6a7d4ac`. Trình điều phối Python commit sau phiên.
 - **Phase:** P0 chưa đạt vì còn thiếu bằng chứng máy thật của T03. P1 đang làm trước theo ngoại lệ bên dưới.
-- **Đang làm / đang review:** không có. Việc đầu tiên phiên tới là T06.
-- **Lệnh đã xác minh ở phiên T05:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS). Mức CI là `content`, chưa gồm `test:e2e` và build native. Hai phần đó chạy lần cuối ở T03.
+- **Đang làm / đang review:** không có. Việc đầu tiên phiên tới là T07.
+- **Lệnh đã xác minh ở phiên T06:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS). Mức CI là `balance`, chưa gồm `test:e2e` và build native. Hai phần đó chạy lần cuối ở T03.
 - **Nền tảng:** web chạy trên Chromium headless. iOS mới biên dịch cho Simulator, chưa mở app. Android chưa build được. Chưa thử Safari và máy thật.
 - **Ngoại lệ do chủ dự án cho phép:** được làm trước phần kỹ thuật khả thi của phase sau khi còn chờ nghiệm thu, máy thật, quyền tài sản hoặc người thử. Ngoại lệ không công nhận phase đạt.
 
@@ -16,7 +16,7 @@ Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator 
 | P0 | T03 | BLOCKED | mkt-platform | Chưa thử trên máy Android và iPhone thật. Android chưa build được vì thiếu JDK 21 | T03-A, T03-B ở mục bằng chứng. Phiếu thử: `docs/T03-DEVICE-TRIAL.md` |
 | P1 | T04 | DONE | mkt-content | Không có. GitHub CI chưa chạy. Lời thoại còn là nháp AI, duyệt ở T20 | T04-A, T04-B ở mục bằng chứng. `tests/content/` |
 | P1 | T05 | DONE | mkt-gameplay | Không có. GitHub CI chưa chạy. Trận và bộ phát hiệu ứng trong test là giả lập, kiểm lại ở T06 và T09 | T05-A, T05-B ở mục bằng chứng. `packages/core/src/run/`, `tests/core/` |
-| P1 | T06 | TODO | mkt-gameplay | — | — |
+| P1 | T06 | DONE | mkt-gameplay | Không có. GitHub CI chưa chạy. Mới kiểm ở mức engine, màn trận thật ở T09 | T06-A, T06-B ở mục bằng chứng. `packages/core/src/combat/`, `tools/balance/`, `tests/core/t06-independent.test.ts` |
 | P1 | T07 | TODO | mkt-platform | — | — |
 | P2 | T08 | TODO | mkt-ui | — | — |
 | P2 | T09 | TODO | mkt-ui | — | — |
@@ -167,6 +167,46 @@ TypeScript giữ ở 6.0.3 vì `typescript-eslint` 8.77.0 yêu cầu dưới 6.1
 - T10, T18: lệnh trả lời chỉ nhận một đáp án, chưa đủ cho dạng sắp xếp và ghép.
 - T11: chưa có lệnh chủ động bỏ lượt.
 
+## T06 · Luật chiến đấu
+
+**Đã làm**
+
+- `packages/core/src/combat/` có luật trận thật cho bốn đối thủ C3: ba kỹ năng, Lan, Nam, khiên, đòn mạnh, lật trang, phá giáp, phản đòn và giới hạn lượt. Mỗi đòn phát một sự kiện để nhật ký và hoạt cảnh dùng.
+- Lượt chơi có thêm hồi sức bằng sữa (một lần mỗi chương), lý do thua, câu tiếng Anh trong trận boss, và sức đánh cùng chí mạng khóa từ đầu lượt. Test T05 đã chạy lại với luật thật.
+- Chỉ số đối thủ, kỹ năng và bạn đồng hành nằm trong `packages/content/data/catalog.json`. `schemaVersion` lên 2, `contentVersion` lên 0.2.0. Chưa có bản lưu nào nên không cần migration.
+- `npm run test:balance` so core với bộ đối chứng viết riêng, từng đòn của 120.000 trận. Mức CI lên `balance`.
+
+**Kết quả đối chiếu mục 05.** Cả 12 số trận thắng khớp chính xác plan, không có seed lệch. Trung bình 61,03% khi bỏ qua và 69,79% khi trả lời đúng. Không cặp nào ngoài ngưỡng.
+
+**Tỷ lệ qua cả chương C3**, đo bằng `tests/core/probe.test.ts`: chỉ số gốc, không trang bị, dùng sữa khi được mời, 300 lượt mỗi ô. Đây là lựa chọn giả lập, không phải người chơi. Mỗi kỹ năng luôn đi với cùng thẻ hỗ trợ và lựa chọn sự kiện, nên không so riêng kỹ năng được.
+
+| Kỹ năng | Lan, bỏ qua | Lan, đúng | Nam, bỏ qua | Nam, đúng |
+|---|---:|---:|---:|---:|
+| Viết thần tốc | 48% | 64% | 90% | 96% |
+| Vững tâm | 8% | 30% | 56% | 62% |
+| Trúng tủ | 42% | 60% | 81% | 95% |
+
+Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy sức đánh 44–52 và không dùng sữa. T16 cần xem lại, nhất là Vững tâm với Lan.
+
+**Lỗi do reviewer tìm ra, đã sửa:** bộ kiểm nội dung cho gắn câu tiếng Anh vào đối thủ không có giáp, nên trả lời đúng cũng không được gì. Đã thêm mã lỗi `no_armor_to_break`. QA không tìm thấy lỗi luật.
+
+**Giả định đã chọn**
+
+- Có thể trả lời câu tiếng Anh trước khi boss lật trang. Hai đòn phá giáp được giữ tới pha 2.
+- Kiệt sức đúng lượt cuối thì không mời sữa, lý do ghi là kiệt sức. Sữa hồi 50% HP, làm tròn lên. Từ chối sữa vẫn nhận xu thua.
+- Trận thường và Chuông reo không giới hạn lượt vì plan không nêu số.
+- Khiên 12 của Bài tập còn thiếu hấp thụ tổng cộng 12 sát thương, xuất hiện đầu lượt 2.
+- Thẻ +8 tinh thần hồi ở đầu mỗi trận, vì hồi ngay lúc nhận ở ngày 3 sẽ vô ích khi HP còn đầy. Hai thẻ giống nhau thì cộng dồn.
+- HP giữ nguyên qua các ngày.
+
+**Để lại cho ticket sau**
+
+- T07: lưu cả phase `revive` và trận đang dở. Khi nạp hoặc nhập bản lưu, kiểm ID đối thủ, kỹ năng và bạn, vì `playTurn` ném lỗi khi gặp ID lạ. Mỗi lượt đánh là một lệnh trọn vẹn nên không có hiệu ứng treo giữa lượt.
+- T08, T09: danh mục mới có tên kỹ năng, chưa có mô tả. Số trong mô tả phải lấy từ `combatEffects`.
+- T10: thẻ thêm gợi ý chưa có tác dụng, chờ câu hỏi thật.
+- T15: `createRun` chưa từ chối bạn đồng hành không tồn tại. Lỗi chỉ lộ ở trận ngày 3.
+- T17: boss C1 và C2 cần thêm cơ chế gọi tên, ba lớp giấy và sát thương tăng dần.
+
 ## Bằng chứng OpenSpec
 
 | Mã | Lệnh hoặc cách thử | Kết quả | Môi trường | Phần còn thiếu |
@@ -181,10 +221,18 @@ TypeScript giữ ở 6.0.3 vì `typescript-eslint` 8.77.0 yêu cầu dưới 6.1
 | T04-B | `npm run test`: `validate-cli.test.ts` chạy lệnh thật trên bản sao tạm có đúng một lỗi, `content-validation.test.ts` có 37 ca sửa một chỗ | PASS. ID trùng, đích không tồn tại, nhánh cụt đều thoát mã 1, đúng file, đường dẫn và ID. Ca đối chứng thoát 0 | macOS cục bộ | GitHub CI: NOT_RUN |
 | T05-A | `npm run test -- packages/core tests/core`, chủ yếu `tests/core/t05-replay.test.ts`: C3 thật, 30 lượt thắng (5 seed, 3 nhánh D8, bỏ qua hoặc trả lời đúng) và 1 lượt thua, mỗi lượt phát lại 100 lần. Thêm khôi phục từ JSON ở mọi revision, gửi lặp 100 lần ở mọi phase | PASS. Trạng thái cuối và nhật ký trùng khớp. Ca đối chứng bắt được seed khác và luật không thuần | macOS cục bộ, trận và câu hỏi là fixture có nhãn | Chạy lại với luật trận thật (T06) và câu hỏi thật (T10). GitHub CI: NOT_RUN |
 | T05-B | Cùng lệnh, `tests/core/t05-playback.test.ts`: ×1, ×2, tắt animation, với bốn kiểu bấm (chờ, bấm giữa hiệu ứng, bấm trùng, bấm trễ) | PASS ở mức engine. Kết quả, thưởng và nhật ký giống nhau, chỉ giờ ghi khác nhau. Ca đối chứng bắt được luật đọc đồng hồ | macOS cục bộ, bộ phát hiệu ứng và người bấm là giả lập | Màn trận thật (T09). GitHub CI: NOT_RUN |
-| QA08 | Phần engine, theo T05-B | PASS phần này | Như trên | Màn hình thật ở T09: NOT_RUN |
+| T06-A | `npm run test`: `packages/core/src/combat/battle.test.ts` với số tính tay, `tests/core/t06-independent.test.ts` có phép tính từng lượt viết riêng từ plan. Boss ở 301, 300, 299 HP trước đòn phụ, có và không phá giáp | PASS ở mức engine. Lật trang một lần, phá giáp đúng hai đòn pha 2, kể cả khi gửi lặp câu đúng | macOS cục bộ, câu hỏi là fixture. Ca 301/300/299 chính dùng trạng thái đã chỉnh HP | Hoạt cảnh lật trang (T09). GitHub CI: NOT_RUN |
+| T06-B | `npm run test:balance`: 6 cặp × 10.000 seed × 2 điều kiện. `tests/balance/` kiểm cờ ngưỡng ở đúng biên | PASS. Đủ 120.000 trận, khớp plan. Đổi giáp 7 thành 8 hoặc sửa sai luật thì lệnh thoát mã 1 | macOS cục bộ | GitHub CI: NOT_RUN |
+| QA03 | Theo T06-A | PASS phần engine | Như trên | Chỉ một hoạt cảnh lật trang trên màn thật: T09 |
+| QA04 | `battle.test.ts` và `t06-independent.test.ts`: HP về 0 ở lượt 11, uống sữa, hết lượt 12 | PASS phần engine. Sữa dùng một lần mỗi chương, lý do thua là hết lượt | Như trên | Màn hồi sức và màn thua: T11 |
+| QA08 | Phần engine, theo T05-B, đã chạy lại với luật trận thật ở T06 | PASS phần này | Như trên | Màn hình thật ở T09: NOT_RUN |
 | QA01 | Phần C3: duyệt với mọi câu tiếng Anh bị bỏ qua | PASS phần này. Đủ cờ bắt buộc, không mất node, thẻ hay lựa chọn nào | Như trên | C1, C2 và việc không ghi câu sai chưa có để thử |
 | QA05, QA06 | Phần lưu và mở lại của T03-B | PASS phần này trên web | Như trên | Rút thẻ, câu hỏi, hồi sức, nhận thưởng và sổ tay chưa có. Chưa thử Android và iOS |
 | QA09 | Phần màn nhỏ và chữ lớn, theo T02-B | PASS phần này | Như trên | Đổi A1/A2, chỉnh giờ máy, đáp án và nút bỏ qua chưa có tính năng để thử |
+
+**Kết quả T06 trên bản cuối.** `ci.mjs` mức `balance` đạt với 467 test và 120.000 trận đối chứng. Sau đó chỉ sửa file này và `tasks.md`.
+
+**Agent đã chạy ở T06.** Orchestrator chốt hợp đồng và số liệu. `mkt-gameplay` viết luật trận và test đơn vị. `mkt-balance` viết bộ đối chứng, không đọc `battle.ts`. `mkt-qa` kiểm độc lập và viết `t06-independent.test.ts`. `mkt-reviewer` review một vòng, đồng ý tích hợp. Phần sửa sau review (`no_armor_to_break` và hai chú thích) chỉ được Orchestrator tự kiểm bằng test.
 
 **Kết quả T05 trên bản cuối.** `ci.mjs` mức `content` đạt với 313 test. Sau đó chỉ sửa file này và `tasks.md`.
 
@@ -223,11 +271,18 @@ TypeScript giữ ở 6.0.3 vì `typescript-eslint` 8.77.0 yêu cầu dưới 6.1
 8. Android đang tắt cả sao lưu lẫn chuyển dữ liệu sang máy mới, nên đổi máy sẽ mất bản lưu cho đến khi có đồng bộ ở P6. Giữ như vậy hay cho phép chuyển máy?
 9. Chốt appId trước khi phát hành. Đổi sau đó sẽ thành một app khác, không còn bản lưu cũ.
 10. Đọc lời thoại C3 trong `packages/content/data/locales/vi.json` và cho biết giọng văn có hợp không. Chốt gọi người chơi là "bạn" hay "cậu" trước T08.
-11. T05: mốc 100 EXP là đổi một thẻ đang giữ (đang làm) hay rút lại ba lựa chọn? Mỗi thẻ hỗ trợ giữ tối đa 2 bản có hợp không? Nên chốt trước khi cân bằng ở T06.
+11. T05: mốc 100 EXP là đổi một thẻ đang giữ (đang làm) hay rút lại ba lựa chọn? Mỗi thẻ hỗ trợ giữ tối đa 2 bản có hợp không? T06 giữ cách đang làm. Nếu đổi, đo lại tỷ lệ qua chương.
+12. T06: đọc các giả định ở mục T06, nhất là cho trả lời tiếng Anh trước khi boss lật trang và thẻ +8 hồi ở đầu mỗi trận.
+13. T06: Giấy nháp trung bình 2,81 lượt và Chuông reo 5,92 lượt với chỉ số gốc, hơi dưới mục tiêu 3–5 và 6–9 của mục 04. Có tăng HP hai đối thủ này không? Hiện giữ số của mục 05.
+14. T06: Vững tâm với Lan chỉ qua chương 8% khi bỏ qua tiếng Anh. Giữ đến T16 hay chỉnh trước khi cho người chơi thử ở T12?
 
 ## Bàn giao phiên
 
-Không có file dở. Kiểm lại T05 bằng `node .github/scripts/ci.mjs`, hoặc nhanh hơn là `npm run test -- packages/core tests/core`. Quay lui T05 bằng cách revert commit T05. Chưa có màn hình hay bản lưu nào dùng engine.
+Không có file dở. Kiểm lại T06 bằng `node .github/scripts/ci.mjs`, hoặc nhanh hơn là `npm run test:balance` và `npm run test -- packages/core tests/core tests/balance`. Quay lui T06 bằng cách revert commit T06. Chưa có màn hình hay bản lưu nào dùng luật này. Lưu ý CI chặn PR hạ mức từ `balance` về `content` nếu T06 đã vào nhánh đích.
+
+`tests/core/probe.test.ts` ban đầu là file đo tạm của `mkt-gameplay`. Lệnh xóa bị từ chối quyền nên file được viết lại thành phép đo tỷ lệ qua chương. Có thể đổi tên cho rõ hơn.
+
+Kiểm lại T05 bằng `node .github/scripts/ci.mjs`, hoặc nhanh hơn là `npm run test -- packages/core tests/core`. Quay lui T05 bằng cách revert commit T05. Chưa có màn hình hay bản lưu nào dùng engine.
 
 Kiểm lại T04 bằng `node .github/scripts/ci.mjs`, hoặc nhanh hơn là `npm run validate:content` và `npm run test -- tests/content packages/core`. Quay lui T04 bằng cách revert commit T04. Chưa có bản lưu nào dùng dữ liệu này. Lưu ý CI chặn PR hạ mức từ `content` về `web` nếu T04 đã vào nhánh đích.
 

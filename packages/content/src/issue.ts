@@ -14,6 +14,7 @@ export type IssueCode =
   | 'cross_day_target'
   | 'wrong_skill_slot'
   | 'wrong_level'
+  | 'no_armor_to_break'
   | 'missing_translation'
   | 'unused_translation'
   | 'day_sequence'

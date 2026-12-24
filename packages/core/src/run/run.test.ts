@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CardPool, ChapterDefinition, DayNode, Effect, EventCard } from '../chapter/definition.ts';
+import type { CardPool, ChapterDefinition, DayNode, Effect, EnglishOpportunity, EventCard } from '../chapter/definition.ts';
 import type { Result } from '../result.ts';
 import { nextRandom } from './rng.ts';
 import { applyCommand, createRun } from './run.ts';
@@ -15,25 +15,46 @@ import type {
 } from './types.ts';
 
 /*
- * TEST FIXTURE, not game rules. Two hits beat any enemy, each hit costs the student 1 to 5 HP,
- * and 'enemy.deadly' wins at once. The real combat rules belong to T06.
+ * TEST FIXTURE, not game rules. Two hits beat any enemy, each hit costs the student 1 to 5 HP.
+ * 'enemy.deadly' wins on its only turn, 'enemy.tiring' brings the student to 0 HP on turn 1.
+ * The real rules are tested in ../combat/battle.test.ts.
  */
 const fixtureBattleRules: BattleRules = {
-  start: (enemyId) => (enemyId === 'enemy.unknown' ? null : { enemyId, turn: 0, enemyHp: 2 }),
+  start: (enemyId, { hp }) =>
+    enemyId === 'enemy.unknown'
+      ? null
+      : {
+          battle: {
+            enemyId,
+            turn: 0,
+            turnLimit: enemyId === 'enemy.deadly' ? 1 : null,
+            enemyHp: 2,
+            enemyPhase: 1,
+            shield: 0,
+            armorBreakHits: 0,
+          },
+          hp,
+          events: [],
+        },
   playTurn: (battle, player, rng) => {
     const next = { ...battle, turn: battle.turn + 1 };
     if (battle.enemyId === 'enemy.deadly') {
-      return { battle: next, hp: 0, rng, outcome: 'lost' };
+      return { battle: next, hp: 0, rng, events: [], outcome: 'exhausted' };
     }
     const draw = nextRandom(rng);
     const enemyHp = battle.enemyHp - 1;
+    if (battle.enemyId === 'enemy.tiring' && next.turn === 1) {
+      return { battle: { ...next, enemyHp }, hp: 0, rng: draw.rng, events: [], outcome: 'exhausted' };
+    }
     return {
       battle: { ...next, enemyHp },
       hp: player.hp - 1 - Math.floor(draw.value * 5),
       rng: draw.rng,
+      events: [],
       outcome: enemyHp === 0 ? 'won' : 'ongoing',
     };
   },
+  breakArmor: (battle) => ({ ...battle, armorBreakHits: 2 }),
 };
 
 const story = (id: string, next: string, effects: readonly Effect[] = []): DayNode => ({
@@ -53,12 +74,18 @@ const english = (id: string, next: string, onCorrect: readonly Effect[] = []): D
   onCorrect,
   next,
 });
-const battle = (id: string, next: string, enemyId = 'enemy.paper'): DayNode => ({
+const battle = (id: string, next: string, enemyId = 'enemy.paper', opportunity?: EnglishOpportunity): DayNode => ({
   id,
   kind: 'battle',
   enemyId,
+  opportunity,
   next,
 });
+const bossOpportunity: EnglishOpportunity = {
+  id: 'boss.opportunity',
+  context: 'library',
+  objectives: { A1: 'obj.a1', A2: 'obj.a2' },
+};
 const endDay: DayNode = { id: 'end', kind: 'end_day', textKey: 'end.text' };
 const endChapter: DayNode = { id: 'end', kind: 'end_chapter', textKey: 'end.text' };
 
@@ -95,6 +122,7 @@ function contextOf(days: readonly (readonly DayNode[])[], overrides: Partial<Cha
       id: 'c9',
       titleKey: 'c9.title',
       dayCount: days.length,
+      baseStats: { maxHp: 100, attack: 44, critPercent: 10 },
       flags: [],
       requiredFlags: [],
       xpRules: { perDay: 10, supportCardAt: [], rerollAt: 1000, supportSkillIds: ['s1', 's2', 's3', 's4'] },
@@ -121,6 +149,8 @@ const newRun: NewRun = {
   commandId: 'start',
   at: 1000,
   maxHp: 100,
+  attack: 44,
+  critPercent: 10,
   companionId: null,
   firstClear: true,
 };
@@ -162,6 +192,8 @@ const play = (context: RunContext, state: RunState, ...actions: readonly RunActi
 
 const go: RunAction = { type: 'continue' };
 const hit: RunAction = { type: 'play_battle_turn' };
+const revive: RunAction = { type: 'revive' };
+const giveUp: RunAction = { type: 'accept_defeat' };
 const skip: RunAction = { type: 'skip_question' };
 const open: RunAction = { type: 'open_question', level: 'A1' };
 const answer = (choiceId: string): RunAction => ({ type: 'answer_question', choiceId });
@@ -190,13 +222,18 @@ function autoAction(context: RunContext, { phase, supportSkillIds }: RunState, v
     case 'english':
       return phase.question ? answer(at(phase.question.choiceOrder)) : open;
     case 'battle':
-      return hit;
+      if (phase.question) {
+        return answer(at(phase.question.choiceOrder));
+      }
+      return phase.opportunityId === null ? hit : open;
+    case 'revive':
+      return revive;
     default:
       return go;
   }
 }
 
-/** Uses every kind of node, both support thresholds and the swap. */
+/** Uses every kind of node, both support thresholds, the swap, the milk and a question in battle. */
 const fullContext = contextOf(
   [
     [
@@ -214,11 +251,11 @@ const fullContext = contextOf(
       english('english', 'end', [{ type: 'add_friendship', companionId: 'lan', amount: 1 }]),
       endDay,
     ],
-    [battle('battle', 'draw'), draw('draw', 'end'), endDay],
+    [battle('battle', 'draw', 'enemy.tiring'), draw('draw', 'end'), endDay],
     [
       { id: 'skill', kind: 'skill_pick', textKey: 't', skillIds: ['m1', 'm2', 'm3'], next: 'english' },
       english('english', 'battle'),
-      battle('battle', 'end'),
+      battle('battle', 'end', 'enemy.paper', bossOpportunity),
       endChapter,
     ],
   ],
@@ -303,6 +340,11 @@ describe('createRun', () => {
     { seed: Number.NaN },
     { maxHp: 0 },
     { maxHp: 99.5 },
+    { attack: 0 },
+    { attack: 44.5 },
+    { critPercent: -1 },
+    { critPercent: 101 },
+    { critPercent: 10.5 },
     { runId: '' },
     { commandId: '' },
     { companionId: '' },
@@ -386,6 +428,8 @@ describe('command checks', () => {
       answer('v1'),
       skip,
       hit,
+      revive,
+      giveUp,
       pick('x'),
       { type: 'swap_support', removeSkillId: 'x', addSkillId: 'y' },
       { type: 'keep_support' },
@@ -397,21 +441,30 @@ describe('command checks', () => {
       choice: ['choose_option'],
       card: ['choose_option'],
       battle: ['play_battle_turn'],
+      revive: ['revive', 'accept_defeat'],
       skill_pick: ['pick_skill'],
       end_day: ['continue'],
       end_chapter: ['continue'],
     };
     const seen = new Set<string>();
+    const questionsInBattle = new Set<boolean>();
     for (const state of playFull(42, 0)) {
       const { phase } = state;
       if (phase.kind === 'finished') {
         continue;
       }
       seen.add(phase.kind);
-      const expected =
-        phase.kind === 'english'
-          ? ['skip_question', phase.question ? 'answer_question' : 'open_question']
-          : (allowed[phase.kind] ?? []);
+      const expected = [...(allowed[phase.kind] ?? [])];
+      if (phase.kind === 'english' || (phase.kind === 'battle' && phase.opportunityId !== null)) {
+        expected.push('skip_question', phase.question ? 'answer_question' : 'open_question');
+      }
+      if (phase.kind === 'battle' && phase.opportunityId !== null) {
+        questionsInBattle.add(phase.question !== null);
+      }
+      if (phase.kind === 'battle' && phase.question) {
+        // The battle is paused.
+        expected.splice(expected.indexOf('play_battle_turn'), 1);
+      }
       for (const action of actions) {
         const result = send(fullContext, state, action);
         const refused = !result.ok && result.error.code === 'action_not_allowed';
@@ -419,6 +472,7 @@ describe('command checks', () => {
       }
     }
     expect([...seen].sort()).toEqual([...Object.keys(allowed), 'english'].sort());
+    expect(questionsInBattle.size).toBe(2);
   });
 });
 
@@ -618,10 +672,80 @@ describe('battles', () => {
     const grant = { operationId: 'defeat:run-1', kind: 'defeat', coins, itemId: null };
     expect(state).toMatchObject({ phase: { kind: 'finished', result: 'lost' }, reward: grant, hp: 0 });
     expect(events.slice(1)).toEqual([
-      { type: 'battle_ended', enemyId: 'enemy.deadly', outcome: 'lost' },
+      { type: 'battle_ended', enemyId: 'enemy.deadly', outcome: 'exhausted' },
       { type: 'reward_granted', grant },
       { type: 'run_finished', result: 'lost' },
     ]);
+  });
+
+  it('offers the milk once per chapter and continues the same battle', () => {
+    const context = contextOf([
+      [battle('one', 'two', 'enemy.tiring', bossOpportunity), battle('two', 'end', 'enemy.tiring'), endDay],
+    ]);
+    const { state: tired, events } = unwrap(send(context, start(context, { maxHp: 101 }), hit));
+    expect(events).toEqual([
+      { type: 'battle_turn_played', turn: 1, enemyHp: 1, hp: 0 },
+      { type: 'revive_offered' },
+    ]);
+    expect(tired.phase).toMatchObject({ kind: 'revive', nodeId: 'one', opportunityId: 'boss.opportunity' });
+
+    const revived = unwrap(send(context, tired, revive));
+    expect(revived.events).toEqual([{ type: 'student_revived', hp: 51 }]);
+    expect(revived.state).toMatchObject({ hp: 51, revived: true });
+    expect(revived.state.phase).toEqual({
+      ...tired.phase,
+      kind: 'battle',
+      question: null,
+    });
+
+    const second = play(context, revived.state, hit);
+    expect(second.phase).toMatchObject({ kind: 'battle', nodeId: 'two' });
+    const lost = unwrap(send(context, second, hit));
+    expect(lost.state.phase).toEqual({ kind: 'finished', result: 'lost' });
+    expect(lost.events.map(({ type }) => type)).toEqual([
+      'battle_turn_played',
+      'battle_ended',
+      'reward_granted',
+      'run_finished',
+    ]);
+  });
+
+  it('ends the run when the milk is refused', () => {
+    const context = contextOf([[battle('one', 'end', 'enemy.tiring'), endDay]]);
+    const { state, events } = unwrap(send(context, play(context, start(context), hit), giveUp));
+    expect(state).toMatchObject({ phase: { kind: 'finished', result: 'lost' }, hp: 0, revived: false });
+    expect(events[0]).toEqual({ type: 'battle_ended', enemyId: 'enemy.tiring', outcome: 'exhausted' });
+  });
+
+  it('uses the one question of a battle for armor only, whatever the answer', () => {
+    const context = contextOf([[battle('one', 'end', 'enemy.paper', bossOpportunity), endDay]]);
+    const begin = start(context);
+    const opened = play(context, begin, open);
+    expect(opened.phase).toMatchObject({ kind: 'battle', question: { questionId: 'q4' } });
+    expect(send(context, opened, hit)).toMatchObject(error('action_not_allowed'));
+    const right = unwrap(send(context, opened, answer('v2')));
+    expect(right.events).toEqual([
+      { type: 'question_answered', questionId: 'q4', choiceId: 'v2', correct: true },
+      { type: 'armor_break_gained', hits: 2 },
+    ]);
+    const ends: [RunState, number][] = [
+      [right.state, 2],
+      [play(context, opened, answer('v1')), 0],
+      [play(context, opened, skip), 0],
+      [play(context, begin, skip), 0],
+    ];
+    for (const [state, armorBreakHits] of ends) {
+      expect(state.phase).toMatchObject({
+        kind: 'battle',
+        opportunityId: null,
+        question: null,
+        battle: { turn: 0, armorBreakHits },
+      });
+      expect(state.rng.battle).toEqual(begin.rng.battle);
+      for (const action of [open, skip, answer('v2')]) {
+        expect(send(context, state, action)).toMatchObject(error('action_not_allowed'));
+      }
+    }
   });
 
   it('reports an unknown enemy', () => {

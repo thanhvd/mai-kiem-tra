@@ -1,10 +1,11 @@
 {
-  "schemaVersion": 1,
-  "contentVersion": "0.1.0",
+  "schemaVersion": 2,
+  "contentVersion": "0.2.0",
   "status": "draft",
   "id": "c3",
   "titleKey": "c3.title",
   "dayCount": 10,
+  "baseStats": { "maxHp": 100, "attack": 44, "critPercent": 10 },
   "flags": [
     "c3.flag.asked_lan",
     "c3.flag.checked_desk",

@@ -35,6 +35,15 @@ Engine phải dùng `availableOptions`, `eligibleCards`, `storyTextKey`, `flagsA
 
 Ngân hàng câu hỏi chưa có schema ở đây, T10 bổ sung. Mỗi cơ hội tiếng Anh nối với câu hỏi qua `context` và mục tiêu của từng trình độ.
 
+## Số liệu trận đấu
+
+`data/catalog.json` là nguồn duy nhất cho chỉ số đối thủ, kỹ năng và bạn đồng hành. `baseStats` trong file chương là chỉ số học sinh đầu chương, chưa tính đồ. Core đọc các số này để tính trận, giao diện cũng phải lấy số trong mô tả từ đây.
+
+- Ý nghĩa từng trường nằm ở `packages/core/src/combat/definition.ts`. Phần trăm luôn là số nguyên, ví dụ Nam tăng 6% ghi `"percent": 6`.
+- `turnLimit: null` là trận không giới hạn lượt.
+- `combatEffects: []` nghĩa là không có tác dụng trong trận.
+- Đổi số nào cũng phải chạy `npm run test:balance`. Lệnh này khóa số trận thắng của Đề thi hai mặt theo mục 05 của plan, nên sẽ báo lỗi cho tới khi mốc được duyệt lại.
+
 ## Thêm nội dung
 
 1. Thêm bản ghi dùng chung vào `data/catalog.json`, chương vào `data/chapters/<id>.json`.
@@ -57,6 +66,7 @@ File sai cấu trúc được báo đủ lỗi cấu trúc và ID trùng trướ
 | `unknown_reference` | Không có bản ghi danh mục hoặc cờ được nhắc tới |
 | `unknown_target`, `cross_day_target` | `next`, `entry` hoặc `poolId` không tồn tại, hoặc trỏ sang ngày khác |
 | `wrong_skill_slot`, `wrong_level` | Sai ô kỹ năng, sai trình độ A1/A2 |
+| `no_armor_to_break` | Trận có câu tiếng Anh nhưng đối thủ không có `secondPhase`, nên trả lời đúng không được gì |
 | `missing_translation`, `unused_translation` | Thiếu bản dịch, khóa dịch không ai dùng (cảnh báo) |
 | `day_sequence`, `misplaced_end` | Ngày không liên tục, `end_day` hoặc `end_chapter` đặt sai chỗ |
 | `cycle` | Vòng lặp trong một ngày |

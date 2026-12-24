@@ -241,6 +241,13 @@ const CASES: readonly Case[] = [
     },
   },
   {
+    name: 'English prompt against an enemy without armor',
+    code: 'no_armor_to_break',
+    path: 'days[9].nodes[1].opportunity',
+    recordId: 'c3.opportunity.boss',
+    edit: ({ c3 }) => (nodeOf(c3, 'c3.d10.battle', 'battle').enemyId = 'enemy.ringing_bell'),
+  },
+  {
     name: 'undeclared flag in an effect',
     code: 'unknown_reference',
     path: 'days[2].nodes[0].effects[0].flagId',
@@ -289,9 +296,33 @@ const CASES: readonly Case[] = [
     name: 'unknown key',
     code: 'unknown_key',
     file: CATALOG,
-    path: 'enemies[0].hp',
+    path: 'enemies[0].mana',
     recordId: 'enemy.scrap_paper',
-    edit: ({ catalog }) => Reflect.set(at(catalog.enemies, 0), 'hp', 96),
+    edit: ({ catalog }) => Reflect.set(at(catalog.enemies, 0), 'mana', 96),
+  },
+  {
+    name: 'phase change above full HP',
+    code: 'schema',
+    file: CATALOG,
+    path: 'enemies[3].secondPhase.atHp',
+    recordId: 'enemy.two_sided_exam',
+    edit: ({ catalog }) => (at(catalog.enemies, 3).hp = 300),
+  },
+  {
+    name: 'unknown combat effect',
+    code: 'schema',
+    file: CATALOG,
+    path: 'skills[0].combatEffects[0].type',
+    recordId: 'skill.main.swift_writing',
+    edit: ({ catalog }) => Reflect.set(at(at(catalog.skills, 0).combatEffects, 0), 'type', 'instant_win'),
+  },
+  {
+    name: 'fractional percentage',
+    code: 'schema',
+    file: CATALOG,
+    path: 'companions[1].combatEffects[0].percent',
+    recordId: 'companion.nam',
+    edit: ({ catalog }) => Reflect.set(at(at(catalog.companions, 1).combatEffects, 0), 'percent', 1.06),
   },
   {
     name: 'zero weight',
@@ -312,7 +343,7 @@ const CASES: readonly Case[] = [
     code: 'content_version_mismatch',
     path: 'contentVersion',
     recordId: 'c3',
-    edit: ({ c3 }) => (c3.contentVersion = '0.2.0'),
+    edit: ({ c3 }) => (c3.contentVersion = '9.9.9'),
   },
 ];
 

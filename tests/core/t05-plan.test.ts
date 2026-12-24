@@ -8,26 +8,34 @@ import type { RunState } from '@mkt/core';
 import { describe, expect, it } from 'vitest';
 import {
   CHAPTER,
+  CONTEXTS,
   contextWith,
+  dayTenReward,
   DAY8_BRANCHES,
   eventsOfType,
   fixtureBattleRules,
   newRunOf,
   phasesOf,
   policy,
+  REAL_CONTEXT,
   record,
+  resultOf,
 } from './support.ts';
 import type { Recording } from './support.ts';
 
 const ENGLISH = ['skip', 'open_then_skip', 'right', 'wrong'] as const;
 const SEED_COUNT = 40;
 
-function forEachRun(check: (recording: Recording, day8: (typeof DAY8_BRANCHES)[number]) => void): void {
-  for (let seed = 0; seed < SEED_COUNT; seed += 1) {
-    for (const day8 of DAY8_BRANCHES) {
-      for (const english of ENGLISH) {
-        const level = seed % 2 === 0 ? 'A1' : 'A2';
-        check(record(newRunOf(seed), policy({ day8, english, level, variant: seed % 6 })), day8);
+/** With fixture rules, which always win, and with the real rules, which may lose. */
+function forEachRun(check: (recording: Recording, day8: (typeof DAY8_BRANCHES)[number], rules: string) => void): void {
+  for (const { rules, context } of CONTEXTS) {
+    for (let seed = 0; seed < SEED_COUNT; seed += 1) {
+      for (const day8 of DAY8_BRANCHES) {
+        for (const english of ENGLISH) {
+          const level = seed % 2 === 0 ? 'A1' : 'A2';
+          const choices = policy({ day8, english, level, variant: seed % 6 });
+          check(record(newRunOf(seed), choices, context), day8, rules);
+        }
       }
     }
   }
@@ -126,12 +134,19 @@ describe('routes of C3', () => {
     const any = exploreChapter(CHAPTER);
     const skipped = exploreChapter(CHAPTER, { english: 'skipped' });
     const seen = new Set<string>();
-    forEachRun((recording) => {
+    const realResults = new Set<string>();
+    forEachRun((recording, _day8, rules) => {
       const { final } = recording;
-      expect(final.phase).toEqual({ kind: 'finished', result: 'won' });
-      expect(final.flags).toEqual(
-        expect.arrayContaining(['c3.flag.pencil_trail', 'c3.flag.library_clue', 'c3.flag.case_returned']),
-      );
+      const result = resultOf(final);
+      if (rules === 'fixture') {
+        expect(result).toBe('won');
+      } else {
+        realResults.add(result);
+      }
+      expect(final.reward).toEqual(dayTenReward(final));
+      expect(final.flags).toEqual(expect.arrayContaining(['c3.flag.pencil_trail', 'c3.flag.library_clue']));
+      // The case comes back after the boss.
+      expect(final.flags.includes('c3.flag.case_returned')).toBe(result === 'won');
       const neverRight = !eventsOfType(final, 'question_answered').some(({ correct }) => correct);
       const { reachedIds, reachedTextKeys } = neverRight ? skipped : any;
       const ids = visited(recording);
@@ -143,23 +158,29 @@ describe('routes of C3', () => {
     });
     // Draw nodes are shown as their card, whose phase keeps the node ID. Nothing may be left out.
     expect([...any.reachedIds].filter((id) => !seen.has(id))).toEqual([]);
+    expect([...realResults].sort()).toEqual(['lost', 'won']);
   });
 
-  it('can be won without English at all, with no question and no wrong answer on record', () => {
+  // Seed 0 wins every route with the real rules. Many other seeds lose to the boss.
+  it.each([
+    [9, 'fixture', CONTEXTS[0].context],
+    [0, 'real', REAL_CONTEXT],
+  ])('can be won without English at all, seed %i with %s rules, and no question on record', (seed, _rules, context) => {
     for (const day8 of DAY8_BRANCHES) {
-      const { final } = record(newRunOf(9), policy({ day8, english: 'skip' }));
+      const { final } = record(newRunOf(seed), policy({ day8, english: 'skip' }), context);
       expect(final.reward?.coins).toBe(150);
       expect(eventsOfType(final, 'question_opened')).toEqual([]);
       expect(eventsOfType(final, 'question_answered')).toEqual([]);
-      // Days 2, 6 and 7. The fourth opportunity of C3 is inside the boss battle and comes with T06.
-      expect(eventsOfType(final, 'question_skipped')).toHaveLength(3);
+      expect(eventsOfType(final, 'armor_break_gained')).toEqual([]);
+      // Days 2, 6, 7 and the boss battle.
+      expect(eventsOfType(final, 'question_skipped')).toHaveLength(4);
     }
   });
 
-  it('gives each day 8 activity its own effect, with healing capped at full HP', () => {
+  it.each(CONTEXTS)('gives each day 8 activity its own effect, healing capped, $rules rules', ({ context }) => {
     for (let seed = 0; seed < SEED_COUNT; seed += 1) {
       const [study, rest, search] = DAY8_BRANCHES.map((day8) => {
-        const { states } = record(newRunOf(seed), policy({ day8, english: 'skip' }));
+        const { states } = record(newRunOf(seed), policy({ day8, english: 'skip' }), context);
         const index = states.findIndex(({ phase }) => phase.kind === 'choice' && phase.nodeId === 'c3.d08.activity');
         return { before: states[index], after: states[index + 1] };
       });

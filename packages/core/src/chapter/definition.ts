@@ -139,10 +139,19 @@ export interface XpRules {
   readonly supportSkillIds: readonly string[];
 }
 
+/** The student at the start of the chapter, before gear. */
+export interface BaseStats {
+  readonly maxHp: number;
+  readonly attack: number;
+  /** Whole percentage points. */
+  readonly critPercent: number;
+}
+
 export interface ChapterDefinition {
   readonly id: string;
   readonly titleKey: string;
   readonly dayCount: number;
+  readonly baseStats: BaseStats;
   readonly flags: readonly string[];
   /** Flags every route must have set by the end of the chapter. */
   readonly requiredFlags: readonly string[];

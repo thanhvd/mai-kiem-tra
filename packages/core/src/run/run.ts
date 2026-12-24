@@ -1,4 +1,4 @@
-import type { DayNode, EventOption } from '../chapter/definition.ts';
+import type { DayNode, EnglishOpportunity, EventOption } from '../chapter/definition.ts';
 import { availableOptions } from '../chapter/eligibility.ts';
 import { ok } from '../result.ts';
 import type { Result } from '../result.ts';
@@ -17,6 +17,7 @@ import type { Progress, Step } from './flow.ts';
 import { deriveStreams, pickOne, shuffle } from './rng.ts';
 import type {
   CommandResult,
+  DefeatReason,
   EnglishLevel,
   NewRun,
   RunAction,
@@ -28,6 +29,7 @@ import type {
 } from './types.ts';
 
 type PhaseOf<K extends RunPhase['kind']> = Extract<RunPhase, { kind: K }>;
+type QuestionPhase = PhaseOf<'english' | 'battle'>;
 type NodeOf<K extends DayNode['kind']> = Extract<DayNode, { kind: K }>;
 
 export function createRun(context: RunContext, newRun: NewRun): Result<CommandResult, RunError> {
@@ -35,7 +37,7 @@ export function createRun(context: RunContext, newRun: NewRun): Result<CommandRe
   if (invalid) {
     return fail('invalid_new_run', invalid);
   }
-  const { runId, seed, commandId, at, maxHp, companionId, firstClear } = newRun;
+  const { runId, seed, commandId, at, maxHp, attack, critPercent, companionId, firstClear } = newRun;
   const state: RunState = {
     runId,
     chapterId: context.chapter.id,
@@ -50,6 +52,9 @@ export function createRun(context: RunContext, newRun: NewRun): Result<CommandRe
     phase: { kind: 'story', nodeId: '', textKey: '' },
     hp: maxHp,
     maxHp,
+    attack,
+    critPercent,
+    revived: false,
     xp: 0,
     flags: [],
     hintIds: [],
@@ -78,7 +83,8 @@ export function createRun(context: RunContext, newRun: NewRun): Result<CommandRe
 }
 
 /** Name of the first bad field, if any. */
-function invalidField({ runId, seed, commandId, at, maxHp, companionId }: NewRun): keyof NewRun | null {
+function invalidField(newRun: NewRun): keyof NewRun | null {
+  const { runId, seed, commandId, at, maxHp, attack, critPercent, companionId } = newRun;
   if (runId === '') {
     return 'runId';
   }
@@ -93,6 +99,12 @@ function invalidField({ runId, seed, commandId, at, maxHp, companionId }: NewRun
   }
   if (!Number.isSafeInteger(maxHp) || maxHp <= 0) {
     return 'maxHp';
+  }
+  if (!Number.isSafeInteger(attack) || attack <= 0) {
+    return 'attack';
+  }
+  if (!Number.isInteger(critPercent) || critPercent < 0 || critPercent > 100) {
+    return 'critPercent';
   }
   // NaN and Infinity would turn into null in a save.
   return Number.isFinite(at) ? null : 'at';
@@ -185,9 +197,9 @@ function runAction(context: RunContext, progress: Progress, action: RunAction): 
     case 'english':
       return runEnglishAction(context, progress, phase, action);
     case 'battle':
-      return action.type === 'play_battle_turn'
-        ? playBattleTurn(context, progress, phase)
-        : notAllowed(phase, action);
+      return runBattleAction(context, progress, phase, action);
+    case 'revive':
+      return runReviveAction(context, progress, phase, action);
     case 'skill_pick':
       return action.type === 'pick_skill'
         ? pickMainSkill(context, progress, phase, action.skillId)
@@ -261,12 +273,25 @@ function runEnglishAction(
   if (!node) {
     return fail('broken_content', phase.nodeId);
   }
+  return runQuestionAction(context, progress, phase, node.opportunity, action, (closed, correct) =>
+    enterNode(context, correct ? applyEffects(closed, node.onCorrect) : closed, node.next),
+  );
+}
+
+/** Shared by english nodes and battles. `close` decides what follows once the opportunity is used. */
+function runQuestionAction(
+  context: RunContext,
+  progress: Progress,
+  phase: QuestionPhase,
+  opportunity: EnglishOpportunity,
+  action: RunAction,
+  close: (closed: Progress, correct: boolean) => Step,
+): Step {
   if (action.type === 'skip_question') {
-    const skipped = advance(progress, {}, { type: 'question_skipped', opportunityId: phase.opportunityId });
-    return enterNode(context, skipped, node.next);
+    return close(advance(progress, {}, { type: 'question_skipped', opportunityId: opportunity.id }), false);
   }
   if (action.type === 'open_question' && !phase.question) {
-    return openQuestion(context, progress, phase, node, action.level);
+    return openQuestion(context, progress, phase, opportunity, action.level);
   }
   if (action.type === 'answer_question' && phase.question) {
     const { questionId, choiceOrder } = phase.question;
@@ -279,8 +304,7 @@ function runEnglishAction(
       return fail('unknown_option', choiceId);
     }
     const correct = question.correctChoiceIds.includes(choiceId);
-    const answered = advance(progress, {}, { type: 'question_answered', questionId, choiceId, correct });
-    return enterNode(context, correct ? applyEffects(answered, node.onCorrect) : answered, node.next);
+    return close(advance(progress, {}, { type: 'question_answered', questionId, choiceId, correct }), correct);
   }
   return notAllowed(phase, action);
 }
@@ -288,8 +312,8 @@ function runEnglishAction(
 function openQuestion(
   context: RunContext,
   progress: Progress,
-  phase: PhaseOf<'english'>,
-  { opportunity }: NodeOf<'english'>,
+  phase: QuestionPhase,
+  opportunity: EnglishOpportunity,
   level: EnglishLevel,
 ): Step {
   const { rng, journal } = progress.state;
@@ -323,13 +347,45 @@ function openQuestion(
   );
 }
 
-function playBattleTurn(context: RunContext, progress: Progress, phase: PhaseOf<'battle'>): Step {
-  const { state } = progress;
-  const node = findNode(context, state, phase.nodeId, 'battle');
+function runBattleAction(
+  context: RunContext,
+  progress: Progress,
+  phase: PhaseOf<'battle'>,
+  action: RunAction,
+): Step {
+  const node = findNode(context, progress.state, phase.nodeId, 'battle');
   if (!node) {
     return fail('broken_content', phase.nodeId);
   }
-  const { battle, hp, rng, outcome } = context.battleRules.playTurn(
+  if (action.type === 'play_battle_turn' && !phase.question) {
+    return playBattleTurn(context, progress, phase, node);
+  }
+  if (phase.opportunityId === null) {
+    return notAllowed(phase, action);
+  }
+  if (!node.opportunity) {
+    return fail('broken_content', phase.opportunityId);
+  }
+  return runQuestionAction(context, progress, phase, node.opportunity, action, (closed, correct) => {
+    const used = { ...phase, opportunityId: null, question: null };
+    if (!correct) {
+      return ok(advance(closed, { phase: used }));
+    }
+    const battle = context.battleRules.breakArmor(phase.battle);
+    return ok(
+      advance(closed, { phase: { ...used, battle } }, { type: 'armor_break_gained', hits: battle.armorBreakHits }),
+    );
+  });
+}
+
+function playBattleTurn(
+  context: RunContext,
+  progress: Progress,
+  phase: PhaseOf<'battle'>,
+  node: NodeOf<'battle'>,
+): Step {
+  const { state } = progress;
+  const { battle, hp, rng, events, outcome } = context.battleRules.playTurn(
     phase.battle,
     battlePlayer(state),
     state.rng.battle,
@@ -337,13 +393,55 @@ function playBattleTurn(context: RunContext, progress: Progress, phase: PhaseOf<
   const played = advance(
     progress,
     { phase: { ...phase, battle }, hp, rng: { ...state.rng, battle: rng } },
+    ...events,
     { type: 'battle_turn_played', turn: battle.turn, enemyHp: battle.enemyHp, hp },
   );
-  if (outcome === 'ongoing') {
-    return ok(played);
+  const { turn, turnLimit } = battle;
+  switch (outcome) {
+    case 'ongoing':
+      return ok(played);
+    case 'won': {
+      const won = advance(played, {}, { type: 'battle_ended', enemyId: node.enemyId, outcome });
+      return enterNode(context, won, node.next);
+    }
+    case 'exhausted':
+      if (!state.revived && (turnLimit === null || turn < turnLimit)) {
+        const { nodeId, opportunityId } = phase;
+        return ok(
+          advance(played, { phase: { kind: 'revive', nodeId, battle, opportunityId } }, { type: 'revive_offered' }),
+        );
+      }
+      return loseBattle(context, played, node.enemyId, outcome);
+    case 'out_of_turns':
+      return loseBattle(context, played, node.enemyId, outcome);
   }
-  const ended = advance(played, {}, { type: 'battle_ended', enemyId: node.enemyId, outcome });
-  return outcome === 'won' ? enterNode(context, ended, node.next) : ok(finishRun(context, ended, 'lost'));
+}
+
+function loseBattle(context: RunContext, progress: Progress, enemyId: string, outcome: DefeatReason): Step {
+  return ok(finishRun(context, advance(progress, {}, { type: 'battle_ended', enemyId, outcome }), 'lost'));
+}
+
+function runReviveAction(
+  context: RunContext,
+  progress: Progress,
+  phase: PhaseOf<'revive'>,
+  action: RunAction,
+): Step {
+  if (action.type === 'accept_defeat') {
+    return loseBattle(context, progress, phase.battle.enemyId, 'exhausted');
+  }
+  if (action.type !== 'revive') {
+    return notAllowed(phase, action);
+  }
+  const { nodeId, battle, opportunityId } = phase;
+  const hp = Math.ceil(progress.state.maxHp / 2);
+  return ok(
+    advance(
+      progress,
+      { phase: { kind: 'battle', nodeId, battle, opportunityId, question: null }, hp, revived: true },
+      { type: 'student_revived', hp },
+    ),
+  );
 }
 
 function pickMainSkill(

@@ -1,21 +1,26 @@
 /*
  * T05-B / QA08 at engine level. SIMULATION: there is no game screen yet, so the effect player, its
  * durations and the tapping student below are FIXTURES driven by fake timers. The real screen (T09)
- * and the real battle rules (T06) must be checked again when they exist.
+ * must be checked again when it exists. The battle rules are the real ones, next to a fixture that
+ * always wins.
  */
 import { applyCommand, createRun } from '@mkt/core';
 import type { BattleRules, RunContext, RunEvent, RunState } from '@mkt/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CONTEXT,
+  CONTEXTS,
   contextWith,
+  dayTenReward,
   DAY8_BRANCHES,
   decide,
   eventsOf,
   fixtureBattleRules,
   newRunOf,
   policy,
+  REAL_CONTEXT,
   record,
+  resultOf,
   unwrap,
 } from './support.ts';
 import type { Policy } from './support.ts';
@@ -128,21 +133,26 @@ describe('T05-B simulated playback at x1, x2 and without animation', () => {
     vi.useRealTimers();
   });
 
-  const cases = [3, 42, 777].flatMap((seed) => DAY8_BRANCHES.map((day8) => [seed, day8] as const));
+  const cases = CONTEXTS.flatMap(({ rules, context }) =>
+    [3, 42, 777].flatMap((seed) => DAY8_BRANCHES.map((day8) => ({ rules, context, seed, day8 }))),
+  );
 
-  it.each(cases)('seed %i, day 8 %s: same state, reward and journal however it is watched', (seed, day8) => {
+  it.each(cases)('$rules rules, seed $seed, day 8 $day8: same state, reward and journal however it is watched', ({
+    rules,
+    context,
+    seed,
+    day8,
+  }) => {
     for (const english of ['skip', 'right'] as const) {
       const choices = policy({ day8, english });
-      const expected = record(newRunOf(seed), choices).final;
+      const expected = record(newRunOf(seed), choices, context).final;
+      if (rules === 'fixture') {
+        expect(resultOf(expected)).toBe('won');
+      }
       for (const speed of SPEEDS) {
         for (const tapping of TAPPINGS) {
-          const session = playSession(seed, choices, speed, tapping);
-          expect(session.state.reward).toEqual({
-            operationId: 'first_clear:c3',
-            kind: 'first_clear',
-            coins: 150,
-            itemId: 'item.rare_pencil_case',
-          });
+          const session = playSession(seed, choices, speed, tapping, context);
+          expect(session.state.reward).toEqual(dayTenReward(expected));
           expect(session.state.journal).toStrictEqual(expected.journal);
           expect(withoutTimes(session.state)).toStrictEqual(withoutTimes(expected));
           // Every event is shown once and in order, so a repeat never shows a second reward.
@@ -160,6 +170,12 @@ describe('T05-B simulated playback at x1, x2 and without animation', () => {
         }
       }
     }
+  });
+
+  it('the real runs above include a win, a defeat and the milk', () => {
+    const finals = [3, 42].map((seed) => record(newRunOf(seed), policy({ english: 'skip' }), REAL_CONTEXT).final);
+    expect(finals.map(resultOf)).toEqual(['lost', 'won']);
+    expect(finals.map(({ revived }) => revived)).toEqual([false, true]);
   });
 
   it('gives the same defeat and coins at every speed', () => {

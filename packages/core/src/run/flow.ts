@@ -52,8 +52,8 @@ export function findDay(context: RunContext, day: number): DayDefinition | undef
 }
 
 export function battlePlayer(state: RunState): BattlePlayer {
-  const { hp, maxHp, mainSkillIds, supportSkillIds, companionId } = state;
-  return { hp, maxHp, skillIds: [...mainSkillIds, ...supportSkillIds], companionId };
+  const { hp, maxHp, attack, critPercent, mainSkillIds, supportSkillIds, companionId } = state;
+  return { hp, maxHp, attack, critPercent, skillIds: [...mainSkillIds, ...supportSkillIds], companionId };
 }
 
 export function enterNode(context: RunContext, progress: Progress, nodeId: string): Step {
@@ -82,15 +82,18 @@ export function enterNode(context: RunContext, progress: Progress, nodeId: strin
         }),
       );
     case 'battle': {
-      const battle = context.battleRules.start(node.enemyId, battlePlayer(state));
-      if (!battle) {
+      const started = context.battleRules.start(node.enemyId, battlePlayer(state));
+      if (!started) {
         return fail('broken_content', node.enemyId);
       }
+      const { battle, hp, events } = started;
+      const opportunityId = node.opportunity?.id ?? null;
       return ok(
         advance(
           progress,
-          { phase: { kind: 'battle', nodeId, battle } },
+          { phase: { kind: 'battle', nodeId, battle, opportunityId, question: null }, hp },
           { type: 'battle_started', enemyId: node.enemyId },
+          ...events,
         ),
       );
     }
