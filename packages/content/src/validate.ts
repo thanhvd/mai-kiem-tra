@@ -15,8 +15,8 @@ import viMessages from 'zod/v4/locales/vi.js';
 import { exploreChapter } from './explore.ts';
 import { childOf, formatPath, isRecord, recordIdAt } from './issue.ts';
 import type { ContentIssue, DataPath, IssueCode } from './issue.ts';
-import { catalogFileSchema, chapterFileSchema, localeFileSchema, LOCALES } from './schema.ts';
-import type { CatalogFile, ChapterFile, LocaleCode, LocaleFile } from './schema.ts';
+import { catalogFileSchema, chapterFileSchema, localeFileSchema, LOCALES, questionFileSchema } from './schema.ts';
+import type { CatalogFile, ChapterFile, LocaleCode, LocaleFile, QuestionContent, QuestionFile } from './schema.ts';
 
 export interface ContentFile {
   /** Relative to the data folder, with forward slashes. The name decides which schema applies. */
@@ -29,6 +29,7 @@ export interface ContentFile {
 export interface ContentBundle {
   readonly catalog: CatalogFile;
   readonly chapters: readonly ChapterFile[];
+  readonly questions: readonly QuestionContent[];
   readonly locales: Readonly<Record<LocaleCode, LocaleFile['messages']>>;
   readonly warnings: readonly ContentIssue[];
 }
@@ -36,6 +37,12 @@ export interface ContentBundle {
 const CATALOG_FILE = 'catalog.json';
 const CHAPTER_FILE = /^chapters\/([^/]+)\.json$/;
 const LOCALE_FILE = /^locales\/([^/]+)\.json$/;
+const QUESTION_FILE = /^questions\/[^/]+\.json$/;
+const WARNINGS: ReadonlySet<IssueCode> = new Set<IssueCode>([
+  'fallback_used',
+  'unused_translation',
+  'unused_question',
+]);
 const { localeError } = viMessages();
 
 /** With any of these the graph is not well defined, so walking it would only add noise. */
@@ -60,7 +67,7 @@ interface Parsed<T> {
 function createReport(issues: ContentIssue[], file: string, data: unknown): Report {
   return (code, path, message, recordId) => {
     issues.push({
-      severity: code === 'fallback_used' || code === 'unused_translation' ? 'warning' : 'error',
+      severity: WARNINGS.has(code) ? 'warning' : 'error',
       code,
       file,
       path: formatPath(path),
@@ -167,6 +174,83 @@ function checkCatalogText({ value, report }: Parsed<CatalogFile>, checkText: Tex
   value.hints.forEach(({ textKey }, index) => {
     checkText(report, textKey, ['hints', index, 'textKey']);
   });
+}
+
+function checkQuestions({ value, report }: Parsed<QuestionFile>, catalog: CatalogFile | null): void {
+  value.questions.forEach((question, index) => {
+    const path = ['questions', index];
+    const { level, objective, contexts, choices, correct } = question;
+    const objectiveLevel = catalog?.objectives.find(({ id }) => id === objective)?.level;
+    if (catalog && objectiveLevel === undefined) {
+      report('unknown_reference', [...path, 'objective'], `Không có "${objective}" trong objectives của ${CATALOG_FILE}`);
+    } else if (objectiveLevel !== undefined && objectiveLevel !== level) {
+      report('wrong_level', [...path, 'level'], `Mục tiêu "${objective}" thuộc ${objectiveLevel}, câu này ghi ${level}`);
+    }
+    contexts.forEach((context, position) => {
+      if (catalog && !catalog.contexts.some(({ id }) => id === context)) {
+        report('unknown_reference', [...path, 'contexts', position], `Không có "${context}" trong contexts của ${CATALOG_FILE}`);
+      }
+    });
+
+    const choiceIds = Object.keys(choices);
+    const unknown = correct.find((choiceId) => !choiceIds.includes(choiceId));
+    if (unknown !== undefined) {
+      report('answer_key', [...path, 'correct'], `Đáp án đúng "${unknown}" không có trong choices`);
+    }
+    if (choiceIds.every((choiceId) => correct.includes(choiceId))) {
+      report('answer_key', [...path, 'choices'], 'Cần ít nhất một đáp án sai');
+    }
+    const wordings = Object.values(choices).map((choice) => choice.toLowerCase());
+    if (new Set(wordings).size < wordings.length) {
+      report('answer_key', [...path, 'choices'], 'Hai đáp án có cùng nội dung');
+    }
+    if (question.type === 'picture_choice') {
+      const drawn = Object.keys(question.pictures);
+      if (drawn.length !== choiceIds.length || drawn.some((choiceId) => !choiceIds.includes(choiceId))) {
+        report('answer_key', [...path, 'pictures'], 'Mỗi đáp án cần đúng một bức tranh');
+      }
+      const scenes = Object.values(question.pictures).map(({ object, place, anchor }) => `${object} ${place} ${anchor}`);
+      if (new Set(scenes).size < scenes.length) {
+        report('answer_key', [...path, 'pictures'], 'Hai đáp án có cùng bức tranh');
+      }
+    }
+  });
+}
+
+/** Both directions: a prompt that nothing answers, and a question that no prompt can ask. */
+function checkQuestionSupply(chapters: readonly Parsed<ChapterFile>[], files: readonly Parsed<QuestionFile>[]): void {
+  const questions = files.flatMap(({ value }) => value.questions);
+  const asked = new Set<string>();
+  for (const { value: chapter, report } of chapters) {
+    chapter.days.forEach((day, dayIndex) => {
+      day.nodes.forEach((node, index) => {
+        if ((node.kind !== 'english' && node.kind !== 'battle') || !node.opportunity) {
+          return;
+        }
+        const { context, objectives } = node.opportunity;
+        for (const level of ['A1', 'A2'] as const) {
+          const matching = questions.filter(
+            (question) => question.objective === objectives[level] && question.contexts.includes(context),
+          );
+          matching.forEach(({ id }) => asked.add(id));
+          if (matching.length === 0) {
+            report(
+              'no_question',
+              ['days', dayIndex, 'nodes', index, 'opportunity', 'objectives', level],
+              `Không có câu hỏi nào cho "${objectives[level]}" trong "${context}"`,
+            );
+          }
+        }
+      });
+    });
+  }
+  for (const { value, report } of files) {
+    value.questions.forEach(({ id }, index) => {
+      if (!asked.has(id)) {
+        report('unused_question', ['questions', index], 'Không cơ hội nào hỏi tới câu này');
+      }
+    });
+  }
 }
 
 /** `catalog` is null when that file is broken. Its references are then left unchecked. */
@@ -497,6 +581,7 @@ export function validateContent(files: readonly ContentFile[]): Result<ContentBu
   let catalog: Parsed<CatalogFile> | null = null;
   const chapters: Parsed<ChapterFile>[] = [];
   const locales: Parsed<LocaleFile>[] = [];
+  const questions: Parsed<QuestionFile>[] = [];
 
   checkFileSet(files, issues);
   for (const file of readable) {
@@ -520,8 +605,17 @@ export function validateContent(files: readonly ContentFile[]): Result<ContentBu
           locale.report('file_name_mismatch', ['locale'], `Tên file phải là ${locale.value.locale}.json`);
         }
       }
+    } else if (QUESTION_FILE.test(file.file)) {
+      const parsed = parseFile(questionFileSchema, file, issues);
+      if (parsed) {
+        questions.push(parsed);
+      }
     } else {
-      createReport(issues, file.file, null)('unexpected_file', [], 'File không thuộc catalog, chapters hoặc locales');
+      createReport(issues, file.file, null)(
+        'unexpected_file',
+        [],
+        'File không thuộc catalog, chapters, questions hoặc locales',
+      );
     }
   }
   checkDuplicateIds(
@@ -544,8 +638,20 @@ export function validateContent(files: readonly ContentFile[]): Result<ContentBu
       checkRoutes(chapter);
     }
   }
+  for (const file of questions) {
+    if (catalog && file.value.contentVersion !== catalog.value.contentVersion) {
+      file.report('content_version_mismatch', ['contentVersion'], `Khác contentVersion của ${CATALOG_FILE}`);
+    }
+    checkQuestions(file, catalog?.value ?? null);
+  }
+  const wasRead = (name: RegExp, count: number) => files.filter(({ file }) => name.test(file)).length === count;
+  // A wrong reference would be reported again for every question that it cuts off.
+  const areLinked = !issues.some(({ code }) => code === 'unknown_reference' || code === 'wrong_level');
+  if (areLinked && wasRead(QUESTION_FILE, questions.length) && wasRead(CHAPTER_FILE, chapters.length)) {
+    checkQuestionSupply(chapters, questions);
+  }
   // Unused keys are only certain once every file that can use them was read.
-  if (catalog && chapters.length === files.filter(({ file }) => CHAPTER_FILE.test(file)).length) {
+  if (catalog && wasRead(CHAPTER_FILE, chapters.length)) {
     for (const { value, report } of locales) {
       for (const key of Object.keys(value.messages)) {
         if (!usedKeys.has(key)) {
@@ -561,5 +667,11 @@ export function validateContent(files: readonly ContentFile[]): Result<ContentBu
   if (!catalog || !vi || !en || files.some(({ unreadable }) => unreadable) || issues.some(({ severity }) => severity === 'error')) {
     return err(issues);
   }
-  return ok({ catalog: catalog.value, chapters: chapters.map(({ value }) => value), locales: { vi, en }, warnings: issues });
+  return ok({
+    catalog: catalog.value,
+    chapters: chapters.map(({ value }) => value),
+    questions: questions.flatMap(({ value }) => value.questions),
+    locales: { vi, en },
+    warnings: issues,
+  });
 }

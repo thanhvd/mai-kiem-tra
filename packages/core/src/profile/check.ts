@@ -9,7 +9,10 @@ import type { ProfileState } from './types.ts';
  */
 
 /** What contradicts itself in the profile, for logs. Null when it is consistent. */
-export function findProfileProblem({ revision, coins, ledger, run }: ProfileState): string | null {
+export function findProfileProblem({ revision, coins, ledger, attempts, run }: ProfileState): string | null {
+  if (!areUnique(attempts.map(({ runId, opportunityId }) => JSON.stringify([runId, opportunityId])))) {
+    return 'attempts: prompt answered twice in one run';
+  }
   if (!areUnique(ledger.map(({ operationId }) => operationId))) {
     return 'ledger: repeated operationId';
   }
@@ -31,6 +34,13 @@ export function findProfileProblem({ revision, coins, ledger, run }: ProfileStat
   }
   if (!areUnique(journal.map(({ commandId }) => commandId))) {
     return 'journal: repeated commandId';
+  }
+  const answers = journal
+    .flatMap(({ events }) => events)
+    .flatMap((event) => (event.type === 'question_answered' ? [`${event.questionId} ${event.choiceId}`] : []));
+  const kept = attempts.filter(({ runId }) => runId === run.runId);
+  if (answers.join('\n') !== kept.map(({ questionId, choiceId }) => `${questionId} ${choiceId}`).join('\n')) {
+    return 'attempts: not the answers of the run';
   }
   if (run.hp > run.maxHp) {
     return 'run: hp above maxHp';

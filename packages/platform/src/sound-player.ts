@@ -4,7 +4,8 @@ import type { Result } from '@mkt/core';
 export type SoundCue = 'greet';
 
 export interface SoundError {
-  readonly code: 'audio_unavailable' | 'audio_blocked';
+  /** `clip_unavailable`: the device works, but this recording is missing or cannot be read. */
+  readonly code: 'audio_unavailable' | 'audio_blocked' | 'clip_unavailable';
 }
 
 export interface SoundPlayer {
@@ -13,6 +14,10 @@ export interface SoundPlayer {
    * unmuted call, never earlier, so nothing can sound before interaction.
    */
   play(cue: SoundCue): Promise<Result<'played' | 'muted', SoundError>>;
+  /** A recording, under the same conditions as `play`. `stopped`: something else came in between. */
+  playClip(url: string): Promise<Result<'played' | 'muted' | 'stopped', SoundError>>;
+  /** Ends what is playing, and keeps a clip that is still loading from starting. */
+  stop(): void;
   setMuted(muted: boolean): void;
   /** Releases the audio device. A later `play` opens a new context. */
   dispose(): void;
@@ -70,12 +75,37 @@ function schedule(context: AudioContext, output: AudioNode, note: Note): void {
   oscillator.stop(end);
 }
 
+async function fetchClip(url: string): Promise<ArrayBuffer> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`${url}: ${String(response.status)}`);
+  }
+  return response.arrayBuffer();
+}
+
 export function createSoundPlayer(
   createContext: () => AudioContext = () => new AudioContext(),
+  loadClip: (url: string) => Promise<ArrayBuffer> = fetchClip,
 ): SoundPlayer {
   let output: { readonly context: AudioContext; readonly master: GainNode } | undefined;
   let voice: GainNode | undefined;
   let muted = false;
+  /** Counts what was asked for, so that a slow clip can tell that it is no longer wanted. */
+  let requests = 0;
+
+  /** Something new replaces what is playing, otherwise fast presses add up and clip. */
+  const silence = () => {
+    if (output) {
+      voice?.gain.setTargetAtTime(0, output.context.currentTime, 0.01);
+    }
+    voice = undefined;
+  };
+  const newVoice = ({ context, master }: NonNullable<typeof output>) => {
+    silence();
+    voice = context.createGain();
+    voice.connect(master);
+    return voice;
+  };
 
   const open = () => {
     if (!output) {
@@ -92,6 +122,7 @@ export function createSoundPlayer(
       if (muted) {
         return ok('muted');
       }
+      requests += 1;
       let opened: ReturnType<typeof open>;
       try {
         opened = open();
@@ -106,14 +137,57 @@ export function createSoundPlayer(
       if (!running) {
         return err({ code: 'audio_blocked' });
       }
-      // A new cue replaces the previous one, otherwise fast presses add up and clip.
-      voice?.gain.setTargetAtTime(0, opened.context.currentTime, 0.01);
-      voice = opened.context.createGain();
-      voice.connect(opened.master);
+      const cueVoice = newVoice(opened);
       for (const note of CUES[cue]) {
-        schedule(opened.context, voice, note);
+        schedule(opened.context, cueVoice, note);
       }
       return ok('played');
+    },
+    async playClip(url) {
+      if (muted) {
+        return ok('muted');
+      }
+      requests += 1;
+      const request = requests;
+      let opened: ReturnType<typeof open>;
+      try {
+        opened = open();
+      } catch {
+        return err({ code: 'audio_unavailable' });
+      }
+      const { context } = opened;
+      // Both at once: the device only wakes up while the press is still fresh.
+      const [running, clip] = await Promise.all([
+        resume(context),
+        loadClip(url)
+          .then((data) => context.decodeAudioData(data))
+          .catch(() => null),
+      ]);
+      if (muted) {
+        return ok('muted');
+      }
+      if (output !== opened || request !== requests) {
+        return ok('stopped');
+      }
+      if (!running) {
+        return err({ code: 'audio_blocked' });
+      }
+      if (!clip) {
+        return err({ code: 'clip_unavailable' });
+      }
+      const source = context.createBufferSource();
+      const clipVoice = newVoice(opened);
+      source.buffer = clip;
+      source.connect(clipVoice);
+      source.onended = () => {
+        clipVoice.disconnect();
+      };
+      source.start();
+      return ok('played');
+    },
+    stop() {
+      requests += 1;
+      silence();
     },
     setMuted(next) {
       muted = next;

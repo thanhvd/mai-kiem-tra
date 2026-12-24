@@ -422,7 +422,7 @@ describe('battles inside a run', () => {
         ],
       },
       questions: [
-        { id: 'q1', contexts: ['boss'], objectiveId: 'a1', choiceIds: ['yes', 'no'], correctChoiceIds: ['yes'] },
+        { id: 'q1', rev: 1, contexts: ['boss'], objectiveId: 'a1', choiceIds: ['yes', 'no'], correctChoiceIds: ['yes'] },
       ],
       battleRules: rules,
     });

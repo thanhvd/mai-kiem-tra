@@ -1,13 +1,18 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bundledFiles, questionFileSchema } from '@mkt/content';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { at, editContent, nodeOf } from './support.ts';
 import type { Draft } from './support.ts';
 
 const CLI = fileURLToPath(new URL('../../tools/content/validate.ts', import.meta.url));
+const VOICES = fileURLToPath(new URL('../../packages/content/public/audio', import.meta.url));
+const { questions: QUESTIONS } = questionFileSchema.parse(
+  bundledFiles.find(({ file }) => file === 'questions/c3.json')?.data,
+);
 const C3 = join('chapters', 'c3.json');
 let dir = '';
 
@@ -46,7 +51,16 @@ function expectOneError(code: string, file: string, path: string, recordId: stri
 describe('T04-B validate:content command', () => {
   it('T04-A accepts the shipped data and says it is a draft', () => {
     const { status, stdout, stderr } = runCli();
-    expect(stderr).toBe('');
+    // Voices are made by hand, so the command names the missing ones without failing.
+    expect(stderr.match(/^(LỖI|CẢNH BÁO) \[(?!missing_audio\])/gm)).toBeNull();
+    const missing = QUESTIONS.flatMap((question) =>
+      question.type === 'listening' && !existsSync(join(VOICES, `${question.audio.id}.mp3`)) ? [question.audio.id] : [],
+    );
+    expect(stderr.match(/^CẢNH BÁO \[missing_audio\]/gm) ?? []).toHaveLength(missing.length);
+    missing.forEach((id) => {
+      expect(stderr).toContain(`${id}.mp3`);
+    });
+    expect(stdout).toContain('24 câu, A1 12, A2 12, nghe 4, bản nháp 24');
     expect(stdout).toContain('10/10 ngày');
     expect(stdout).toContain('bản nháp (draft)');
     expect(status).toBe(0);

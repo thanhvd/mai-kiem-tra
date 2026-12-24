@@ -28,9 +28,10 @@ function last(states: readonly RunState[]): RunState {
   return state;
 }
 
-/** Fixture. The question bank arrives with T10. */
+/** Fixture, so that the test does not depend on the wording of the real questions. */
 const QUESTION: Question = {
   id: 'fixture.boss',
+  rev: 1,
   contexts: ['context.boss'],
   objectiveId: 'objective.a1.daily_routines',
   choiceIds: ['right', 'wrong'],

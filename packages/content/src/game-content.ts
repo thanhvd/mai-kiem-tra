@@ -3,12 +3,14 @@ import type { Result } from '@mkt/core';
 import catalog from '../data/catalog.json' with { type: 'json' };
 import c3 from '../data/chapters/c3.json' with { type: 'json' };
 import vi from '../data/locales/vi.json' with { type: 'json' };
-import { catalogFileSchema, chapterFileSchema, localeFileSchema } from './schema.ts';
-import type { CatalogFile, ChapterFile, LocaleFile } from './schema.ts';
+import c3Questions from '../data/questions/c3.json' with { type: 'json' };
+import { catalogFileSchema, chapterFileSchema, localeFileSchema, questionFileSchema } from './schema.ts';
+import type { CatalogFile, ChapterFile, LocaleFile, QuestionContent } from './schema.ts';
 
 export interface GameContent {
   readonly catalog: CatalogFile;
   readonly chapters: readonly ChapterFile[];
+  readonly questions: readonly QuestionContent[];
   readonly messages: LocaleFile['messages'];
 }
 
@@ -19,9 +21,15 @@ export interface GameContent {
 export function loadGameContent(): Result<GameContent, { readonly code: 'invalid_content' }> {
   const parsedCatalog = catalogFileSchema.safeParse(catalog);
   const chapter = chapterFileSchema.safeParse(c3);
+  const questions = questionFileSchema.safeParse(c3Questions);
   const locale = localeFileSchema.safeParse(vi);
-  if (!parsedCatalog.success || !chapter.success || !locale.success) {
+  if (!parsedCatalog.success || !chapter.success || !questions.success || !locale.success) {
     return err({ code: 'invalid_content' });
   }
-  return ok({ catalog: parsedCatalog.data, chapters: [chapter.data], messages: locale.data.messages });
+  return ok({
+    catalog: parsedCatalog.data,
+    chapters: [chapter.data],
+    questions: questions.data.questions,
+    messages: locale.data.messages,
+  });
 }

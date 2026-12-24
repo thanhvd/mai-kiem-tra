@@ -29,6 +29,7 @@
     "ci:ios": "node tools/native/ci-ios.mjs"
   },
   "devDependencies": {
+    "@echogarden/flite-wasi": "0.1.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@types/node": "24.13.6",

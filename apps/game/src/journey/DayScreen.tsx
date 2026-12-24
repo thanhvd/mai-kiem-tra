@@ -4,14 +4,20 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BattleStatus } from '../battle/BattleStatus.tsx';
 import { SkillList } from '../battle/SkillList.tsx';
 import type { BattlePlayback, BattleSpeed } from '../battle/use-battle-playback.ts';
-import { BATTLE, JOURNEY } from '../strings.ts';
+import { BATTLE, JOURNEY, QUESTION } from '../strings.ts';
+import type { Sound } from '../use-sound.ts';
 import { autoStep } from './auto-walk.ts';
 import { dayOf, messageOf, nameOf } from './chapter.ts';
 import { diaryOf, latestLines, withoutLastStep } from './diary.ts';
 import { DiaryList } from './DiaryList.tsx';
 import type { JourneySession, JourneyState } from './journey-session.ts';
 import { movesOf } from './moves.ts';
+import type { Move, Moves } from './moves.ts';
+import { PictureChoice } from './PictureChoice.tsx';
 import { ProblemLine } from './ProblemLine.tsx';
+import { askedQuestionOf } from './question.ts';
+import type { GivenAnswer } from './question.ts';
+import { AnswerCard, QuestionCard } from './QuestionCard.tsx';
 import { useAutoWalk } from './use-auto-walk.ts';
 import { useFocusWhenLost } from './use-focus-when-lost.ts';
 import { useSettledTap } from './use-settled-tap.ts';
@@ -30,11 +36,17 @@ interface DayScreenProps {
   readonly speed: BattleSpeed;
   /** The player stopped the battle. Only counts while there is one. */
   readonly paused: boolean;
+  /** Just given, and not yet read. Everything else waits until it is, also the battle after it. */
+  readonly answer: GivenAnswer | null;
+  readonly sound: Sound;
+  readonly onAnswerRead: () => void;
   readonly onToggleAuto: () => void;
   readonly onNextSpeed: () => void;
   readonly onPause: (paused: boolean) => void;
   readonly onLeave: () => void;
 }
+
+const NO_MOVES: Moves = { prompt: null, choices: [], next: null, offer: null, helps: [] };
 
 function autoText(content: GameContent, run: RunState, isPaused: boolean): string {
   if (run.phase.kind === 'finished') {
@@ -59,6 +71,9 @@ export function DayScreen({
   playback,
   speed,
   paused,
+  answer,
+  sound,
+  onAnswerRead,
   onToggleAuto,
   onNextSpeed,
   onPause,
@@ -72,8 +87,10 @@ export function DayScreen({
   const { phase, revision } = run;
   const { view, skip } = playback;
   /** The result is saved, but the player has not seen it yet, so nothing below may give it away. */
-  const isPlaying = playback.beat !== null;
-  const isFighting = isPlaying || phase.kind === 'battle';
+  const isPlaying = playback.beat !== null && !answer;
+  const asked = isPlaying || answer ? null : askedQuestionOf(content, run);
+  /** A question needs the room of the battle around it, which stands still meanwhile. */
+  const isFighting = !asked && !answer && (isPlaying || phase.kind === 'battle');
   const isPaused = paused && isFighting;
   const isBoss =
     view !== null && content.catalog.enemies.find(({ id }) => id === view.battle.enemyId)?.tier === 'boss';
@@ -81,22 +98,28 @@ export function DayScreen({
   const isFolded = isBoss && isFighting && !isDiaryOpen;
   // "Recovered" is only news. Everything else has to be read before the walk goes on.
   const isStopped = !focused || isPaused || (state.problem !== null && state.problem.kind !== 'recovered');
-  useAutoWalk(content, run, auto && !isStopped && !isPlaying, act);
+  useAutoWalk(content, run, auto && !isStopped && !isPlaying && !answer, act);
 
   const day = dayOf(content, run);
-  const told = useMemo(() => (isPlaying ? withoutLastStep(run) : run), [run, isPlaying]);
+  // The card with the answer says what the last step would add to the diary, and more.
+  const isHeldBack = isPlaying || answer !== null;
+  const told = useMemo(() => (isHeldBack ? withoutLastStep(run) : run), [run, isHeldBack]);
   const entries = useMemo(
     () => diaryOf(content, told).filter((entry) => entry.day === told.day),
     [content, told],
   );
   const latest = useMemo(() => (isFolded ? latestLines(content, told) : []), [content, told, isFolded]);
-  const { prompt, choices, next } = isPlaying
-    ? { prompt: null, choices: [], next: null }
-    : movesOf(content, run);
+  const { prompt, choices, next, offer, helps } = isHeldBack ? NO_MOVES : movesOf(content, run);
   const isUnsaved = state.problem?.kind === 'save';
   const locked = state.busy || isUnsaved;
-  const step = `${String(revision)}.${String(isPlaying)}`;
+  const step = `${String(revision)}.${String(isPlaying)}.${String(answer !== null)}`;
   const tap = useSettledTap(step);
+  const choose = ({ action }: Pick<Move, 'action'>) => {
+    tap(() => {
+      onPause(false);
+      void act(action, revision);
+    });
+  };
 
   useEffect(() => {
     const region = regionRef.current;
@@ -108,11 +131,21 @@ export function DayScreen({
     };
     const latestEntry = region.querySelector('.diary > li:last-child');
     const status = region.querySelector('.battle-status');
-    if (isFighting && status) {
+    const question = region.querySelector('.question');
+    if (question) {
+      scrollTo(question);
+    } else if (isFighting && status) {
       // A battle grows inside one entry, so only its newest line has to stay, and always the HP.
       const newest = region.querySelector('.battle-latest') ?? [...region.querySelectorAll('.diary li')].at(-1);
-      const needed = newest && status.getBoundingClientRect().bottom - newest.getBoundingClientRect().top;
-      scrollTo(newest && needed !== undefined && needed + 24 <= region.clientHeight ? newest : status);
+      const prompt = region.querySelector('.english-offer');
+      const fits = (first: Element, last: Element) =>
+        last.getBoundingClientRect().bottom - first.getBoundingClientRect().top + 24 <= region.clientHeight;
+      scrollTo(newest && fits(newest, status) ? newest : status);
+      if (prompt && fits(status, prompt)) {
+        // The way to the question has to be seen, even if the start of the news makes room for it.
+        const hidden = prompt.getBoundingClientRect().bottom + 12 - region.getBoundingClientRect().bottom;
+        region.scrollTop += Math.max(0, hidden);
+      }
     } else if (latestEntry && latestEntry !== region.querySelector('.diary > li:first-child')) {
       // Shows what just happened, with the question below it.
       scrollTo(latestEntry);
@@ -126,6 +159,39 @@ export function DayScreen({
     }
   }, [areSkillsOpen]);
   useFocusWhenLost(regionRef, step);
+
+  const statusLine = () => {
+    if (isUnsaved) {
+      // Room is short with large type, and the problem above already says why it stopped.
+      return '';
+    }
+    if (answer) {
+      return answer.correct ? QUESTION.right : QUESTION.wrong;
+    }
+    if (isPaused) {
+      return BATTLE.paused;
+    }
+    return auto && !isPlaying ? autoText(content, run, isStopped) : '';
+  };
+  const englishOffer = offer && (
+    <div className="english-offer">
+      <p className="note">{offer.text}</p>
+      {offer.moves.map((move) => (
+        <button
+          key={move.id}
+          type="button"
+          className="secondary-action"
+          aria-disabled={locked}
+          onClick={() => {
+            choose(move);
+          }}
+        >
+          {move.label}
+          {move.detail !== '' && <span>{move.detail}</span>}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div
@@ -157,7 +223,10 @@ export function DayScreen({
             <DiaryList entries={entries} />
           )}
         </div>
-        {view && <BattleStatus content={content} view={view} showNext={!isPlaying && phase.kind === 'battle'} />}
+        {view && !asked && !answer && (
+          <BattleStatus content={content} view={view} showNext={!isPlaying && phase.kind === 'battle'} />
+        )}
+        {isFighting && englishOffer}
         {isFighting && (
           <div className="battle-tools">
             <button type="button" className="secondary-action" onClick={onNextSpeed}>
@@ -199,29 +268,51 @@ export function DayScreen({
           </div>
         )}
         {isFighting && areSkillsOpen && <SkillList content={content} run={run} />}
-        {prompt !== null && (
-          <p id={promptId} className="prompt">
-            {prompt}
-          </p>
+        {answer && <AnswerCard answer={answer} voice={sound} />}
+        {asked ? (
+          <QuestionCard asked={asked} promptId={promptId} voice={sound}>
+            {helps.map((help) => (
+              <button
+                key={help.id}
+                type="button"
+                className="secondary-action"
+                aria-disabled={locked}
+                onClick={() => {
+                  choose(help);
+                }}
+              >
+                {help.label}
+              </button>
+            ))}
+          </QuestionCard>
+        ) : (
+          prompt !== null && (
+            <p id={promptId} className="prompt">
+              {prompt}
+            </p>
+          )
         )}
-        {!isPlaying && phase.kind === 'english' && <p className="note">{JOURNEY.englishLater}</p>}
+        {!isFighting && englishOffer}
         {choices.length > 0 && (
           <div
             className="choices"
+            data-pictures={choices.some(({ picture }) => picture) || undefined}
             role="group"
             {...(prompt === null ? { 'aria-label': JOURNEY.choices } : { 'aria-labelledby': promptId })}
           >
-            {choices.map(({ id, label, detail, action }) => (
+            {choices.map(({ id, label, detail, lang, picture, action }) => (
               <button
                 key={id}
                 type="button"
                 className="choice"
+                lang={lang}
+                aria-label={picture && label}
                 aria-disabled={locked}
                 onClick={() => {
-                  tap(() => void act(action, revision));
+                  choose({ action });
                 }}
               >
-                <strong>{label}</strong>
+                {picture ? <PictureChoice picture={picture} /> : <strong>{label}</strong>}
                 {detail !== '' && <span>{detail}</span>}
               </button>
             ))}
@@ -230,8 +321,7 @@ export function DayScreen({
       </section>
       <ProblemLine problem={state.problem} />
       <p className="status" role="status">
-        {/* Room is short with large type, and the problem above already says why it stopped. */}
-        {isUnsaved ? '' : isPaused ? BATTLE.paused : auto && !isPlaying ? autoText(content, run, isStopped) : ''}
+        {statusLine()}
       </p>
       <div className="actions">
         {(isPlaying || phase.kind !== 'finished') && (
@@ -247,6 +337,16 @@ export function DayScreen({
             onClick={() => void retry()}
           >
             {JOURNEY.saveRetry}
+          </button>
+        ) : answer ? (
+          <button
+            type="button"
+            className="primary-action"
+            onClick={() => {
+              tap(onAnswerRead);
+            }}
+          >
+            {QUESTION.done}
           </button>
         ) : isPlaying ? (
           <button
@@ -267,10 +367,7 @@ export function DayScreen({
             className="primary-action"
             aria-disabled={locked}
             onClick={() => {
-              tap(() => {
-                onPause(false);
-                void act(next.action, revision);
-              });
+              choose(next);
             }}
           >
             {next.label}

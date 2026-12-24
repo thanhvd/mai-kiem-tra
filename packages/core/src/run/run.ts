@@ -20,6 +20,8 @@ import type {
   DefeatReason,
   EnglishLevel,
   NewRun,
+  OpenQuestion,
+  QuestionHelp,
   RunAction,
   RunCommand,
   RunContext,
@@ -297,6 +299,9 @@ function runQuestionAction(
   if (action.type === 'open_question' && !phase.question) {
     return openQuestion(context, progress, phase, opportunity, action.level);
   }
+  if (action.type === 'open_help' && phase.question) {
+    return openHelp(context, progress, phase, phase.question, action.help);
+  }
   if (action.type === 'answer_question' && phase.question) {
     const { questionId, choiceOrder } = phase.question;
     const { choiceId } = action;
@@ -343,10 +348,40 @@ function openQuestion(
     advance(
       progress,
       {
-        phase: { ...phase, question: { questionId, level, choiceOrder: order.value } },
+        phase: { ...phase, question: { questionId, level, choiceOrder: order.value, helps: [] } },
         rng: { ...rng, question: order.rng },
       },
       { type: 'question_opened', opportunityId: opportunity.id, questionId },
+    ),
+  );
+}
+
+/** Whether this help can be opened now. The screen offers it by the same rule. */
+export function canOpenHelp(context: RunContext, state: RunState, help: QuestionHelp): boolean {
+  const question = 'question' in state.phase ? state.phase.question : null;
+  if (!question || question.helps.includes(help)) {
+    return false;
+  }
+  return help === 'hint'
+    ? state.supportSkillIds.some((skillId) => context.hintSkillIds?.includes(skillId))
+    : context.questions.find(({ id }) => id === question.questionId)?.isListening === true;
+}
+
+function openHelp(
+  context: RunContext,
+  progress: Progress,
+  phase: QuestionPhase,
+  question: OpenQuestion,
+  help: QuestionHelp,
+): Step {
+  if (!canOpenHelp(context, progress.state, help)) {
+    return fail('action_not_allowed', `${help} of ${question.questionId}`);
+  }
+  return ok(
+    advance(
+      progress,
+      { phase: { ...phase, question: { ...question, helps: [...question.helps, help] } } },
+      { type: 'question_help_opened', questionId: question.questionId, help },
     ),
   );
 }

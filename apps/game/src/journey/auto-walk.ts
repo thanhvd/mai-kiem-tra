@@ -21,7 +21,9 @@ function readingTime(content: GameContent, run: RunState): number {
   const news = diaryOf(content, run)
     .filter(({ day, revision }) => day === run.day && revision === run.revision)
     .flatMap(({ choice, text, gains }) => [choice ?? '', text, ...gains]);
-  return [...news, movesOf(content, run).prompt ?? ''].join('').length * READ_MS_PER_CHARACTER;
+  const { prompt, offer } = movesOf(content, run);
+  const offered = offer ? [offer.text, ...offer.moves.flatMap(({ label, detail }) => [label, detail])] : [];
+  return [...news, prompt ?? '', ...offered].join('').length * READ_MS_PER_CHARACTER;
 }
 
 /**

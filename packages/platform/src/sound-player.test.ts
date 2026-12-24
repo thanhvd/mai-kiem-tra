@@ -7,7 +7,11 @@ function fakeContext(resume: (self: { state: string }) => Promise<void>) {
   const fades = vi.fn();
   const masterGain = { value: 1 };
   let gains = 0;
+  const clips = vi.fn();
   const context = {
+    decodeAudioData: (data: ArrayBuffer) =>
+      data.byteLength > 0 ? Promise.resolve({}) : Promise.reject(new Error('not audio')),
+    createBufferSource: () => ({ buffer: null, connect: vi.fn(), start: clips, onended: null }),
     state: 'suspended',
     currentTime: 0,
     destination: {},
@@ -32,7 +36,7 @@ function fakeContext(resume: (self: { state: string }) => Promise<void>) {
       stop: vi.fn(),
     }),
   };
-  return { context, starts, fades, masterGain, audio: context as unknown as AudioContext };
+  return { context, starts, clips, fades, masterGain, audio: context as unknown as AudioContext };
 }
 
 const wakes = (self: { state: string }) => {
@@ -42,6 +46,60 @@ const wakes = (self: { state: string }) => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('T10 recordings', () => {
+  const sound = () => Promise.resolve(new ArrayBuffer(8));
+
+  it('plays a clip, and again as often as wanted', async () => {
+    const fake = fakeContext(wakes);
+    const player = createSoundPlayer(() => fake.audio, sound);
+    expect(await player.playClip('a.mp3')).toEqual({ ok: true, value: 'played' });
+    expect(await player.playClip('a.mp3')).toEqual({ ok: true, value: 'played' });
+    expect(fake.clips).toHaveBeenCalledTimes(2);
+    // The second one replaces the first.
+    expect(fake.fades).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['is missing', () => Promise.reject(new Error('404'))],
+    ['is not a recording', () => Promise.resolve(new ArrayBuffer(0))],
+  ])('says so when the clip %s', async (_name, load) => {
+    const fake = fakeContext(wakes);
+    const player = createSoundPlayer(() => fake.audio, load);
+    expect(await player.playClip('a.mp3')).toEqual({ ok: false, error: { code: 'clip_unavailable' } });
+    expect(fake.clips).not.toHaveBeenCalled();
+  });
+
+  it('plays only the last clip asked for, and none after stop', async () => {
+    const fake = fakeContext(wakes);
+    const waiting: ((data: ArrayBuffer) => void)[] = [];
+    const player = createSoundPlayer(
+      () => fake.audio,
+      () => new Promise((resolve) => waiting.push(resolve)),
+    );
+    const [first, second] = [player.playClip('a.mp3'), player.playClip('b.mp3')];
+    waiting.toReversed().forEach((arrive) => {
+      arrive(new ArrayBuffer(8));
+    });
+    expect(await first).toEqual({ ok: true, value: 'stopped' });
+    expect(await second).toEqual({ ok: true, value: 'played' });
+    const third = player.playClip('c.mp3');
+    player.stop();
+    waiting.at(-1)?.(new ArrayBuffer(8));
+    expect(await third).toEqual({ ok: true, value: 'stopped' });
+    expect(fake.clips).toHaveBeenCalledTimes(1);
+  });
+
+  it('respects mute, also when it comes while loading', async () => {
+    const fake = fakeContext(wakes);
+    const player = createSoundPlayer(() => fake.audio, sound);
+    const pending = player.playClip('a.mp3');
+    player.setMuted(true);
+    expect(await pending).toEqual({ ok: true, value: 'muted' });
+    expect(await player.playClip('a.mp3')).toEqual({ ok: true, value: 'muted' });
+    expect(fake.clips).not.toHaveBeenCalled();
+  });
 });
 
 describe('T02-A sound player', () => {

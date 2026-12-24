@@ -1,8 +1,8 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exploreChapter, formatPath, recordIdAt, validateContent } from '@mkt/content';
-import type { ContentFile, ContentIssue } from '@mkt/content';
+import type { ContentFile, ContentIssue, QuestionContent } from '@mkt/content';
 import { findDuplicateKeys } from './duplicate-keys.ts';
 
 const DEFAULT_DIR = fileURLToPath(new URL('../../packages/content/data', import.meta.url));
@@ -55,6 +55,21 @@ const dir = resolve(process.argv[2] ?? DEFAULT_DIR);
 const { files, issues: readIssues } = readContent(dir);
 const result = validateContent(files);
 const issues = [...readIssues, ...(result.ok ? result.value.warnings : result.error)];
+if (result.ok && dir === resolve(DEFAULT_DIR)) {
+  // Only a warning until the release check of T20: the game shows the transcript when there is no sound.
+  for (const question of result.value.questions) {
+    if (question.type === 'listening' && !existsSync(join(dir, '../public/audio', `${question.audio.id}.mp3`))) {
+      issues.push({
+        severity: 'warning',
+        code: 'missing_audio',
+        file: 'questions',
+        path: '',
+        recordId: question.id,
+        message: `Chưa có public/audio/${question.audio.id}.mp3. Tạo bằng node tools/content/make-voices.ts`,
+      });
+    }
+  }
+}
 const errorCount = issues.filter(({ severity }) => severity === 'error').length;
 
 for (const issue of issues) {
@@ -72,6 +87,13 @@ if (result.ok) {
       console.log(`Chương ${chapter.id} còn là bản nháp (draft), chưa được duyệt để phát hành.`);
     }
   }
+  const { questions } = result.value;
+  const count = (isCounted: (question: QuestionContent) => boolean) => String(questions.filter(isCounted).length);
+  console.log(
+    `Câu hỏi: ${String(questions.length)} câu, A1 ${count(({ level }) => level === 'A1')}, ` +
+      `A2 ${count(({ level }) => level === 'A2')}, nghe ${count(({ type }) => type === 'listening')}, ` +
+      `bản nháp ${count(({ status }) => status === 'draft')}.`,
+  );
 }
 console.log(
   `Đã kiểm ${String(files.length)} file: ${String(errorCount)} lỗi, ${String(issues.length - errorCount)} cảnh báo.`,

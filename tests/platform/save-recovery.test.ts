@@ -433,15 +433,16 @@ describe('T07-B session limits', () => {
   });
 });
 
-/* FIXTURE. An invented version 2 that wraps the profile. The game itself has no migration yet. */
-interface FixtureV2 {
+/* FIXTURE. An invented next version that wraps the profile, to try upgrades that go wrong. */
+const { version: CURRENT } = PROFILE_FORMAT;
+interface FixtureNext {
   readonly wrapped: ProfileState;
 }
 const isWrapper = (data: unknown): data is { wrapped: unknown } =>
   typeof data === 'object' && data !== null && 'wrapped' in data;
-const fixtureV2 = (migrate?: (data: unknown) => unknown): SnapshotFormat<FixtureV2> => ({
-  version: 2,
-  migrations: migrate ? { 1: migrate } : {},
+const fixtureNext = (migrate?: (data: unknown) => unknown): SnapshotFormat<FixtureNext> => ({
+  version: CURRENT + 1,
+  migrations: migrate ? { [CURRENT]: migrate } : {},
   parse: (data) => {
     const wrapped = isWrapper(data) ? PROFILE_FORMAT.parse(data.wrapped) : null;
     return wrapped && { wrapped };
@@ -492,10 +493,10 @@ describe.each(eachDevice)('T07-B snapshots on %s', (_name, createDevice) => {
     const [good, goodOlder] = [(await textAt(start(), newest)) ?? '', (await textAt(start(), older)) ?? ''];
     for (const [first, second, code] of [
       ['x', 'y', 'damaged'],
-      [encodeSnapshot(2, 99, {}), goodOlder, 'newer_version'],
-      [good, encodeSnapshot(2, 1, {}), 'newer_version'],
-      ['x', encodeSnapshot(2, 1, {}), 'newer_version'],
-      [encodeSnapshot(1, 99, { ...last, coins: 5 }), goodOlder, 'invalid_data'],
+      [encodeSnapshot(CURRENT + 1, 99, {}), goodOlder, 'newer_version'],
+      [good, encodeSnapshot(CURRENT + 1, 1, {}), 'newer_version'],
+      ['x', encodeSnapshot(CURRENT + 1, 1, {}), 'newer_version'],
+      [encodeSnapshot(CURRENT, 99, { ...last, coins: 5 }), goodOlder, 'invalid_data'],
     ] as const) {
       await overwrite(start(), newest, first);
       await overwrite(start(), older, second);
@@ -545,11 +546,11 @@ describe.each(eachDevice)('T07-B snapshots on %s', (_name, createDevice) => {
   ])('keeps the old save when the fixture migration %s', async (_problem, migrate) => {
     const { start, profile } = await savedQuestion();
     const saved = await everything(start());
-    expect(await createSnapshotStore(start(), fixtureV2(migrate)).load()).toEqual(failed('migration_failed'));
+    expect(await createSnapshotStore(start(), fixtureNext(migrate)).load()).toEqual(failed('migration_failed'));
     expect(await everything(start())).toEqual(saved);
     // The old game still works, and so does a repaired one.
     expect(await sessionOn(start()).open()).toMatchObject({ ok: true, value: { profile } });
-    expect(await createSnapshotStore(start(), fixtureV2(goodMigration)).load()).toEqual({
+    expect(await createSnapshotStore(start(), fixtureNext(goodMigration)).load()).toEqual({
       ok: true,
       value: { data: { wrapped: profile }, recovered: false },
     });
@@ -567,7 +568,7 @@ describe.each(eachDevice)('T07-B snapshots on %s', (_name, createDevice) => {
     const device = breakable(start());
     device.writes.push(...writes);
     device.reads.push(...reads);
-    const snapshots = createSnapshotStore(device.store, fixtureV2(goodMigration));
+    const snapshots = createSnapshotStore(device.store, fixtureNext(goodMigration));
     expect(await snapshots.load()).toEqual(failed(FAULT_CODES[fault]));
     expect([device.writes, device.reads]).toEqual([[], []]);
     expect(await textAt(start(), newest)).toBe(original);
@@ -579,7 +580,7 @@ describe.each(eachDevice)('T07-B snapshots on %s', (_name, createDevice) => {
     expect(await snapshots.write({ wrapped: profile })).toEqual({ ok: true, value: null });
     expect(await textAt(start(), 'save.backup')).toBe(original);
     expect(decodeSnapshot(original ?? '', PROFILE_FORMAT)).toEqual({ ok: true, value: profile });
-    expect(await createSnapshotStore(start(), fixtureV2(goodMigration)).load()).toEqual(loaded);
+    expect(await createSnapshotStore(start(), fixtureNext(goodMigration)).load()).toEqual(loaded);
   });
 
   it('does not use an upgraded copy that was stored wrongly', async () => {
@@ -590,9 +591,9 @@ describe.each(eachDevice)('T07-B snapshots on %s', (_name, createDevice) => {
       get: (key) => inner.get(key),
       replace: (key, expected, value) => inner.replace(key, expected, key === older ? value.slice(0, -9) : value),
     };
-    expect(await createSnapshotStore(lying, fixtureV2(goodMigration)).load()).toEqual(failed('storage_failed'));
+    expect(await createSnapshotStore(lying, fixtureNext(goodMigration)).load()).toEqual(failed('storage_failed'));
     expect(await textAt(start(), newest)).toBe(original);
-    expect(await createSnapshotStore(start(), fixtureV2(goodMigration)).load()).toMatchObject({
+    expect(await createSnapshotStore(start(), fixtureNext(goodMigration)).load()).toMatchObject({
       ok: true,
       value: { data: { wrapped: profile } },
     });

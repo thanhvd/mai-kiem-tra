@@ -2,14 +2,14 @@ import { err, ok } from '../result.ts';
 import type { Result } from '../result.ts';
 import { firstClearId } from '../run/flow.ts';
 import { applyCommand, createRun } from '../run/run.ts';
-import type { RewardGrant, RunContext } from '../run/types.ts';
+import type { RewardGrant, RunContext, RunEvent, RunState } from '../run/types.ts';
 import { findRunProblem } from './check.ts';
-import type { ProfileCommand, ProfileError, ProfileResult, ProfileState } from './types.ts';
+import type { LearningAttempt, ProfileCommand, ProfileError, ProfileResult, ProfileState } from './types.ts';
 
 type StartRun = Extract<ProfileCommand, { type: 'start_run' }>;
 
 export function createProfile(profileId: string): ProfileState {
-  return { profileId, revision: 0, coins: 0, ledger: [], run: null };
+  return { profileId, revision: 0, coins: 0, ledger: [], attempts: [], run: null };
 }
 
 /** A retry of a command of the current run. Needs no content, which an update may have removed since. */
@@ -39,12 +39,44 @@ export function applyProfileCommand(
     return applied;
   }
   const { state: run, events, duplicate } = applied.value;
-  const next = { ...profile, revision: profile.revision + 1, run };
+  const attempt = attemptOf(context, profile.run, events, command.command.at);
+  const attempts = attempt ? [...profile.attempts, attempt] : profile.attempts;
+  const next = { ...profile, revision: profile.revision + 1, attempts, run };
   return ok({
     profile: run.reward ? addReward(next, run.reward, run.runId, command.command.at) : next,
     events,
     duplicate,
   });
+}
+
+/** `before` still has the question open that `events` say was answered. Null when none was. */
+function attemptOf(
+  { questions }: RunContext,
+  { runId, phase }: RunState,
+  events: readonly RunEvent[],
+  answeredAt: number,
+): LearningAttempt | null {
+  const answer = events.find((event) => event.type === 'question_answered');
+  const question = questions.find(({ id }) => id === answer?.questionId);
+  if (!answer || !question || !('question' in phase) || !phase.question || phase.opportunityId === null) {
+    return null;
+  }
+  const { rev: questionRev, objectiveId } = question;
+  const { questionId, choiceId, correct } = answer;
+  const { level, helps } = phase.question;
+  const { opportunityId } = phase;
+  return {
+    runId,
+    opportunityId,
+    questionId,
+    questionRev,
+    objectiveId,
+    level,
+    choiceId,
+    correct,
+    helps,
+    answeredAt,
+  };
 }
 
 function startRun(

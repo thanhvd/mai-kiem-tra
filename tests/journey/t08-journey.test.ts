@@ -194,11 +194,18 @@ describe('T08 walking by itself', () => {
     const run = last(
       await play(await startedJourney(WINNING_SEED), { day8: 'rest' }, ({ phase }) => phase.kind === 'english'),
     );
-    expect(autoStep(CONTENT, run)).toEqual({ action: { type: 'skip_question' }, delayMs: PROMPT_MS });
+    const automatic = autoStep(CONTENT, run);
+    expect(automatic?.action).toEqual({ type: 'skip_question' });
+    // Longer when there is more to read.
+    const { prompt, offer } = movesOf(CONTENT, run);
+    const read = [prompt, offer?.text, ...(offer?.moves ?? []).flatMap(({ label, detail }) => [label, detail])].join('');
+    expect(read).toContain('Thử câu A2');
+    expect(automatic?.delayMs).toBeGreaterThan(PROMPT_MS);
+    expect(automatic?.delayMs).toBeGreaterThanOrEqual(read.length * 40);
     if (run.phase.kind !== 'english') {
       throw new Error('No prompt');
     }
-    const question = { questionId: 'fixture', level: 'A1', choiceOrder: ['a', 'b'] } as const;
+    const question = { questionId: 'fixture', level: 'A1', choiceOrder: ['a', 'b'], helps: [] } as const;
     expect(autoStep(CONTENT, { ...run, phase: { ...run.phase, question } })).toBeNull();
   });
 });
@@ -351,6 +358,6 @@ it('the game loads the same content as the validator accepted', () => {
   if (!bundled.ok) {
     throw new Error('Bundled content is not valid');
   }
-  const { catalog, chapters, locales } = bundled.value;
-  expect(CONTENT).toEqual({ catalog, chapters, messages: locales.vi });
+  const { catalog, chapters, questions, locales } = bundled.value;
+  expect(CONTENT).toEqual({ catalog, chapters, questions, messages: locales.vi });
 });

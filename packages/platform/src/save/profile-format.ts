@@ -33,7 +33,8 @@ const grant = z.strictObject({
   itemId: id.nullable(),
 });
 
-const question = z.strictObject({ questionId: id, level, choiceOrder: ids.min(1) });
+const help = z.enum(['hint', 'transcript']);
+const question = z.strictObject({ questionId: id, level, choiceOrder: ids.min(1), helps: z.array(help) });
 
 const battle = z.strictObject({
   enemyId: id,
@@ -71,6 +72,7 @@ const action = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('choose_option'), optionId: id }),
   z.strictObject({ type: z.literal('open_question'), level }),
   z.strictObject({ type: z.literal('answer_question'), choiceId: id }),
+  z.strictObject({ type: z.literal('open_help'), help }),
   z.strictObject({ type: z.literal('skip_question') }),
   z.strictObject({ type: z.literal('play_battle_turn') }),
   z.strictObject({ type: z.literal('revive') }),
@@ -88,7 +90,8 @@ const event = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('option_chosen'), optionId: id, resultKey: id }),
   z.strictObject({ type: z.literal('effect_applied'), effect }),
   z.strictObject({ type: z.literal('question_opened'), opportunityId: id, questionId: id }),
-  z.strictObject({ type: z.literal('question_answered'), questionId: id, choiceId: id, correct: z.boolean() }),
+  z.strictObject({ type: z.literal('question_help_opened'), questionId: id, help }),
+  z.strictObject({ type: z.literal('question_answered'),questionId: id, choiceId: id, correct: z.boolean() }),
   z.strictObject({ type: z.literal('question_skipped'), opportunityId: id }),
   z.strictObject({ type: z.literal('battle_started'), enemyId: id }),
   z.strictObject({ type: z.literal('battle_turn_started'), turn: positive }),
@@ -176,6 +179,20 @@ const profileSchema = z.strictObject({
       createdAt: time,
     }),
   ),
+  attempts: z.array(
+    z.strictObject({
+      runId: id,
+      opportunityId: id,
+      questionId: id,
+      questionRev: integer.min(1),
+      objectiveId: id,
+      level,
+      choiceId: id,
+      correct: z.boolean(),
+      helps: z.array(help),
+      answeredAt: time,
+    }),
+  ),
   run: run.nullable(),
 }) satisfies z.ZodType<ProfileState>;
 
@@ -189,8 +206,11 @@ type Covered<Saved, State extends Saved> = State;
 export type SavedProfile = Covered<z.infer<typeof profileSchema>, Mutable<ProfileState>>;
 
 export const PROFILE_FORMAT: SnapshotFormat<ProfileState> = {
-  version: 1,
-  migrations: {},
+  version: 2,
+  migrations: {
+    /** T10 adds the answered questions. Version 1 had no question bank, so there is nothing to carry over. */
+    1: (data) => ({ ...(data as object), attempts: [] }),
+  },
   parse(data) {
     const parsed = profileSchema.safeParse(data);
     return parsed.success && findProfileProblem(parsed.data) === null ? parsed.data : null;

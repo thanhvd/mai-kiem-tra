@@ -413,15 +413,16 @@ describe('QA02 a wrong answer cannot be turned into a right one', () => {
 describe('QA12 a bad file at the level of decodeSnapshot (there is no import screen yet)', () => {
   const { expected } = at(SCENARIOS, 0);
   const paid = at(expected, -1);
-  const good = encodeSnapshot(1, 7, paid);
-  const sealed = (data: unknown, version = 1) => encodeSnapshot(version, 7, data);
+  const { version: current } = PROFILE_FORMAT;
+  const good = encodeSnapshot(current, 7, paid);
+  const sealed = (data: unknown, version = current) => encodeSnapshot(version, 7, data);
   const [entry] = paid.ledger;
 
   it.each<[string, string, string]>([
-    ['a newer version', sealed(paid, 2), 'newer_version'],
+    ['a newer version', sealed(paid, current + 1), 'newer_version'],
     ['a much newer version', sealed({ anything: true }, 999), 'newer_version'],
     ['version 0, which never existed', sealed(paid, 0), 'migration_failed'],
-    ['a version edited by hand', good.replace('mkt-save 1 ', 'mkt-save 2 '), 'damaged'],
+    ['a version edited by hand', good.replace(/^mkt-save \d+ /, `mkt-save ${String(current + 1)} `), 'damaged'],
     ['a sequence edited by hand', good.replace(' 7 ', ' 8 '), 'damaged'],
     ['coins edited by hand', good.replace('"coins":150', '"coins":999'), 'damaged'],
     ['coins edited with a new checksum', sealed({ ...paid, coins: 999 }), 'invalid_data'],

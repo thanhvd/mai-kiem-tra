@@ -11,6 +11,7 @@ import { DayScreen } from './journey/DayScreen.tsx';
 import type { JourneySession } from './journey/journey-session.ts';
 import { MapScreen } from './journey/MapScreen.tsx';
 import { ProblemLine } from './journey/ProblemLine.tsx';
+import { lastAnswerOf } from './journey/question.ts';
 import { useAppFocus } from './journey/use-auto-walk.ts';
 import { useFocusWhenLost } from './journey/use-focus-when-lost.ts';
 import { SoundToggle } from './SoundToggle.tsx';
@@ -60,10 +61,13 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
   const [auto, setAuto] = useState(false);
   const [speed, setSpeed] = useState<BattleSpeed>(1);
   const [paused, setPaused] = useState(false);
+  /** The step whose answer the player has read. Not saved: reading it twice does no harm. */
+  const [answerRead, setAnswerRead] = useState<string | null>(null);
   const focused = useAppFocus();
   const yardRef = useRef<HTMLElement>(null);
   useFocusWhenLost(yardRef, screen, false);
-  const { muted, error, play, toggleMuted } = useSound();
+  const sound = useSound();
+  const { muted, error, play, toggleMuted } = sound;
   const save = useSyncExternalStore(
     saveSession.subscribe,
     saveSession.getState,
@@ -96,8 +100,13 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
   const run = profile?.run ?? null;
   const isRunOpen = run !== null && run.phase.kind !== 'finished';
 
-  const isHeld = paused || !focused;
   const dayRun = screen === 'day' ? run : null;
+  const answerId = run && `${run.runId}.${String(run.revision)}`;
+  const answer = useMemo(
+    () => (dayRun && answerId !== answerRead ? lastAnswerOf(content, dayRun) : null),
+    [content, dayRun, answerId, answerRead],
+  );
+  const isHeld = paused || !focused || answer !== null;
   const playback = useBattlePlayback(content, dayRun, speed, isHeld, problem?.kind !== 'moved');
   const { beat, view } = playback;
   if (paused && !beat && run?.phase.kind !== 'battle') {
@@ -182,7 +191,7 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
           onMinhTapped={greet}
         />
         {/* The diary says the same once the turn is over, so it is not announced twice. */}
-        {beat && (
+        {beat && !answer && (
           <p className="battle-caption" aria-hidden="true">
             {captionOf(content, beat)}
           </p>
@@ -213,6 +222,11 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
           playback={playback}
           speed={speed}
           paused={paused}
+          answer={answer}
+          sound={sound}
+          onAnswerRead={() => {
+            setAnswerRead(answerId);
+          }}
           onToggleAuto={() => {
             setAuto((on) => !on);
           }}

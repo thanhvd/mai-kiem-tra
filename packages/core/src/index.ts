@@ -11,5 +11,5 @@ export type * from './profile/types.ts';
 export { firstClearId, SUPPORT_CARD_LIMIT } from './run/flow.ts';
 export { createRng, nextRandom } from './run/rng.ts';
 export type { Draw, RngState } from './run/rng.ts';
-export { applyCommand, createRun, RULES_VERSION } from './run/run.ts';
+export { applyCommand, canOpenHelp, createRun, RULES_VERSION } from './run/run.ts';
 export type * from './run/types.ts';

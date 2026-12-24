@@ -7,6 +7,9 @@ export interface Sound {
   readonly error: SoundError['code'] | null;
   /** Call directly from a user gesture. Never rejects and never blocks play. */
   readonly play: (cue: SoundCue) => void;
+  /** Also directly from a user gesture. Its problems are reported here only, not in `error`. */
+  readonly playClip: SoundPlayer['playClip'];
+  readonly stop: () => void;
   readonly toggleMuted: () => void;
 }
 
@@ -52,6 +55,11 @@ export function useSound(): Sound {
     [getPlayer],
   );
 
+  const playClip = useCallback((url: string) => getPlayer().playClip(url), [getPlayer]);
+  const stop = useCallback(() => {
+    playerRef.current?.stop();
+  }, []);
+
   const toggleMuted = () => {
     const next = !muted;
     mutedRef.current = next;
@@ -60,5 +68,5 @@ export function useSound(): Sound {
     setError(null);
   };
 
-  return { muted, error, play, toggleMuted };
+  return { muted, error, play, playClip, stop, toggleMuted };
 }

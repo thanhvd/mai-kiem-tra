@@ -58,7 +58,6 @@ export const JOURNEY = {
   nextDay: 'Ngày tiếp theo',
   endChapter: 'Kết chương',
   passEnglish: 'Đi tiếp, không trả lời',
-  englishLater: 'Câu tiếng Anh sẽ có ở bản sau. Bỏ qua thì truyện vẫn đi tiếp bình thường.',
   battleTurnButton: (turn: number) => `Đánh lượt ${String(turn)}`,
   enemyHp: (hp: number, maxHp: number) => `HP ${String(hp)}/${String(maxHp)}`,
   shield: (shield: number) => `Khiên ${String(shield)}`,
@@ -122,7 +121,7 @@ export const JOURNEY = {
   rewarded: 'Bạn nhận phần thưởng.',
 
   combatEffects: {
-    none: 'Dành cho câu tiếng Anh, bản này chưa có tác dụng.',
+    none: 'Không có tác dụng trong trận.',
     extraHit: (every: number, percent: number) =>
       `Cứ ${String(every)} lượt đánh thêm một đòn bằng ${String(percent)}% sức.`,
     reduceDamage: (percent: number) => `Giảm ${String(percent)}% sát thương nhận vào.`,
@@ -146,6 +145,34 @@ export const JOURNEY = {
   recovered: 'Bản lưu gần nhất bị hỏng nên trò chơi dùng bản ngay trước đó.',
   runBlocked: 'Lượt đang dở thuộc phiên bản khác nên chưa chơi tiếp được. Trò chơi giữ nguyên lượt đó.',
   refused: 'Lựa chọn này chưa dùng được. Tiến trình của bạn không đổi.',
+} as const;
+
+/** English prompts. The questions themselves come from packages/content. */
+export const QUESTION = {
+  offer: (reward: string) => `Trả lời đúng: ${reward}. Bỏ qua hay trả lời sai đều không mất gì.`,
+  battleOffer: (hits: number) => `Trả lời đúng: ${String(hits)} đòn xuyên giáp ở trang hai.`,
+  open: (level: 'A1' | 'A2') => `Thử câu ${level}`,
+  /** Short, because large type leaves little room for the question above it. */
+  skip: 'Bỏ qua',
+  help: { transcript: 'Đọc lời thoại', hint: 'Xem gợi ý' },
+  hint: (text: string) => `Gợi ý: ${text}`,
+  hintCard: 'Cho xem gợi ý ở mỗi câu tiếng Anh.',
+
+  listen: 'Nghe',
+  listenAgain: 'Nghe lại',
+  muted: 'Âm thanh đang tắt. Bật loa ở góc trên, hoặc đọc lời thoại.',
+  noSound: {
+    audio_unavailable: 'Máy chưa phát được tiếng. Bạn đọc lời thoại thay nhé.',
+    audio_blocked: 'Chưa có tiếng. Chạm lại, hoặc đọc lời thoại.',
+    clip_unavailable: 'Câu này chưa có tiếng. Bạn đọc lời thoại thay nhé.',
+  },
+
+  right: 'Đúng rồi!',
+  wrong: 'Chưa đúng, không sao cả.',
+  chosen: 'Bạn chọn:',
+  answer: 'Đáp án:',
+  example: 'Ví dụ khác:',
+  done: 'Đi tiếp',
 } as const;
 
 /** The battle screen. */
@@ -214,6 +241,7 @@ export const SOUND_ERROR_TEXT: Record<SoundError['code'], string> = {
   // Kept short: shown after the greeting, also on a small screen with large type.
   audio_unavailable: 'Máy chưa phát được tiếng.',
   audio_blocked: 'Chưa có tiếng, chạm lại nhé.',
+  clip_unavailable: 'Chưa có tệp tiếng.',
 };
 
 export const PLATFORM_ERROR_TEXT: Record<PlatformError['code'], string> = {

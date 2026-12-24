@@ -103,6 +103,7 @@ const pool: CardPool = { id: 'pool', cards: ['a', 'b', 'c', 'd'].map(card), fall
 
 const question = (id: string, objectiveId: string, context = 'school'): Question => ({
   id,
+  rev: 1,
   contexts: ['anywhere', context],
   objectiveId,
   choiceIds: ['v1', 'v2', 'v3', 'v4'],

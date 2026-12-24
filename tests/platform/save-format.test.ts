@@ -101,6 +101,37 @@ describe('T07-B save format of a profile', () => {
     expect(throughFile(profile)).toEqual({ ok: false, error: { code: 'invalid_data' } });
   });
 
+  it('T10 opens a save of version 1, from before there were questions, without losing anything', () => {
+    // Skipping leaves no answers, as in every save the game could write back then.
+    const old = runIn(
+      profilesOf(3, policy({ english: 'skip' }), CONTEXT),
+      ({ phase }) => phase.kind === 'finished',
+    );
+    const { attempts, ...version1 } = old;
+    expect(attempts).toEqual([]);
+    expect(decodeSnapshot(encodeSnapshot(1, 5, version1), PROFILE_FORMAT)).toEqual({ ok: true, value: old });
+    // The same data under the new number was never written by the game.
+    expect(throughFile(version1)).toEqual({ ok: false, error: { code: 'invalid_data' } });
+  });
+
+  it('T10 refuses answers that do not belong to the run', () => {
+    const [first] = paid.attempts;
+    expect(first).toBeDefined();
+    for (const attempts of [
+      [],
+      [...paid.attempts, ...paid.attempts],
+      paid.attempts.map((attempt) => ({ ...attempt, choiceId: 'other' })),
+      paid.attempts.map((attempt) => ({ ...attempt, questionRev: 0 })),
+      paid.attempts.map((attempt) => ({ ...attempt, questionRev: undefined })),
+      [...paid.attempts, { ...first, opportunityId: 'c3.opportunity.invented' }],
+    ]) {
+      expect(throughFile({ ...paid, attempts })).toEqual({ ok: false, error: { code: 'invalid_data' } });
+    }
+    // Answers of earlier runs stay, whatever the current one did.
+    const earlier = { ...paid, attempts: [{ ...first, runId: 'run-before' }, ...paid.attempts] };
+    expect(throughFile(earlier)).toEqual({ ok: true, value: earlier });
+  });
+
   it('notices any cut and any changed character', () => {
     const text = encodeSnapshot(PROFILE_FORMAT.version, 12, thirdRun[1]);
     const damaged = { ok: false, error: { code: 'damaged' } };

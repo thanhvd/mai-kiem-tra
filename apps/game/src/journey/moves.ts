@@ -1,8 +1,10 @@
-import type { GameContent } from '@mkt/content';
+import type { GameContent, QuestionPicture } from '@mkt/content';
+import { canOpenHelp } from '@mkt/core';
 import type { RunAction, RunState } from '@mkt/core';
-import { JOURNEY } from '../strings.ts';
-import { currentOptions, messageOf, nameOf, nodeOf } from './chapter.ts';
+import { JOURNEY, QUESTION } from '../strings.ts';
+import { currentOptions, messageOf, nameOf, nodeOf, runContextOf } from './chapter.ts';
 import { combatText, promiseText } from './describe.ts';
+import { askedQuestionOf } from './question.ts';
 
 export interface Move {
   readonly id: string;
@@ -10,6 +12,17 @@ export interface Move {
   /** What it gives or costs, in numbers where there are any. */
   readonly detail: string;
   readonly action: RunAction;
+  /** Set when the label is not Vietnamese. */
+  readonly lang?: 'en';
+  /** Drawn instead of the label, which then only names it. */
+  readonly picture?: QuestionPicture;
+}
+
+/** An English prompt that is still waiting. It never has to be taken. */
+export interface EnglishOffer {
+  readonly text: string;
+  /** One for each level. */
+  readonly moves: readonly Move[];
 }
 
 export interface Moves {
@@ -18,6 +31,67 @@ export interface Moves {
   readonly choices: readonly Move[];
   /** The one obvious way on, on the fixed button. Null when the player has to choose. */
   readonly next: { readonly label: string; readonly action: RunAction } | null;
+  readonly offer: EnglishOffer | null;
+  /** Ways to look something up before answering. */
+  readonly helps: readonly Move[];
+}
+
+function offerOf(content: GameContent, run: RunState): EnglishOffer | null {
+  const { phase } = run;
+  const node = nodeOf(content, run);
+  if (
+    (phase.kind !== 'english' && phase.kind !== 'battle') ||
+    phase.opportunityId === null ||
+    phase.question ||
+    (node?.kind !== 'english' && node?.kind !== 'battle') ||
+    !node.opportunity
+  ) {
+    return null;
+  }
+  const { objectives } = node.opportunity;
+  const enemy = node.kind === 'battle' ? content.catalog.enemies.find(({ id }) => id === node.enemyId) : undefined;
+  return {
+    text:
+      node.kind === 'english'
+        ? QUESTION.offer(promiseText(content, node.onCorrect, run))
+        : QUESTION.battleOffer(enemy?.secondPhase?.armorBreakHits ?? 0),
+    moves: (['A1', 'A2'] as const).map((level) => ({
+      id: `open.${level}`,
+      label: QUESTION.open(level),
+      // A battle has no room for it.
+      detail: node.kind === 'english' ? nameOf(content, 'objectives', objectives[level]) : '',
+      action: { type: 'open_question', level },
+    })),
+  };
+}
+
+/** While a question is open, in the story and in a battle alike. */
+function questionMoves(content: GameContent, run: RunState): Moves | null {
+  const asked = askedQuestionOf(content, run);
+  const context = runContextOf(content, run.chapterId, run.contentVersion);
+  if (!asked || !context) {
+    return null;
+  }
+  const { question, choiceIds } = asked;
+  return {
+    prompt: question.askVi,
+    choices: choiceIds.map((choiceId) => {
+      const picture = question.type === 'picture_choice' ? question.pictures[choiceId] : undefined;
+      return {
+        id: choiceId,
+        label: question.choices[choiceId] ?? choiceId,
+        detail: '',
+        action: { type: 'answer_question', choiceId },
+        ...(question.choicesLang === 'en' ? { lang: 'en' } : {}),
+        ...(picture ? { picture } : {}),
+      };
+    }),
+    next: { label: QUESTION.skip, action: { type: 'skip_question' } },
+    offer: null,
+    helps: (['transcript', 'hint'] as const)
+      .filter((help) => canOpenHelp(context, run, help))
+      .map((help) => ({ id: help, label: QUESTION.help[help], detail: '', action: { type: 'open_help', help } })),
+  };
 }
 
 /** Everything the player can do now. Core still decides whether an action is accepted. */
@@ -25,6 +99,13 @@ export function movesOf(content: GameContent, run: RunState): Moves {
   const { phase, supportSkillIds } = run;
   const node = nodeOf(content, run);
   const prompt = node && 'textKey' in node && node.kind !== 'story' ? messageOf(content, node.textKey) : null;
+  const moves = (
+    asked: string | null,
+    choices: readonly Move[],
+    next: Moves['next'],
+    offer: Moves['offer'] = null,
+  ): Moves => ({ prompt: asked, choices, next, offer, helps: [] });
+  const goOn = (label: string): Moves => moves(prompt, [], { label, action: { type: 'continue' } });
   const skillName = (skillId: string) => nameOf(content, 'skills', skillId);
   const pickSkill = (skillId: string): Move => ({
     id: skillId,
@@ -35,12 +116,11 @@ export function movesOf(content: GameContent, run: RunState): Moves {
     ].join(' '),
     action: { type: 'pick_skill', skillId },
   });
-  const goOn = (label: string): Moves => ({
-    prompt,
-    choices: [],
-    next: { label, action: { type: 'continue' } },
-  });
 
+  const question = questionMoves(content, run);
+  if (question) {
+    return question;
+  }
   switch (phase.kind) {
     case 'story':
       return goOn(JOURNEY.next);
@@ -50,35 +130,34 @@ export function movesOf(content: GameContent, run: RunState): Moves {
       return goOn(JOURNEY.endChapter);
     case 'choice':
     case 'card':
-      return {
+      return moves(
         prompt,
-        choices: currentOptions(content, run).map(({ id, labelKey, effects }) => ({
+        currentOptions(content, run).map(({ id, labelKey, effects }) => ({
           id,
           label: messageOf(content, labelKey),
           detail: promiseText(content, effects, run),
           action: { type: 'choose_option', optionId: id },
         })),
-        next: null,
-      };
+        null,
+      );
     case 'english':
-      return {
+      return moves(
         prompt,
-        choices: [],
-        next: { label: JOURNEY.passEnglish, action: { type: 'skip_question' } },
-      };
+        [],
+        { label: JOURNEY.passEnglish, action: { type: 'skip_question' } },
+        offerOf(content, run),
+      );
     case 'battle':
-      return {
-        prompt: null,
-        choices: [],
-        next: {
-          label: JOURNEY.battleTurnButton(phase.battle.turn + 1),
-          action: { type: 'play_battle_turn' },
-        },
-      };
+      return moves(
+        null,
+        [],
+        { label: JOURNEY.battleTurnButton(phase.battle.turn + 1), action: { type: 'play_battle_turn' } },
+        offerOf(content, run),
+      );
     case 'revive':
-      return {
-        prompt: JOURNEY.revivePrompt,
-        choices: [
+      return moves(
+        JOURNEY.revivePrompt,
+        [
           { id: 'revive', label: JOURNEY.revive, detail: JOURNEY.reviveDetail, action: { type: 'revive' } },
           {
             id: 'accept_defeat',
@@ -87,20 +166,16 @@ export function movesOf(content: GameContent, run: RunState): Moves {
             action: { type: 'accept_defeat' },
           },
         ],
-        next: null,
-      };
+        null,
+      );
     case 'support_pick':
-      return {
-        prompt: JOURNEY.supportPrompt(phase.threshold),
-        choices: phase.offeredSkillIds.map(pickSkill),
-        next: null,
-      };
+      return moves(JOURNEY.supportPrompt(phase.threshold), phase.offeredSkillIds.map(pickSkill), null);
     case 'skill_pick':
-      return { prompt, choices: phase.offeredSkillIds.map(pickSkill), next: null };
+      return moves(prompt, phase.offeredSkillIds.map(pickSkill), null);
     case 'support_swap':
-      return {
-        prompt: JOURNEY.swapPrompt,
-        choices: [
+      return moves(
+        JOURNEY.swapPrompt,
+        [
           ...[...new Set(supportSkillIds)].flatMap((removeSkillId) =>
             phase.offeredSkillIds
               .filter((addSkillId) => addSkillId !== removeSkillId)
@@ -113,9 +188,9 @@ export function movesOf(content: GameContent, run: RunState): Moves {
           ),
           { id: 'keep', label: JOURNEY.keepSupport, detail: '', action: { type: 'keep_support' } },
         ],
-        next: null,
-      };
+        null,
+      );
     case 'finished':
-      return { prompt: JOURNEY.finished[phase.result], choices: [], next: null };
+      return moves(JOURNEY.finished[phase.result], [], null);
   }
 }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "locale": "en",
   "messages": {
     "companion.lan.name": "Lan",
@@ -100,7 +100,7 @@
     "c3.card.classroom_rest.text": "Everyone rushes out to the yard, and the room goes quiet. The desk looks very comfortable.",
     "c3.card.classroom_rest.nap.label": "Put your head down",
     "c3.card.classroom_rest.nap.result": "You nap for five minutes. Your notebook leaves its mark on your cheek.",
-    "c3.d07.board_note.text": "There is a note in English on the board. Do you want to try reading it?",
+    "c3.d07.board_note.text": "Before the lesson, there is an instruction for the class in English. Do you want to try to understand it?",
     "c3.d07.end.text": "The homework is finally complete. The yellow duck stamps it with its foot.",
     "c3.d08.title": "An Afternoon at the Library",
     "c3.d08.intro.text": "The library is so quiet you can hear pages turn. Lan is already at the table by the window.",

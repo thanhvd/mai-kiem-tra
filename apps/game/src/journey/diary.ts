@@ -1,8 +1,9 @@
 import type { GameContent } from '@mkt/content';
 import type { RunEvent, RunState } from '@mkt/core';
-import { BATTLE, JOURNEY } from '../strings.ts';
+import { BATTLE, JOURNEY, QUESTION } from '../strings.ts';
 import { cardText, messageOf, nameOf, optionLabel } from './chapter.ts';
 import { combatText, gainText } from './describe.ts';
+import { correctText, questionOf } from './question.ts';
 
 export interface DiaryEntry {
   readonly id: string;
@@ -71,9 +72,16 @@ export function diaryOf(content: GameContent, run: RunState): readonly DiaryEntr
         }
         addGain(gainText(content, event.effect));
         break;
-      case 'question_answered':
-        write(event.correct ? JOURNEY.answeredRight : JOURNEY.answeredWrong);
+      case 'question_answered': {
+        const question = questionOf(content, event.questionId);
+        write(
+          [
+            event.correct ? JOURNEY.answeredRight : JOURNEY.answeredWrong,
+            ...(question ? [`${QUESTION.answer} ${correctText(question)}.`, question.explainVi] : []),
+          ].join(' '),
+        );
         break;
+      }
       case 'question_skipped':
         write(JOURNEY.questionSkipped);
         break;
@@ -177,6 +185,7 @@ export function diaryOf(content: GameContent, run: RunState): readonly DiaryEntr
       }
       case 'run_started':
       case 'question_opened':
+      case 'question_help_opened':
       case 'skills_offered':
       case 'run_finished':
         break;

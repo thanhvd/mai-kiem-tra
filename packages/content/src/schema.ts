@@ -1,7 +1,7 @@
 import type { ChapterDefinition, CombatData } from '@mkt/core';
 import { z } from 'zod';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const LOCALES = ['vi', 'en'] as const;
 export type LocaleCode = (typeof LOCALES)[number];
 
@@ -158,7 +158,16 @@ export const catalogFileSchema = z.strictObject({
   companions: z.array(z.strictObject({ id, nameKey: id, combatEffects })),
   locations: z.array(z.strictObject({ id, nameKey: id })),
   enemies: z.array(enemy),
-  skills: z.array(z.strictObject({ id, nameKey: id, slot: z.enum(['main', 'support']), combatEffects })),
+  skills: z.array(
+    z.strictObject({
+      id,
+      nameKey: id,
+      slot: z.enum(['main', 'support']),
+      combatEffects,
+      /** Lets its holder open the hint of an English question. */
+      givesHint: z.literal(true).optional(),
+    }),
+  ),
   items: z.array(z.strictObject({ id, nameKey: id })),
   hints: z.array(z.strictObject({ id, textKey: id })),
   /** Situations that match English prompts to questions. Never shown to the player. */
@@ -166,7 +175,55 @@ export const catalogFileSchema = z.strictObject({
   objectives: z.array(z.strictObject({ id, nameKey: id, level: z.enum(['A1', 'A2']) })),
 }) satisfies z.ZodType<CombatData>;
 
-export const localeFileSchema = z.strictObject({
+const text = z.string().trim().min(1);
+/** Keys are the IDs that are saved, so they stay when the wording or the order changes. */
+const choiceId = z.string().regex(/^v\d+$/, 'ID đáp án phải có dạng v1, v2');
+
+const picture = z.strictObject({
+  object: z.enum(['pencil', 'ruler', 'book', 'pencil_case']),
+  place: z.enum(['on', 'under', 'in', 'beside']),
+  anchor: z.enum(['desk', 'chair', 'bag', 'box']),
+});
+
+/** Teaching content only. What a right answer gives is set by the chapter, never here. */
+const questionBase = z.strictObject({
+  id,
+  /** Raise it with every change of wording, so that answers to the old one can be told apart. */
+  rev: positive,
+  level: z.enum(['A1', 'A2']),
+  objective: id,
+  contexts: uniqueIds.min(1),
+  /** What to do or to find out. Vietnamese, like every instruction. */
+  askVi: text,
+  /** Pictures keep a wording too, for screen readers and for the explanation. */
+  choices: z.record(choiceId, text),
+  choicesLang: z.enum(['vi', 'en']),
+  correct: z.array(choiceId).min(1),
+  hintVi: text,
+  explainVi: text,
+  reviewExample: text,
+  source: z.literal('original'),
+  status: z.enum(['draft', 'approved']),
+});
+
+const question = z.discriminatedUnion(
+  'type',
+  [
+    questionBase.extend({ type: z.literal('single_choice'), text }),
+    questionBase.extend({ type: z.literal('picture_choice'), text, pictures: z.record(choiceId, picture) }),
+    /** Played from `public/audio/<audio.id>.mp3`. The transcript replaces it when there is no sound. */
+    questionBase.extend({ type: z.literal('listening'), audio: z.strictObject({ id, transcript: text }) }),
+  ],
+  { error: 'Dạng câu hỏi không được hỗ trợ' },
+);
+
+export const questionFileSchema = z.strictObject({
+  schemaVersion,
+  contentVersion,
+  questions: z.array(question).min(1),
+});
+
+export const localeFileSchema =z.strictObject({
   schemaVersion,
   locale: z.enum(LOCALES),
   messages: z.record(id, z.string().trim().min(1)),
@@ -174,4 +231,7 @@ export const localeFileSchema = z.strictObject({
 
 export type ChapterFile = z.infer<typeof chapterFileSchema>;
 export type CatalogFile = z.infer<typeof catalogFileSchema>;
-export type LocaleFile = z.infer<typeof localeFileSchema>;
+export type QuestionFile = z.infer<typeof questionFileSchema>;
+export type QuestionContent = QuestionFile['questions'][number];
+export type QuestionPicture = z.infer<typeof picture>;
+export type LocaleFile =z.infer<typeof localeFileSchema>;

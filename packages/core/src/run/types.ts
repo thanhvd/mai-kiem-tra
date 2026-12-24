@@ -8,14 +8,24 @@ import type { RngState } from './rng.ts';
 
 export type EnglishLevel = 'A1' | 'A2';
 
-/** The part of a question the rules need. The question bank (T10) adds texts and audio. */
+/** The part of a question the rules need. The question bank in packages/content adds texts and audio. */
 export interface Question {
   readonly id: string;
+  /** Grows with every change of the wording or the answers. */
+  readonly rev: number;
   readonly contexts: readonly string[];
   readonly objectiveId: string;
   readonly choiceIds: readonly string[];
   readonly correctChoiceIds: readonly string[];
+  /** Heard, not read, so its transcript can be opened instead. */
+  readonly isListening?: boolean;
 }
+
+/**
+ * What the player looked at before answering. Neither costs anything, but an answer after a hint
+ * or after reading what was meant to be heard says less about what the player knows.
+ */
+export type QuestionHelp = 'hint' | 'transcript';
 
 /** A turn is resolved as a whole, so there is never a half-played turn to save. */
 export interface BattleState {
@@ -97,6 +107,8 @@ export interface RunContext {
   readonly contentVersion: string;
   readonly chapter: ChapterDefinition;
   readonly questions: readonly Question[];
+  /** Support cards that let their holder open the hint of a question. */
+  readonly hintSkillIds?: readonly string[];
   readonly battleRules: BattleRules;
 }
 
@@ -105,6 +117,8 @@ export interface OpenQuestion {
   readonly questionId: string;
   readonly level: EnglishLevel;
   readonly choiceOrder: readonly string[];
+  /** In the order they were opened, without repeats. */
+  readonly helps: readonly QuestionHelp[];
 }
 
 /** What the run is waiting for. Only the matching actions are accepted. */
@@ -148,6 +162,8 @@ export type RunAction =
   | { readonly type: 'choose_option'; readonly optionId: string }
   | { readonly type: 'open_question'; readonly level: EnglishLevel }
   | { readonly type: 'answer_question'; readonly choiceId: string }
+  /** Once each. A hint needs one of the `hintSkillIds`, a transcript a listening question. */
+  | { readonly type: 'open_help'; readonly help: QuestionHelp }
   /** Allowed before and after opening. Never counts as a wrong answer. */
   | { readonly type: 'skip_question' }
   | { readonly type: 'play_battle_turn' }
@@ -190,6 +206,7 @@ export type RunEvent =
   /** `amount` of a heal is what was really gained after the cap. */
   | { readonly type: 'effect_applied'; readonly effect: Effect }
   | { readonly type: 'question_opened'; readonly opportunityId: string; readonly questionId: string }
+  | { readonly type: 'question_help_opened'; readonly questionId: string; readonly help: QuestionHelp }
   | { readonly type: 'question_answered'; readonly questionId: string; readonly choiceId: string; readonly correct: boolean }
   | { readonly type: 'question_skipped'; readonly opportunityId: string }
   | { readonly type: 'battle_started'; readonly enemyId: string }

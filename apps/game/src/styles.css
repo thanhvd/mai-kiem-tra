@@ -420,6 +420,7 @@ body {
 
 .choice {
   display: grid;
+  align-content: center;
   width: 100%;
   min-height: 48px;
   padding: 0.5rem 0.75rem;
@@ -432,6 +433,85 @@ body {
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+/* Side by side, so that their places can be compared at a glance. */
+.choices[data-pictures] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+}
+
+.choices[data-pictures] .choice {
+  padding: 0.25rem;
+  background: #fff;
+}
+
+.choice svg {
+  display: block;
+  width: 100%;
+  max-height: 9rem;
+}
+
+.question {
+  margin-top: 0.75rem;
+}
+
+.story .question p {
+  margin-top: 0.25rem;
+}
+
+.story .question p:empty {
+  margin: 0;
+}
+
+.story .question .english {
+  padding: 0.4rem 0.75rem;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font-size: 1.25rem;
+}
+
+/* The words say it as well. */
+.question[data-correct] {
+  padding: 0.6rem;
+  border-left: 6px solid #e08a1e;
+}
+
+.question[data-correct='true'] {
+  border-left-color: #3b9a4b;
+}
+
+.question-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.english-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 0.5rem;
+}
+
+.english-offer .note {
+  flex: 1 0 100%;
+}
+
+/* White, because answering is never the button to press. */
+.english-offer .secondary-action {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  background: #fff;
+  line-height: 1.3;
+}
+
+.english-offer .secondary-action span {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 400;
 }
 
 .days > li {

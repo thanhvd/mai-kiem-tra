@@ -1,11 +1,26 @@
-import { bundledFiles, catalogFileSchema, chapterFileSchema, localeFileSchema, validateContent } from '@mkt/content';
-import type { CatalogFile, ChapterFile, ContentFile, ContentIssue, LocaleFile } from '@mkt/content';
+import {
+  bundledFiles,
+  catalogFileSchema,
+  chapterFileSchema,
+  localeFileSchema,
+  questionFileSchema,
+  validateContent,
+} from '@mkt/content';
+import type {
+  CatalogFile,
+  ChapterFile,
+  ContentFile,
+  ContentIssue,
+  LocaleFile,
+  QuestionFile,
+} from '@mkt/content';
 
 export interface Draft {
   readonly catalog: CatalogFile;
   readonly c3: ChapterFile;
   readonly vi: LocaleFile;
   readonly en: LocaleFile;
+  readonly questions: QuestionFile;
 }
 
 type ChapterNode = ChapterFile['days'][number]['nodes'][number];
@@ -18,6 +33,7 @@ export function editContent(edit: (draft: Draft) => void = () => undefined): Con
     c3: chapterFileSchema.parse(raw('chapters/c3.json')),
     vi: localeFileSchema.parse(raw('locales/vi.json')),
     en: localeFileSchema.parse(raw('locales/en.json')),
+    questions: questionFileSchema.parse(raw('questions/c3.json')),
   };
   edit(draft);
   return [
@@ -25,6 +41,7 @@ export function editContent(edit: (draft: Draft) => void = () => undefined): Con
     { file: 'chapters/c3.json', data: draft.c3 },
     { file: 'locales/en.json', data: draft.en },
     { file: 'locales/vi.json', data: draft.vi },
+    { file: 'questions/c3.json', data: draft.questions },
   ];
 }
 

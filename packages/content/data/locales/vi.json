@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "locale": "vi",
   "messages": {
     "companion.lan.name": "Lan",
@@ -100,7 +100,7 @@
     "c3.card.classroom_rest.text": "Cả lớp ùa hết ra sân, bỗng dưng yên hẳn. Mặt bàn trông thật êm.",
     "c3.card.classroom_rest.nap.label": "Gục xuống nghỉ một chút",
     "c3.card.classroom_rest.nap.result": "Bạn chợp mắt được năm phút. Trên má in nguyên vết gáy vở.",
-    "c3.d07.board_note.text": "Trên bảng có lời dặn bằng tiếng Anh. Bạn có muốn đọc thử không?",
+    "c3.d07.board_note.text": "Trước khi vào bài, lớp có một lời dặn bằng tiếng Anh. Bạn có muốn thử hiểu không?",
     "c3.d07.end.text": "Bài tập cuối cùng cũng đủ. Vịt vàng đóng dấu bằng chân.",
     "c3.d08.title": "Chiều ở thư viện",
     "c3.d08.intro.text": "Thư viện yên đến mức nghe rõ tiếng lật sách. Lan ngồi sẵn ở bàn cạnh cửa sổ.",

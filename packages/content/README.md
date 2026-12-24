@@ -33,7 +33,16 @@ Thẻ hỗ trợ theo mốc EXP không nằm trong đồ thị. Core tự chèn 
 
 Engine phải dùng `availableOptions`, `eligibleCards`, `storyTextKey`, `flagsAfter` và `rememberCard` của `@mkt/core`. Bộ kiểm duyệt chương bằng chính các hàm này, nên hai bên không lệch luật.
 
-Ngân hàng câu hỏi chưa có schema ở đây, T10 bổ sung. Mỗi cơ hội tiếng Anh nối với câu hỏi qua `context` và mục tiêu của từng trình độ.
+## Câu hỏi tiếng Anh
+
+`data/questions/<tên>.json` chứa câu hỏi, không chứa thưởng. Thưởng nằm ở node (`onCorrect`, hoặc đòn xuyên giáp của đối thủ). Một cơ hội hỏi được mọi câu có cùng `context` và đúng mục tiêu của trình độ đang chọn.
+
+- `type` là `picture_choice`, `single_choice` hoặc `listening`. Dạng sắp xếp, điền chỗ trống và đọc ngắn để T18 bổ sung.
+- `choices` dùng ID `v1`, `v2`… Bản lưu giữ ID và thứ tự đã xáo, nên không thêm, bớt hay đổi nghĩa ID đáp án của một câu đã phát hành, hãy tạo câu mới. Khi sửa chữ, tăng `rev`. Lịch sử trả lời lưu kèm `rev`.
+- Tranh ghép từ `object`, `place`, `anchor` và vẽ bằng SVG trong `apps/game/src/journey/PictureChoice.tsx`. Lời ở `choices` là tên tranh cho trình đọc màn hình.
+- Câu nghe không có `text`. Lời thoại nằm ở `audio.transcript`, tiếng ở `public/audio/<audio.id>.mp3`. Tạo tiếng bằng `node tools/content/make-voices.ts` (Flite, cần `lame`), rồi nghe lại từng tệp. Khi thiếu tệp, lệnh kiểm chỉ cảnh báo và game mời đọc lời thoại.
+- `hintVi` không được chứa đáp án. Chỉ hiện khi người chơi có thẻ hỗ trợ mang `givesHint`.
+- `contentVersion` giữ 0.2.0 khi thêm ngân hàng câu, vì các chương không đổi. Tăng số này sẽ làm lượt đang chơi không mở được cho tới khi có cách bỏ lượt (T11).
 
 ## Số liệu trận đấu
 
@@ -67,6 +76,9 @@ File sai cấu trúc được báo đủ lỗi cấu trúc và ID trùng trướ
 | `unknown_target`, `cross_day_target` | `next`, `entry` hoặc `poolId` không tồn tại, hoặc trỏ sang ngày khác |
 | `wrong_skill_slot`, `wrong_level` | Sai ô kỹ năng, sai trình độ A1/A2 |
 | `no_armor_to_break` | Trận có câu tiếng Anh nhưng đối thủ không có `secondPhase`, nên trả lời đúng không được gì |
+| `no_question`, `unused_question` | Cơ hội không có câu nào cho một trình độ, câu không cơ hội nào hỏi tới (cảnh báo) |
+| `answer_key` | Đáp án đúng không có trong lựa chọn, không có đáp án sai, hai lựa chọn hoặc hai tranh giống nhau, thiếu tranh |
+| `missing_audio` | Thiếu tệp tiếng của câu nghe (cảnh báo) |
 | `missing_translation`, `unused_translation` | Thiếu bản dịch, khóa dịch không ai dùng (cảnh báo) |
 | `day_sequence`, `misplaced_end` | Ngày không liên tục, `end_day` hoặc `end_chapter` đặt sai chỗ |
 | `cycle` | Vòng lặp trong một ngày |

@@ -1,6 +1,6 @@
 import type { GameContent } from '@mkt/content';
 import type { CombatEffect, Effect } from '@mkt/core';
-import { JOURNEY } from '../strings.ts';
+import { JOURNEY, QUESTION } from '../strings.ts';
 import { hintText, nameOf } from './chapter.ts';
 
 /** Every number comes from the content data that core plays with. */
@@ -28,7 +28,9 @@ function combatEffectText(effect: CombatEffect): string {
 
 export function combatText({ catalog }: GameContent, group: 'skills' | 'companions', id: string): string {
   const effects = catalog[group].find((record) => record.id === id)?.combatEffects ?? [];
-  return effects.length === 0 ? JOURNEY.combatEffects.none : effects.map(combatEffectText).join(' ');
+  const givesHint = group === 'skills' && catalog.skills.find((skill) => skill.id === id)?.givesHint === true;
+  const texts = [...effects.map(combatEffectText), ...(givesHint ? [QUESTION.hintCard] : [])];
+  return texts.length === 0 ? JOURNEY.combatEffects.none : texts.join(' ');
 }
 
 /** What an effect gave. Null for flags, which only the story notices. */

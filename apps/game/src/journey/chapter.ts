@@ -38,15 +38,23 @@ export function runContextOf(
   return {
     contentVersion: chapter.contentVersion,
     chapter,
-    // The question bank arrives with T10. Until then every English prompt is passed by.
-    questions: [],
+    questions: content.questions.map(({ id, rev, contexts, objective, choices, correct, type }) => ({
+      id,
+      rev,
+      contexts,
+      objectiveId: objective,
+      choiceIds: Object.keys(choices),
+      correctChoiceIds: correct,
+      isListening: type === 'listening',
+    })),
+    hintSkillIds: content.catalog.skills.flatMap(({ id, givesHint }) => (givesHint ? [id] : [])),
     battleRules: createBattleRules(content.catalog),
   };
 }
 
 export function nameOf(
   { catalog, messages }: GameContent,
-  group: 'companions' | 'locations' | 'enemies' | 'skills' | 'items',
+  group: 'companions' | 'locations' | 'enemies' | 'skills' | 'items' | 'objectives',
   id: string,
 ): string {
   const records: readonly { readonly id: string; readonly nameKey: string }[] = catalog[group];

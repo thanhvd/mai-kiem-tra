@@ -94,6 +94,7 @@ const fixtureQuestions: readonly Question[] = CHAPTER.days
         const id = `fixture.${objectiveId}.${String(index)}`;
         return {
           id,
+          rev: 1,
           contexts: [context],
           objectiveId,
           choiceIds: ['right', 'wrong_1', 'wrong_2'].map((choice) => `${id}.${choice}`),
