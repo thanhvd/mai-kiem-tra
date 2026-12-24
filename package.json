@@ -24,6 +24,8 @@
     "test:e2e": "playwright test",
     "build:web": "npm run build --workspace @mkt/game",
     "build:device": "npm run build:device --workspace @mkt/game",
+    "trial": "npm run build:trial --workspace @mkt/game && npm run preview:trial --workspace @mkt/game",
+    "playtest": "node tools/playtest/run.ts",
     "cap": "cd apps/game && CAP_TELEMETRY_DISABLED=1 cap",
     "ci:android": "node tools/native/ci-android.mjs",
     "ci:ios": "node tools/native/ci-ios.mjs"
@@ -38,6 +40,7 @@
     "globals": "17.15.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
   }
 }

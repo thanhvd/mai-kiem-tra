@@ -2,10 +2,10 @@
 
 Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator cập nhật.
 
-- **Phiên và revision:** T11, sửa CI lượt 3, thay đổi chưa commit, nền là `6dbac15`. Trình điều phối Python commit sau phiên.
-- **Phase:** P0 chưa đạt vì còn thiếu bằng chứng máy thật của T03. P1 và P2 làm trước theo ngoại lệ bên dưới.
-- **Đang làm / đang review:** không có. T10 chờ bốn tệp giọng đọc. Việc kế tiếp là T12, cần 5–8 người chơi thật.
-- **Lệnh đã xác minh ở phiên T11:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS). Mức CI là `e2e`, đã gồm `test:e2e`, chưa gồm build native. Build native chạy lần cuối ở T03.
+- **Phiên và revision:** T12, thay đổi chưa commit, nền là `7c9afdc`. Trình điều phối Python commit sau phiên.
+- **Phase:** P0 chưa đạt vì còn thiếu bằng chứng máy thật của T03. P2 chưa đạt vì T10 thiếu giọng đọc và T12 chưa có người chơi thật. P1, P2 và các phase sau làm trước theo ngoại lệ bên dưới.
+- **Đang làm / đang review:** không có. T10 chờ bốn tệp giọng đọc, T12 chờ 5–8 người chơi. Việc kế tiếp theo ngoại lệ là T13.
+- **Lệnh đã xác minh ở phiên T12:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS). Mức CI là `e2e`, đã gồm `test:e2e`, chưa gồm build native. Build native chạy lần cuối ở T03.
 - **Nền tảng:** web chạy trên Chromium headless. iOS mới biên dịch cho Simulator, chưa mở app. Android chưa build được. Chưa thử Safari và máy thật.
 - **Ngoại lệ do chủ dự án cho phép:** được làm trước phần kỹ thuật khả thi của phase sau khi còn chờ nghiệm thu, máy thật, quyền tài sản hoặc người thử. Ngoại lệ không công nhận phase đạt.
 
@@ -22,7 +22,7 @@ Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator 
 | P2 | T09 | DONE | mkt-ui | Không có. GitHub CI, Safari và máy thật chưa chạy. Hình trận là hình tạm, chờ duyệt. Câu tiếng Anh trong trận chờ T10 | T09-A, T09-B ở mục bằng chứng. `apps/game/src/battle/`, `apps/game/src/phaser/battle-scene.ts`, `tests/journey/t09-*.test.ts`, `tests/e2e/t09-*.spec.ts` |
 | P2 | T10 | BLOCKED | mkt-content | Chưa có 4 tệp giọng đọc: phiên không được cấp quyền chạy lệnh tạo. T10-A và T10-B đã đạt trên Chromium. 24 câu còn là nháp, duyệt ở T20. GitHub CI, Safari và máy thật chưa chạy | T10-A, T10-B ở mục bằng chứng. `packages/content/data/questions/`, `apps/game/src/journey/`, `tests/journey/t10-*.test.ts`, `tests/content/t10-questions.test.ts`, `tests/e2e/t10-*.spec.ts` |
 | P2 | T11 | DONE | mkt-ui | Không có. Làm theo ngoại lệ khi T10 còn BLOCKED vì bốn tệp giọng đọc. GitHub CI thất bại ở `d4209d0`, `7ea21c0` và `6dbac15`. Ở lượt cuối còn đỏ năm ca về vuốt và đo âm thanh. Đã sửa cách đo, chờ chạy lại, chưa tái hiện được lỗi vuốt trên Linux. Safari, Android, iOS và máy thật chưa chạy | T11-A, T11-B, QA04, QA05 ở mục bằng chứng. `apps/game/src/journey/`, `packages/core/src/run/`, `tests/journey/t11-*.test.ts`, `tests/e2e/t11-*.spec.ts` |
-| P2 | T12 | TODO | mkt-qa | — | — |
+| P2 | T12 | BLOCKED | mkt-qa | Chưa có 5–8 người lớn thật chơi thử. Bản thử, phiếu và công cụ tổng hợp đã sẵn sàng. GitHub CI chưa chạy | T12-A, T12-B ở mục bằng chứng. Hướng dẫn: `docs/T12-PLAYTEST.md`. `apps/game/src/trial/`, `tools/playtest/`, `tests/playtest/`, `tests/journey/t12-trial-log.test.ts`, `tests/e2e/t12-*.spec.ts` |
 | P3 | T13 | TODO | mkt-ui | — | — |
 | P3 | T14 | TODO | mkt-gameplay | — | — |
 | P3 | T15 | TODO | mkt-ui | — | — |
@@ -43,6 +43,8 @@ Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator 
 ## Kiểm tra điều kiện chuyển phase
 
 P0 chưa đạt. Web đã có cảnh, âm thanh, lưu và mở lại khi mất mạng. Android chưa có APK, iOS mới biên dịch, và chưa có số đo trên máy thật (T03).
+
+P2 chưa đạt. Chưa có số liệu người thật cho ba mốc ở mục 11 của plan (T12), và còn thiếu bốn tệp giọng đọc (T10).
 
 ## T01 · Khởi tạo workspace
 
@@ -385,6 +387,36 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 - Ở 320×568 với chữ 200%, nút "Khoan, chọn lại" bị cắt khoảng nửa ở mép dưới, cuộn thì thấy hết.
 - Lệnh `abandon_run` và bản lưu phiên bản 3 không có trong delta của change, chỉ ghi ở đây.
 
+## T12 · Thử C3 với người mới
+
+**Chưa có người thật nào chơi. Cổng P2 chưa đạt.** Phiên này chỉ chuẩn bị công cụ và hướng dẫn. Mọi phiếu và lượt chơi trong test là dữ liệu giả, không phải số liệu T12.
+
+**Đã làm**
+
+- [T12-PLAYTEST.md](T12-PLAYTEST.md): lời dẫn, các bước quan sát, câu hỏi sau khi chơi, phiếu ghi và cách tổng hợp.
+- `npm run trial` dựng bản thử vào `apps/game/dist-trial` và mở ở cổng 4180. Màn chơi giống bản thường. Bản thử ghi sự kiện mục 11 trong trình duyệt, không gửi đi. Người quan sát mở `#trial` để tải tệp khi người chơi đồng ý.
+- Tệp chỉ có ID nội dung, kết quả, thời gian đã chơi (trừ lúc tạm dừng) và mã bản dựng. Bản `build:web` không chứa phần ghi này, có test kiểm.
+- `npm run playtest -- playtest-data/<tên>` đối chiếu mốc 4/5, 4/5 và 3/5 trên năm người đầu, so phiếu với số liệu game, rồi nêu lý do giữ cổng, hướng sửa và cách thử lại.
+- Git bỏ qua `playtest-data`. Công cụ từ chối số liệu đặt ở chỗ khác trong repo, vì repo công khai.
+- Thêm `zod` 4.6.7 (MIT) vào `devDependencies` ở gốc cho công cụ. Bản này đã có trong lockfile.
+
+**Lỗi do QA và reviewer tìm ra, đã sửa**
+
+- Cổng báo đạt dù phiếu còn ô trống, mã bản dựng chưa điền hoặc không phải bản đã commit, hay hai người chung một nguồn số liệu.
+- Báo cáo khuyên bỏ tệp của người chơi qua hai bản dựng, và khuyên mời nhóm mới khi chỉ thiếu người hoặc thiếu ô.
+- Phiếu không ghi được chuyện người quan sát lỡ làm lộ luật bỏ qua.
+- Số liệu đếm trùng khi bản lưu hỏng làm game lùi một bước, và không báo khi mất đoạn cuối lượt.
+
+**Giả định đã chọn**
+
+- Một người tưởng buộc phải làm bài là đủ giữ cổng, theo T12-B và mục 10. Mốc 4/5 ở mục 11 cho phép một người.
+- Chỉ năm người đầu quyết định. Người thứ 6–8 kéo tỷ lệ cả nhóm xuống thì báo cáo ghi "Chú ý", không giữ cổng.
+- `review_attempt` trong danh sách mục 11 chưa ghi, vì ôn tập có từ T19. Thêm `day_start` để biết ai đã sang ngày 2.
+
+**Để lại cho ticket sau**
+
+- T19: ghi thêm `review_attempt`. T23: bản thử này chỉ cho web, phiếu và mốc là của P2.
+
 ## Bằng chứng OpenSpec
 
 | Mã | Lệnh hoặc cách thử | Kết quả | Môi trường | Phần còn thiếu |
@@ -411,6 +443,8 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 | T10-B | Cùng lệnh: 4 cơ hội × 2 trình độ × 6 seed, mở lại 5 lần, chạm đúp, hai tab, lưu lỗi, mất mạng. E2E tải lại trang khi đang chọn và khi đang đọc giải thích | PASS. Giữ thứ tự đáp án, một kết quả, tối đa một thưởng | Như trên. Đóng app là tải lại trang hoặc phiên mới trên cùng bản lưu | Như trên |
 | T11-A | `npm run test -- tests/journey/t11` và `npm run test:e2e -- t11`, file `tests/journey/t11-*.test.ts`, `tests/e2e/t11-*.spec.ts`: seed 5 với Lan, kiệt sức ở lượt 11, chạm đúp "Uống sữa", đóng trang 5 lần trước và 5 lần sau khi uống | PASS. Hồi một lần lên 50, còn đúng một lượt. Sau lượt 12 báo "Hết giờ!", nhận 24 xu một lần, chơi lại từ ngày 1 | Vitest và Chromium headless, macOS cục bộ, seed ghim sẵn | Safari, máy thật. GitHub CI: NOT_RUN |
 | T11-B | Cùng lệnh: seed 2 với Nam, thắng D10, đóng trang và mở lại màn thưởng 5 lần, quét mọi nút trên đường đi, ở sân trường, bản đồ và màn kết quả | PASS. Một hộp bút, 150 xu, mở được sổ, không có nút lạ | Như trên | Như trên |
+| T12-A | `npm run test -- tests/playtest tests/journey/t12` và `npm run test:e2e -- t12`: các mốc ở đúng biên, 5.000 nhóm phiếu giả, bộ ghi so với 200 seed máy chơi | BLOCKED. Phần công cụ PASS với dữ liệu giả. Kết quả người chơi: 0/5 người | Vitest và Chromium headless, macOS cục bộ | Năm người lớn chơi lần đầu, theo `docs/T12-PLAYTEST.md` |
+| T12-B | Cùng lệnh: thiếu người, một người tưởng buộc làm bài, ô trống, phiếu ghi `fixture`, lệch bản dựng | BLOCKED. Công cụ giữ cổng, nêu hướng sửa và cách thử lại, PASS với dữ liệu giả. Hiện thiếu mẫu nên cổng P2 đang giữ | Như trên | Áp dụng trên phiếu thật |
 | QA02 | `t07-independent.test.ts`: trả lời sai rồi đúng, mở lại giữa các lần, A1 và A2. T10 thêm: đóng 5 lần ở thẻ giải thích | PASS trên web. Mỗi câu một kết quả, không thêm thưởng | Như trên | Android, iOS và máy thật |
 | QA05 | `t07-independent.test.ts`: SIGKILL ở 5 điểm (rút thẻ, mở câu, mời hồi sức, đã hồi sức, nhận thưởng) × 5 thời điểm. T11 thêm: đóng trang 5 lần ở mời sữa, đã uống sữa, nhận thưởng trên Chromium | PASS phần này. Không mất lệnh đã xác nhận, chơi tiếp ra cùng kết cục | Tiến trình Node với SQLite, và Chromium trên macOS. Không phải máy thật | Android, iOS và máy thật |
 | QA12 | `t07-independent.test.ts`: 21 file sai phiên bản, sai xu, bị cắt, thêm quyền mua hoặc điểm xếp hạng | PASS phần đọc file. Có mã lý do, bản đang dùng không đổi | Như trên | Màn nhập file: T21 |
@@ -420,6 +454,12 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 | QA01 | Phần C3: duyệt dữ liệu ở T04, chơi hết chương trên Chromium ở T08, bỏ qua mọi câu tiếng Anh | PASS phần này. Tới hết chương, đủ cờ bắt buộc, không ghi câu sai nào | Như trên | C1, C2 (T17). Phần A1 và A2 của C3 đã đạt theo T10-A |
 | QA05, QA06 | Phần lưu và mở lại của T03-B | PASS phần này trên web | Như trên | Rút thẻ, câu hỏi, hồi sức, nhận thưởng và sổ tay chưa có. Chưa thử Android và iOS |
 | QA09 | Phần màn nhỏ và chữ lớn, theo T02-B. T10 thêm: đổi A1 sang A2 qua hai lượt với đồng hồ lùi, câu hỏi ở 5 cỡ màn và ở 320×568 với chữ 200% | PASS phần này. Giữ câu đã trả lời, cuộn tới được mọi đáp án, nút "Bỏ qua" luôn trên màn | Như trên | Lịch ôn khi chỉnh giờ (T19). Cỡ chữ hệ thống trên máy thật |
+
+**Kết quả T12 trên bản cuối.** `CI=true node .github/scripts/ci.mjs` mức `e2e` đạt trên macOS: 855 test đơn vị, 150/150 ca E2E trong 12,3 phút, 3 luồng, còn 4 cảnh báo `missing_audio` của T10. Sau đó chỉ sửa file này và `README.md`. GitHub: NOT_RUN. Các ca QA01 và QA04 có sẵn chạy lại đạt trên C3. T12 thêm ca kiểm bộ ghi trong hai tình huống đó.
+
+**Agent đã chạy ở T12.** Orchestrator viết bản thử, công cụ, hướng dẫn và test. `mkt-qa` kiểm độc lập, viết hai file `t12-independent` và để lại 9 ca đỏ, nay đều đạt. `mkt-reviewer` review hai vòng, cả hai đều yêu cầu sửa, không có lỗi mức cao. Phần sửa sau vòng hai chỉ được Orchestrator tự kiểm bằng test. Orchestrator sửa ba chỗ trong test của QA: mã bản dựng giả nay giống mã commit thật, phiếu có thêm `heardRules`, và bản ghi qua hai bản dựng nay giữ cả hai mã thay vì cờ `incomplete`.
+
+**Chưa kiểm ở T12:** mã bản dựng khi đã commit hết (phiên này luôn có đuôi `-dirty`), cửa sổ ẩn danh thật, Safari, Firefox, và một buổi thử trọn vẹn đến ngày 10 trên bản thử.
 
 **Sửa CI của T11, lượt 1.** Run 51586015408 (SHA `d4209d0`) thất bại: 121 ca E2E đạt, 14 ca đỏ. Đây là lần đầu các ca E2E chạy trên GitHub. Log nhận được bị cắt, chỉ còn chi tiết của ca cuối và tên 14 ca.
 
@@ -541,8 +581,13 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 22. T11: "Dừng lượt này" ở màn mời sữa vẫn nhận xu theo số ngày, còn "Bỏ lượt" ở Bản đồ thì không (theo mục 07). Hai cách này có dễ nhầm với người chơi không? Nên xem khi thử ở T12.
 23. T11: đọc lời trên màn kết quả, sổ tay và hộp xác nhận trong `apps/game/src/strings.ts` (`OUTCOME`, `ABANDON`, `NOTEBOOK`).
 24. T11: nếu CI vẫn đỏ ở các ca vuốt, có cho phiên chạy Playwright trong container Linux tại máy không? Đó là cách tái hiện gần CI nhất. Việc này cần quyền chạy `docker` và tải Chromium cùng thư viện hệ thống. Câu hỏi cũ về nâng hạn vuốt không còn cần, vì lỗi không phải do quá giờ.
+25. T12, đang chặn: mời 5–8 người lớn chưa từng chơi và làm theo `docs/T12-PLAYTEST.md`. Nên chốt trước các mục 14, 16, 18, 20 và 22, vì đổi sau buổi thử thì phải mời nhóm mới.
+26. T12: một người tưởng buộc phải làm bài có đủ để giữ cổng P2 không? Đang giữ, theo mục 10 và T12-B. Mốc 4/5 ở mục 11 thì cho phép một người.
+27. T12: người thứ 6–8 không hiểu trò chơi có giữ cổng không? Hiện chỉ cảnh báo, vì mục 11 xét năm người đầu.
 
 ## Bàn giao phiên
+
+Kiểm lại T12 bằng `node .github/scripts/ci.mjs`, hoặc nhanh hơn là `npm run test -- tests/playtest tests/journey/t12` và `npm run test:e2e -- t12`. Sau khi commit, chạy `npm run trial`, chơi vài bước trong cửa sổ ẩn danh rồi mở `#trial`: mã bản dựng phải có 12 ký tự và không có `-dirty`. Quay lui T12 bằng cách revert commit T12, bản lưu của người chơi không bị ảnh hưởng. Các ô trong `tasks.md` của T12 để mở vì đều cần số liệu người thật.
 
 Kiểm lại T11 bằng `node .github/scripts/ci.mjs`, nay đã gồm `test:e2e`, hoặc nhanh hơn là `npm run test -- tests/journey/t11` và `npm run test:e2e -- t11`. Quay lui T11 bằng cách revert commit T11. Trình duyệt đã mở bản T11 giữ bản lưu phiên bản 3, bản cũ sẽ báo bản lưu mới hơn và không đọc được. CI chặn PR hạ mức từ `e2e` về `balance` nếu T11 đã vào nhánh đích.
 

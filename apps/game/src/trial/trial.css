@@ -1,0 +1,20 @@
+.trial-report {
+  box-sizing: border-box;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.trial-report select {
+  min-height: 44px;
+  font: inherit;
+}
+
+.trial-report .primary-action {
+  margin: 1rem 0;
+}
+
+.trial-report pre {
+  overflow-x: auto;
+  font-size: 0.8rem;
+}

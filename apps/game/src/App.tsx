@@ -41,6 +41,8 @@ interface AppProps {
   readonly saveSession: SaveSession;
   readonly content: GameContent;
   readonly journey: JourneySession;
+  /** Only the trial build listens, to leave pauses out of the time played. */
+  readonly onPlayStateChange?: (next: { readonly active: boolean; readonly auto: boolean }) => void;
 }
 
 /** The scene first, then what Minh just did, with a sound problem added to it. */
@@ -58,7 +60,7 @@ function statusText(scene: SceneStatus, soundError: Sound['error'], greetings: n
   return soundError ? `${greeting} ${SOUND_ERROR_TEXT[soundError]}` : greeting;
 }
 
-export function App({ platform, saveSession, content, journey }: AppProps) {
+export function App({ platform, saveSession, content, journey, onPlayStateChange }: AppProps) {
   const [scene, setScene] = useState<SceneStatus>('loading');
   const [sceneReadyAt, setSceneReadyAt] = useState(0);
   /** Greetings since the app was opened. The saved total is in `save`. */
@@ -88,6 +90,10 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
     void saveSession.load();
     void journey.load();
   }, [saveSession, journey]);
+
+  useEffect(() => {
+    onPlayStateChange?.({ active: focused && !paused, auto });
+  }, [onPlayStateChange, focused, paused, auto]);
 
   const onSceneChange = useCallback((next: SceneStatus) => {
     setScene(next);

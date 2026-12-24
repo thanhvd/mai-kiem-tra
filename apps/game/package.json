@@ -8,7 +8,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "build": "vite build",
     "build:device": "vite build --mode device",
-    "preview": "vite preview"
+    "build:trial": "vite build --mode trial",
+    "preview": "vite preview",
+    "preview:trial": "vite preview --mode trial --port 4180 --strictPort"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "9.0.0",

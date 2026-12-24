@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4173;
 const DEV_PORT = 4174;
 export const DEV_URL = `http://127.0.0.1:${DEV_PORT}`;
+/** Same port as `preview:trial` in apps/game/package.json. */
+export const TRIAL_URL = 'http://127.0.0.1:4180';
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -33,6 +35,12 @@ export default defineConfig({
       // device mode adds the measurements panel, which the shipped bundle lacks.
       command: `npm run dev -- -- --mode device --port ${DEV_PORT} --strictPort`,
       url: DEV_URL,
+      reuseExistingServer: false,
+    },
+    {
+      // The build for play trials (T12), which records and is never shipped.
+      command: 'npm run trial',
+      url: TRIAL_URL,
       reuseExistingServer: false,
     },
   ],

@@ -1,6 +1,7 @@
 import { loadGameContent } from '@mkt/content';
 import { createProfileSession, createSaveStore, detectPlatform } from '@mkt/platform';
 import { StrictMode } from 'react';
+import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { runContextOf } from './journey/chapter.ts';
@@ -34,8 +35,17 @@ const journey = createJourneySession({
   newSeed,
 });
 
-createRoot(container).render(
-  <StrictMode>
-    <App platform={platform} saveSession={saveSession} content={gameContent} journey={journey} />
-  </StrictMode>,
-);
+const root = createRoot(container);
+const render = (page: ReactNode) => {
+  root.render(<StrictMode>{page}</StrictMode>);
+};
+const game = { platform, saveSession, content: gameContent, journey };
+
+// Every other build drops this branch, so the shipped game records nothing.
+if (import.meta.env.MODE === 'trial') {
+  void import('./trial/start-trial.tsx').then(({ startTrial }) => {
+    startTrial(journey, render, (onPlayStateChange) => <App {...game} onPlayStateChange={onPlayStateChange} />);
+  });
+} else {
+  render(<App {...game} />);
+}
