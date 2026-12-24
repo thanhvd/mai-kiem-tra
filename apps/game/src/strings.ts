@@ -1,7 +1,7 @@
 import type { PlatformError, SoundError } from '@mkt/platform';
 import type { SaveErrorCode } from './save/save-session.ts';
 
-/** Every visible string of the app. T04 moves these into packages/content. */
+/** Every visible string of the app. T08 moves these into packages/content when it connects the chapter. */
 export const STRINGS = {
   title: 'Mai Kiểm Tra!',
   storyRegion: 'Câu chuyện',

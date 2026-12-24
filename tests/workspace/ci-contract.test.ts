@@ -156,3 +156,33 @@ describe('T01-B CI contract at stage web', () => {
     expect(status).not.toBe(0);
   });
 });
+
+describe('T04-B CI contract at stage content', () => {
+  beforeEach(() => {
+    writeFileSync(join(repo, '.github/ci-stage'), 'content\n');
+  });
+
+  it('control: also runs validate:content', () => {
+    const { status, output } = runCi();
+    expect(output).toContain('STUB npm run validate:content');
+    expect(output).toContain('PASS content');
+    expect(status).toBe(0);
+  });
+
+  it('fails when validate:content is missing', () => {
+    editManifest((manifest) => {
+      manifest.scripts['validate:content'] = '';
+    });
+    const { status, output } = runCi();
+    expect(output).toContain('Thiếu script validate:content');
+    expect(status).not.toBe(0);
+  });
+
+  it('stops when validate:content exits with an error', () => {
+    stubNpm('validate:content');
+    const { status, output } = runCi();
+    expect(output).toContain('STUB npm run validate:content');
+    expect(output).not.toContain('PASS content');
+    expect(status).not.toBe(0);
+  });
+});

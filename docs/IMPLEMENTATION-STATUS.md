@@ -2,10 +2,10 @@
 
 Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator cập nhật.
 
-- **Phiên và revision:** T03, thay đổi chưa commit trên nhánh `work/mkt-p0-p6`, gốc `7f1c230`. Trình điều phối Python commit sau phiên.
-- **Phase:** P0, chưa đạt. Còn bằng chứng máy thật của T03.
-- **Đang làm / đang review:** không có. Việc đầu tiên phiên tới là T04, theo ngoại lệ bên dưới.
-- **Lệnh đã xác minh:** `node .github/scripts/ci.mjs`, `npm run test:e2e`, `npm run ci:ios` (Node 24.13.0, npm 11.6.2, macOS, Xcode 27.3). Mức CI là `web`, chưa gồm `test:e2e` và build native.
+- **Phiên và revision:** T04, thay đổi chưa commit, gốc `512aff9`. Trình điều phối Python commit sau phiên.
+- **Phase:** P0 chưa đạt vì còn thiếu bằng chứng máy thật của T03. P1 đang làm trước theo ngoại lệ bên dưới.
+- **Đang làm / đang review:** không có. Việc đầu tiên phiên tới là T05.
+- **Lệnh đã xác minh ở phiên T04:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS). Mức CI là `content`, chưa gồm `test:e2e` và build native. Hai phần đó chạy lần cuối ở T03.
 - **Nền tảng:** web chạy trên Chromium headless. iOS mới biên dịch cho Simulator, chưa mở app. Android chưa build được. Chưa thử Safari và máy thật.
 - **Ngoại lệ do chủ dự án cho phép:** được làm trước phần kỹ thuật khả thi của phase sau khi còn chờ nghiệm thu, máy thật, quyền tài sản hoặc người thử. Ngoại lệ không công nhận phase đạt.
 
@@ -14,7 +14,7 @@ Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator 
 | P0 | T01 | DONE | mkt-orchestrator | Không có. GitHub CI chưa chạy, xem mục T01 | T01-A, T01-B ở mục bằng chứng. `tests/workspace/` |
 | P0 | T02 | DONE | mkt-ui | Không có. GitHub CI, Safari và máy thật chưa chạy, xem mục T02 | T02-A, T02-B ở mục bằng chứng. `tests/e2e/t02-*.spec.ts` |
 | P0 | T03 | BLOCKED | mkt-platform | Chưa thử trên máy Android và iPhone thật. Android chưa build được vì thiếu JDK 21 | T03-A, T03-B ở mục bằng chứng. Phiếu thử: `docs/T03-DEVICE-TRIAL.md` |
-| P1 | T04 | TODO | mkt-content | — | — |
+| P1 | T04 | DONE | mkt-content | Không có. GitHub CI chưa chạy. Lời thoại còn là nháp AI, duyệt ở T20 | T04-A, T04-B ở mục bằng chứng. `tests/content/` |
 | P1 | T05 | TODO | mkt-gameplay | — | — |
 | P1 | T06 | TODO | mkt-gameplay | — | — |
 | P1 | T07 | TODO | mkt-platform | — | — |
@@ -114,6 +114,34 @@ TypeScript giữ ở 6.0.3 vì `typescript-eslint` 8.77.0 yêu cầu dưới 6.1
 - Build native tải phụ thuộc ngoài npm: SQLCipher.swift 4.22.0 và ZIPFoundation 0.9.21 từ GitHub, đã khóa trong `Package.resolved`. SQLCipher cần rà ghi công và khai báo mã hóa ở T25.
 - Icon và splash là mẫu của Capacitor, cần thay trước T20.
 
+## T04 · Dữ liệu ngày học
+
+**Đã làm**
+
+- `packages/core/src/chapter/` giữ kiểu dữ liệu chương và luật dùng chung: điều kiện cờ, thẻ rút được, lời thoại theo cờ. T05 phải gọi các hàm này để engine và bộ kiểm không lệch nhau.
+- `packages/content` có schema Zod, danh mục, bản dịch vi/en và C3 đủ 10 ngày. Quy ước ID, ý nghĩa từng loại node và bảng mã lỗi nằm ở `packages/content/README.md`.
+- `npm run validate:content` kiểm cấu trúc, ID, tham chiếu, rồi duyệt mọi trạng thái của chương. Lỗi in ra file, đường dẫn và ID bản ghi. JSON hỏng thì chỉ có tên file.
+- Mức CI lên `content`. Thêm `zod` 4.6.7 (MIT), đã có sẵn trong lockfile dưới dạng phụ thuộc gián tiếp.
+
+**Lỗi do QA và reviewer tìm ra, đã sửa:** danh sách thẻ hỗ trợ rỗng vẫn được chấp nhận, `context` của câu tiếng Anh không được kiểm, lời thoại D2, D3, D4 mâu thuẫn nhau, gợi ý D8 thiếu đòn mạnh của boss, thiếu test cho mức CI `content`, truyền một file vào lệnh kiểm thì văng ngoại lệ.
+
+**Giả định đã chọn**
+
+- Bốn cơ hội tiếng Anh ở D2, D6, D7 và D10. Plan chỉ nêu rõ D2, D6 và boss. Trả lời đúng ở D7 hồi 5 tinh thần, số này không có trong plan.
+- "Câu dự phòng" của thẻ biến thể được hiểu là một thẻ nghỉ cho mỗi nhóm thẻ.
+- Lời thoại gọi người chơi là "bạn" vì tên đổi được. Giao diện sân trường hiện gọi là "cậu".
+
+**Để lại cho ticket sau**
+
+- T05: chương có ít hơn ba thẻ hỗ trợ vẫn qua bộ kiểm. Chốt là bắt buộc ba thẻ hay cho engine xử lý khi thiếu.
+- T06: danh mục chưa có chỉ số đối thủ và kỹ năng. Luật và tooltip cần lấy từ cùng nguồn này.
+- T07: `contentVersion` dùng chung cho mọi chương và gói chỉ giữ một phiên bản. Cần cách mở lại lượt dở bằng đúng nội dung cũ.
+- T08: game chưa nạp `@mkt/content`, nên chưa kiểm việc đóng gói bằng Vite và dung lượng. Chuỗi trong `apps/game/src/strings.ts` cũng chuyển sang content ở bước này.
+- T10, T19: chưa có schema câu hỏi. Mỗi cơ hội mới gắn một mục tiêu cho mỗi trình độ, cần xem lại khi làm tỷ lệ ôn 50/30/20.
+- T17: bộ kiểm dừng ở 200.000 trạng thái, C3 dùng 2.556. Chương có quá nhiều cờ độc lập sẽ bị báo `too_many_states`.
+- T20: danh mục và bản dịch chưa có trường trạng thái duyệt, mới chỉ có ở chương.
+- Bộ kiểm chưa cảnh báo cờ khai báo mà không nơi nào đọc, ví dụ `c3.flag.asked_lan`.
+
 ## Bằng chứng OpenSpec
 
 | Mã | Lệnh hoặc cách thử | Kết quả | Môi trường | Phần còn thiếu |
@@ -124,8 +152,15 @@ TypeScript giữ ở 6.0.3 vì `typescript-eslint` 8.77.0 yêu cầu dưới 6.1
 | T02-B | Cùng lệnh. 320×568 với chữ 200%, thêm 390×844, desktop, màn ngang, vùng an toàn giả lập, bàn phím, cuộn chạm, khi có lỗi âm | PASS. Mọi dòng cuộn tới được, không tràn ngang, nút từ 48 CSS px và bấm được | Chromium headless, macOS cục bộ | Cỡ chữ hệ thống trên Android và iOS |
 | T03-A | `npm run test:e2e`, ca T03-A trong `tests/e2e/t03-*.spec.ts`: giả lập ẩn rồi hiện trang, kiểm cảnh, âm thanh và bảng số đo | BLOCKED. Phần web PASS | Chromium headless, macOS cục bộ | Model, hệ điều hành, FPS, thời gian và cảnh sau khi quay lại trên Android và iPhone thật, theo `docs/T03-DEVICE-TRIAL.md` |
 | T03-B | Cùng lệnh: 5 lần mở trình duyệt mới khi mất mạng, 10 lần SIGKILL ngay sau "Đã lưu", hết dung lượng, hai tab, cập nhật bị ngắt. `tests/platform/` kiểm hai store | BLOCKED. Phần web PASS | Chromium headless, macOS cục bộ | Cắt mạng rồi mở lại trên Android và iPhone thật, plugin SQLite |
+| T04-A | `npm run validate:content` và `npm run test`: `tests/content/c3-content.test.ts`, `t04-independent.test.ts`. Bộ duyệt riêng của QA đọc thẳng JSON, không dùng mã chính | PASS. 10/10 ngày, 2.556 trạng thái, 208 trạng thái kết chương, không ngõ cụt. Hai bộ duyệt khớp nhau | macOS cục bộ | Chơi thật trong game (T05, T08). GitHub CI: NOT_RUN |
+| T04-B | `npm run test`: `validate-cli.test.ts` chạy lệnh thật trên bản sao tạm có đúng một lỗi, `content-validation.test.ts` có 37 ca sửa một chỗ | PASS. ID trùng, đích không tồn tại, nhánh cụt đều thoát mã 1, đúng file, đường dẫn và ID. Ca đối chứng thoát 0 | macOS cục bộ | GitHub CI: NOT_RUN |
+| QA01 | Phần C3: duyệt với mọi câu tiếng Anh bị bỏ qua | PASS phần này. Đủ cờ bắt buộc, không mất node, thẻ hay lựa chọn nào | Như trên | C1, C2 và việc không ghi câu sai chưa có để thử |
 | QA05, QA06 | Phần lưu và mở lại của T03-B | PASS phần này trên web | Như trên | Rút thẻ, câu hỏi, hồi sức, nhận thưởng và sổ tay chưa có. Chưa thử Android và iOS |
 | QA09 | Phần màn nhỏ và chữ lớn, theo T02-B | PASS phần này | Như trên | Đổi A1/A2, chỉnh giờ máy, đáp án và nút bỏ qua chưa có tính năng để thử |
+
+**Kết quả T04 trên bản cuối.** `ci.mjs` mức `content` đạt với 183 test. Sau đó chỉ sửa file này và `tasks.md`.
+
+**Agent đã chạy ở T04.** `mkt-content` viết schema, dữ liệu, công cụ và test. `mkt-qa` kiểm độc lập và viết `t04-independent.test.ts`, để lại một ca đỏ. `mkt-reviewer` review hai vòng: vòng đầu yêu cầu sửa, vòng hai đồng ý tích hợp. Orchestrator viết phần trong core và cấu hình gốc, sửa các lỗi trên và chạy lại toàn bộ. `mkt-gameplay` không được gọi.
 
 **Kết quả T03 trên bản cuối.** `ci.mjs` mức `web` đạt với 87 test. Sau đó chỉ siết hai kỳ vọng trong `t03-independent.spec.ts`, rồi `test:e2e` đạt 53/53, typecheck và lint đạt. `ci:ios` đạt. `ci:android` dừng với mã 1 vì thiếu JDK 21.
 
@@ -155,10 +190,13 @@ TypeScript giữ ở 6.0.3 vì `typescript-eslint` 8.77.0 yêu cầu dưới 6.1
 7. T03: thử trên một máy Android và một iPhone, điền phiếu trong `docs/T03-DEVICE-TRIAL.md`.
 8. Android đang tắt cả sao lưu lẫn chuyển dữ liệu sang máy mới, nên đổi máy sẽ mất bản lưu cho đến khi có đồng bộ ở P6. Giữ như vậy hay cho phép chuyển máy?
 9. Chốt appId trước khi phát hành. Đổi sau đó sẽ thành một app khác, không còn bản lưu cũ.
+10. Đọc lời thoại C3 trong `packages/content/data/locales/vi.json` và cho biết giọng văn có hợp không. Chốt gọi người chơi là "bạn" hay "cậu" trước T08.
 
 ## Bàn giao phiên
 
-Không có file dở. Kiểm lại T03 bằng `node .github/scripts/ci.mjs`, `npm run test:e2e`, rồi `npm run build:web` và `npm run ci:ios`. Ảnh chụp nằm ở `test-results/` (không đưa vào Git). Xem trực tiếp bằng `npm run dev`. Đối chiếu run `MKT / CI` đúng SHA, nếu thất bại thì mở lại ticket liên quan.
+Không có file dở. Kiểm lại T04 bằng `node .github/scripts/ci.mjs`, hoặc nhanh hơn là `npm run validate:content` và `npm run test -- tests/content packages/core`. Quay lui T04 bằng cách revert commit T04. Chưa có bản lưu nào dùng dữ liệu này. Lưu ý CI chặn PR hạ mức từ `content` về `web` nếu T04 đã vào nhánh đích.
+
+Kiểm lại T03 bằng `node .github/scripts/ci.mjs`, `npm run test:e2e`, rồi `npm run build:web` và `npm run ci:ios`. Ảnh chụp nằm ở `test-results/` (không đưa vào Git). Xem trực tiếp bằng `npm run dev`. Đối chiếu run `MKT / CI` đúng SHA, nếu thất bại thì mở lại ticket liên quan.
 
 Các ô trong `tasks.md` của T03 vẫn để mở vì mục nào cũng cần số đo hoặc xác nhận từ máy thật.
 

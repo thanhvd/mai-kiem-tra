@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "0.1.0",
+  "companions": [
+    { "id": "companion.lan", "nameKey": "companion.lan.name" },
+    { "id": "companion.nam", "nameKey": "companion.nam.name" }
+  ],
+  "locations": [
+    { "id": "location.schoolyard", "nameKey": "location.schoolyard.name" },
+    { "id": "location.classroom", "nameKey": "location.classroom.name" },
+    { "id": "location.library", "nameKey": "location.library.name" }
+  ],
+  "enemies": [
+    { "id": "enemy.scrap_paper", "nameKey": "enemy.scrap_paper.name", "tier": "normal" },
+    { "id": "enemy.missing_homework", "nameKey": "enemy.missing_homework.name", "tier": "normal" },
+    { "id": "enemy.ringing_bell", "nameKey": "enemy.ringing_bell.name", "tier": "miniboss" },
+    { "id": "enemy.two_sided_exam", "nameKey": "enemy.two_sided_exam.name", "tier": "boss" }
+  ],
+  "skills": [
+    { "id": "skill.main.swift_writing", "nameKey": "skill.main.swift_writing.name", "slot": "main" },
+    { "id": "skill.main.steady_mind", "nameKey": "skill.main.steady_mind.name", "slot": "main" },
+    { "id": "skill.main.lucky_guess", "nameKey": "skill.main.lucky_guess.name", "slot": "main" },
+    { "id": "skill.support.deep_breath", "nameKey": "skill.support.deep_breath.name", "slot": "support" },
+    { "id": "skill.support.extra_hint", "nameKey": "skill.support.extra_hint.name", "slot": "support" },
+    { "id": "skill.support.quick_review", "nameKey": "skill.support.quick_review.name", "slot": "support" }
+  ],
+  "items": [{ "id": "item.rare_pencil_case", "nameKey": "item.rare_pencil_case.name" }],
+  "hints": [
+    { "id": "hint.c3.library", "textKey": "hint.c3.library.text" },
+    { "id": "hint.c3.torn_note", "textKey": "hint.c3.torn_note.text" },
+    { "id": "hint.c3.footprints", "textKey": "hint.c3.footprints.text" },
+    { "id": "hint.c3.meeting_words", "textKey": "hint.c3.meeting_words.text" },
+    { "id": "hint.c3.boss_armor", "textKey": "hint.c3.boss_armor.text" }
+  ],
+  "contexts": [
+    { "id": "context.find_object" },
+    { "id": "context.meeting" },
+    { "id": "context.classroom" },
+    { "id": "context.boss" }
+  ],
+  "objectives": [
+    { "id": "objective.a1.place_prepositions", "nameKey": "objective.a1.place_prepositions.name", "level": "A1" },
+    { "id": "objective.a1.school_places", "nameKey": "objective.a1.school_places.name", "level": "A1" },
+    { "id": "objective.a1.class_instructions", "nameKey": "objective.a1.class_instructions.name", "level": "A1" },
+    { "id": "objective.a1.daily_routines", "nameKey": "objective.a1.daily_routines.name", "level": "A1" },
+    { "id": "objective.a2.identify_by_position", "nameKey": "objective.a2.identify_by_position.name", "level": "A2" },
+    { "id": "objective.a2.changed_time", "nameKey": "objective.a2.changed_time.name", "level": "A2" },
+    { "id": "objective.a2.message_requests", "nameKey": "objective.a2.message_requests.name", "level": "A2" },
+    { "id": "objective.a2.past_events", "nameKey": "objective.a2.past_events.name", "level": "A2" }
+  ]
+}

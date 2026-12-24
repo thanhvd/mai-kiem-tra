@@ -10,6 +10,7 @@
   },
   "workspaces": [
     "packages/core",
+    "packages/content",
     "packages/platform",
     "apps/game"
   ],
@@ -18,6 +19,7 @@
     "typecheck": "npm run typecheck --workspaces && tsc -p tests/tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
+    "validate:content": "node tools/content/validate.ts",
     "test:e2e": "playwright test",
     "build:web": "npm run build --workspace @mkt/game",
     "build:device": "npm run build:device --workspace @mkt/game",

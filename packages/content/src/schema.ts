@@ -1,0 +1,140 @@
+import type { ChapterDefinition } from '@mkt/core';
+import { z } from 'zod';
+
+export const SCHEMA_VERSION = 1;
+export const LOCALES = ['vi', 'en'] as const;
+export type LocaleCode = (typeof LOCALES)[number];
+
+const id = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/, 'ID phải là chữ thường, phân cấp bằng dấu chấm, ví dụ c3.d08.activity');
+const count = z.int().nonnegative();
+const schemaVersion = z.literal(SCHEMA_VERSION);
+const contentVersion = z.string().regex(/^\d+\.\d+\.\d+$/, 'contentVersion phải có dạng 0.1.0');
+
+const isUnique = (values: readonly string[]) => new Set(values).size === values.length;
+const isAscending = (values: readonly number[]) =>
+  values.every((value, index) => index === 0 || value > (values[index - 1] ?? value));
+const uniqueIds = z.array(id).refine(isUnique, 'Danh sách có ID lặp lại');
+
+const condition = z.strictObject({ allFlags: z.array(id), noneFlags: z.array(id) });
+
+const effect = z.discriminatedUnion(
+  'type',
+  [
+    z.strictObject({ type: z.literal('set_flag'), flagId: id }),
+    z.strictObject({ type: z.literal('add_xp'), amount: count }),
+    z.strictObject({ type: z.literal('heal'), amount: count }),
+    z.strictObject({ type: z.literal('add_friendship'), companionId: id, amount: count }),
+    z.strictObject({ type: z.literal('reveal_hint'), hintId: id }),
+  ],
+  { error: 'Loại hiệu ứng không được hỗ trợ' },
+);
+const effects = z.array(effect);
+
+const eventOption = z.strictObject({
+  id,
+  labelKey: id,
+  resultKey: id,
+  when: condition.optional(),
+  effects,
+});
+
+const opportunity = z.strictObject({
+  id,
+  context: id,
+  objectives: z.strictObject({ A1: id, A2: id }),
+});
+
+const dayNode = z.discriminatedUnion(
+  'kind',
+  [
+    z.strictObject({
+      id,
+      kind: z.literal('story'),
+      textKey: id,
+      variants: z.array(z.strictObject({ when: condition, textKey: id })),
+      effects,
+      next: id,
+    }),
+    z.strictObject({
+      id,
+      kind: z.literal('choice'),
+      textKey: id,
+      options: z.array(eventOption.extend({ next: id })).min(1),
+    }),
+    z.strictObject({ id, kind: z.literal('draw'), poolId: id, next: id }),
+    z.strictObject({ id, kind: z.literal('english'), textKey: id, opportunity, onCorrect: effects, next: id }),
+    z.strictObject({ id, kind: z.literal('battle'), enemyId: id, opportunity: opportunity.optional(), next: id }),
+    z.strictObject({ id, kind: z.literal('skill_pick'), textKey: id, skillIds: uniqueIds.min(1), next: id }),
+    z.strictObject({ id, kind: z.literal('end_day'), textKey: id }),
+    z.strictObject({ id, kind: z.literal('end_chapter'), textKey: id }),
+  ],
+  { error: 'Loại node không được hỗ trợ' },
+);
+
+const day = z.strictObject({
+  id,
+  day: z.int().positive(),
+  titleKey: id,
+  locationId: id,
+  entry: id,
+  nodes: z.array(dayNode).min(1),
+});
+
+const eventCard = z.strictObject({
+  id,
+  locationId: id,
+  weight: z.number().positive(),
+  when: condition.optional(),
+  textKey: id,
+  options: z.array(eventOption).min(1),
+});
+
+export const chapterFileSchema = z.strictObject({
+  schemaVersion,
+  contentVersion,
+  status: z.enum(['draft', 'approved']),
+  id,
+  titleKey: id,
+  dayCount: z.int().positive(),
+  flags: z.array(id),
+  requiredFlags: uniqueIds,
+  xpRules: z.strictObject({
+    perDay: count,
+    supportCardAt: z.array(z.int().positive()).refine(isAscending, 'Các mốc EXP phải tăng dần'),
+    rerollAt: z.int().positive(),
+    supportSkillIds: uniqueIds.min(1),
+  }),
+  rewards: z.strictObject({
+    firstClearCoins: count,
+    replayCoins: count,
+    firstClearItemId: id.optional(),
+  }),
+  pools: z.array(z.strictObject({ id, cards: z.array(eventCard).min(1), fallback: eventCard })),
+  days: z.array(day).min(1),
+}) satisfies z.ZodType<ChapterDefinition>;
+
+export const catalogFileSchema = z.strictObject({
+  schemaVersion,
+  contentVersion,
+  companions: z.array(z.strictObject({ id, nameKey: id })),
+  locations: z.array(z.strictObject({ id, nameKey: id })),
+  enemies: z.array(z.strictObject({ id, nameKey: id, tier: z.enum(['normal', 'miniboss', 'boss']) })),
+  skills: z.array(z.strictObject({ id, nameKey: id, slot: z.enum(['main', 'support']) })),
+  items: z.array(z.strictObject({ id, nameKey: id })),
+  hints: z.array(z.strictObject({ id, textKey: id })),
+  /** Situations that match English prompts to questions. Never shown to the player. */
+  contexts: z.array(z.strictObject({ id })),
+  objectives: z.array(z.strictObject({ id, nameKey: id, level: z.enum(['A1', 'A2']) })),
+});
+
+export const localeFileSchema = z.strictObject({
+  schemaVersion,
+  locale: z.enum(LOCALES),
+  messages: z.record(id, z.string().trim().min(1)),
+});
+
+export type ChapterFile = z.infer<typeof chapterFileSchema>;
+export type CatalogFile = z.infer<typeof catalogFileSchema>;
+export type LocaleFile = z.infer<typeof localeFileSchema>;
