@@ -1,0 +1,16 @@
+<!-- Placeholder, hand written for T09. A crumpled draft. Feet rest on y=308. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <g stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M124 280V304H104M196 280V304H216" fill="none"/>
+    <path d="M58 196L42 138L84 118L92 70L142 82L172 46L212 78L258 84L252 132L286 168L254 206L258 252L206 262L168 290L124 266L74 268L80 226Z" fill="#fffdf5"/>
+    <path d="M84 118L128 140L142 82M128 140L118 178M212 78L204 122L252 132M204 122L232 158M80 226L122 220L124 266M206 262L200 222L254 206M122 220L160 236L200 222" fill="none" stroke="#a9b4c8" stroke-width="4"/>
+    <path d="M58 196L22 176M286 168L306 138" fill="none"/>
+  </g>
+  <path d="M98 100Q112 94 126 102M176 88Q190 82 204 90" fill="none" stroke="#4b86da" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#1c2b4a">
+    <ellipse cx="140" cy="172" rx="9" ry="13"/>
+    <ellipse cx="196" cy="172" rx="9" ry="13"/>
+  </g>
+  <path d="M120 150L150 158M216 150L186 158" stroke="#1c2b4a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M146 206Q168 192 190 206" fill="none" stroke="#1c2b4a" stroke-width="6" stroke-linecap="round"/>
+</svg>

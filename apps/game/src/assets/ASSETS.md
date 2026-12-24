@@ -1,4 +1,4 @@
-# Bảng kê tài sản tạm · T02
+# Bảng kê tài sản tạm · T02, T09
 
 Tất cả là hình tạm để thử kỹ thuật, sẽ được thay khi có mỹ thuật chính thức. Mockup trong `docs/mockups` chỉ dùng tham khảo phong cách, không trích ảnh.
 
@@ -9,5 +9,12 @@ Tất cả là hình tạm để thử kỹ thuật, sẽ được thay khi có 
 | bg.schoolyard.sunny.tmp | schoolyard.svg | Nền SVG | Claude Code viết tay mã SVG | Tạo trong repo, 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Sân trường | Chờ chủ dự án |
 | fx.leaf-shade.tmp | leaf-shade.svg | Lớp bóng lá SVG | Claude Code viết tay mã SVG | Tạo trong repo, 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Sân trường | Chờ chủ dự án |
 | fg.phoenix-branch.tmp | phoenix-branch.svg | Lớp trước SVG | Claude Code viết tay mã SVG | Tạo trong repo, 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Sân trường | Chờ chủ dự án |
+| bg.dream-page.tmp | dream-page.svg | Nền SVG | Claude Code viết tay mã SVG | Tạo trong repo (T09), 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Trận đấu | Chờ chủ dự án |
+| enemy.scrap-paper.tmp | scrap-paper.svg | Sprite SVG | Claude Code viết tay mã SVG | Tạo trong repo (T09), 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Trận ngày 3 | Chờ chủ dự án |
+| enemy.missing-homework.tmp | missing-homework.svg | Sprite SVG | Claude Code viết tay mã SVG | Tạo trong repo (T09), 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Trận ngày 7 | Chờ chủ dự án |
+| enemy.ringing-bell.tmp | ringing-bell.svg | Sprite SVG | Claude Code viết tay mã SVG | Tạo trong repo (T09), 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Trận ngày 5 | Chờ chủ dự án |
+| enemy.exam-front.tmp | exam-front.svg | Sprite SVG | Claude Code viết tay mã SVG | Tạo trong repo (T09), 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Boss ngày 10, trang một | Chờ chủ dự án |
+| enemy.exam-back.tmp | exam-back.svg | Sprite SVG | Claude Code viết tay mã SVG | Tạo trong repo (T09), 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Boss ngày 10, trang hai | Chờ chủ dự án |
+| fx.armor-plate.tmp | armor-plate.svg | Lớp giáp SVG | Claude Code viết tay mã SVG | Tạo trong repo (T09), 2026-12-24 | Lịch sử Git của tệp | Bản đầu | Chờ chủ dự án xác nhận | Boss ngày 10 | Chờ chủ dự án |
 
-Bóng dưới chân Minh là hình elip vẽ bằng Phaser. Biểu tượng loa là SVG trong `SoundToggle.tsx`. Tiếng chào do `packages/platform` tổng hợp, không có tệp âm thanh. Chữ dùng font hệ thống.
+Trong trận, khiên, tia va chạm, cây bút của Minh và bóng chân vẽ bằng Phaser. Hình Minh dùng lại hai tệp của sân trường. Bóng dưới chân Minh là hình elip vẽ bằng Phaser. Biểu tượng loa là SVG trong `SoundToggle.tsx`. Tiếng chào do `packages/platform` tổng hợp, không có tệp âm thanh. Chữ dùng font hệ thống.

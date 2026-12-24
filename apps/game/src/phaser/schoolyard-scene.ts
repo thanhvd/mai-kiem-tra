@@ -1,9 +1,24 @@
 import * as Phaser from 'phaser';
+import armorPlateUrl from '../assets/armor-plate.svg?no-inline';
+import dreamPageUrl from '../assets/dream-page.svg?no-inline';
+import examBackUrl from '../assets/exam-back.svg?no-inline';
+import examFrontUrl from '../assets/exam-front.svg?no-inline';
 import leafShadeUrl from '../assets/leaf-shade.svg?no-inline';
 import minhArmUrl from '../assets/minh-arm.svg?no-inline';
 import minhBodyUrl from '../assets/minh-body.svg?no-inline';
+import missingHomeworkUrl from '../assets/missing-homework.svg?no-inline';
 import phoenixBranchUrl from '../assets/phoenix-branch.svg?no-inline';
+import ringingBellUrl from '../assets/ringing-bell.svg?no-inline';
 import schoolyardUrl from '../assets/schoolyard.svg?no-inline';
+import scrapPaperUrl from '../assets/scrap-paper.svg?no-inline';
+
+const ENEMY_FILES = [
+  ['scrap-paper', scrapPaperUrl],
+  ['missing-homework', missingHomeworkUrl],
+  ['ringing-bell', ringingBellUrl],
+  ['exam-front', examFrontUrl],
+  ['exam-back', examBackUrl],
+] as const;
 
 /** Units of schoolyard.svg. Everything standing in the yard is placed in them. */
 const WORLD = { width: 1024, height: 512 };
@@ -51,10 +66,19 @@ export class SchoolyardScene extends Phaser.Scene {
     this.load.svg('minh-body', minhBodyUrl, { width: 1024, height: 1024 });
     this.load.svg('minh-arm', minhArmUrl, { width: 512, height: 512 });
     this.load.svg('phoenix-branch', phoenixBranchUrl, { width: 1024, height: 1024 });
+    // Here and not in the battle scene, so a battle never opens on missing art.
+    this.load.svg('dream-page', dreamPageUrl, { width: 2048, height: 1024 });
+    this.load.svg('armor-plate', armorPlateUrl, { width: 512, height: 256 });
+    for (const [key, url] of ENEMY_FILES) {
+      this.load.svg(key, url, { width: 512, height: 512 });
+    }
   }
 
   create(): void {
-    const keys = ['schoolyard', 'leaf-shade', 'minh-body', 'minh-arm', 'phoenix-branch'];
+    const keys = [
+      ...['schoolyard', 'leaf-shade', 'minh-body', 'minh-arm', 'phoenix-branch', 'dream-page', 'armor-plate'],
+      ...ENEMY_FILES.map(([key]) => key),
+    ];
     if (!keys.every((key) => this.textures.exists(key))) {
       // Art that arrives but cannot be decoded raises no FILE_LOAD_ERROR.
       this.#events.onFailed();
@@ -109,6 +133,17 @@ export class SchoolyardScene extends Phaser.Scene {
     this.#layout();
     this.#startAmbient();
     this.#events.onReady();
+  }
+
+  /** The yard waits unseen and untouched. Goes through the scene's own queue, as Phaser asks. */
+  enterBattle(): void {
+    this.scene.launch('battle');
+    this.scene.sleep();
+  }
+
+  leaveBattle(): void {
+    this.scene.stop('battle');
+    this.scene.wake();
   }
 
   setReducedMotion(reduced: boolean): void {

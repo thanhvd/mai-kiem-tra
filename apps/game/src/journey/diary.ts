@@ -1,6 +1,6 @@
 import type { GameContent } from '@mkt/content';
 import type { RunEvent, RunState } from '@mkt/core';
-import { JOURNEY } from '../strings.ts';
+import { BATTLE, JOURNEY } from '../strings.ts';
 import { cardText, messageOf, nameOf, optionLabel } from './chapter.ts';
 import { combatText, gainText } from './describe.ts';
 
@@ -25,8 +25,19 @@ export function diaryOf(content: GameContent, run: RunState): readonly DiaryEntr
   const entries: DiaryEntry[] = [];
   let day = 1;
   /** Totals of the battle turn being read. Null between turns. */
-  let turn: { dealt: number; absorbed: number; taken: number; healed: number } | null = null;
+  let turn: {
+    dealt: number;
+    absorbed: number;
+    taken: number;
+    healed: number;
+    /** What made the totals what they are, in the order it happened. */
+    readonly notes: string[];
+    /** The page that was turned, with the armor behind it. */
+    flipped: string | null;
+  } | null = null;
   let turnsPlayed = 0;
+  let enemyName = '';
+  let armorBreakHits = 0;
   /** Followed through the journal, because the last hit may be worth more than what was left. */
   let hp = run.maxHp;
   let enemyHp = 0;
@@ -69,10 +80,20 @@ export function diaryOf(content: GameContent, run: RunState): readonly DiaryEntr
       case 'battle_started':
         turnsPlayed = 0;
         enemyHp = content.catalog.enemies.find((enemy) => enemy.id === event.enemyId)?.hp ?? 0;
-        write(JOURNEY.battleStarted(nameOf(content, 'enemies', event.enemyId)));
+        enemyName = nameOf(content, 'enemies', event.enemyId);
+        armorBreakHits = 0;
+        write(JOURNEY.battleStarted(enemyName));
         break;
       case 'battle_turn_started':
-        turn = { dealt: 0, absorbed: 0, taken: 0, healed: 0 };
+        turn = { dealt: 0, absorbed: 0, taken: 0, healed: 0, notes: [], flipped: null };
+        break;
+      case 'enemy_shielded':
+        turn?.notes.push(BATTLE.noteShield(event.shield));
+        break;
+      case 'enemy_phase_changed':
+        if (turn) {
+          turn.flipped = BATTLE.flipped(enemyName, event.armor);
+        }
         break;
       case 'student_healed':
         hp = event.hp;
@@ -83,15 +104,28 @@ export function diaryOf(content: GameContent, run: RunState): readonly DiaryEntr
         }
         break;
       case 'enemy_damaged':
+        if (event.brokeArmor) {
+          armorBreakHits -= 1;
+        }
         if (turn) {
-          turn.dealt += enemyHp - event.enemyHp;
+          const dealt = enemyHp - event.enemyHp;
+          turn.dealt += dealt;
           turn.absorbed += event.absorbed;
+          turn.notes.push(
+            ...(event.by === 'extra_hit' ? [BATTLE.noteExtraHit(dealt)] : []),
+            ...(event.by === 'counter' ? [BATTLE.noteCounter(dealt)] : []),
+            ...(event.critical ? [BATTLE.noteCritical] : []),
+            ...(event.brokeArmor ? [BATTLE.notePierced(armorBreakHits)] : []),
+          );
         }
         enemyHp = event.enemyHp;
         break;
       case 'student_damaged':
         if (turn) {
           turn.taken += hp - event.hp;
+          if (event.heavy) {
+            turn.notes.push(BATTLE.noteHeavy);
+          }
         }
         hp = event.hp;
         break;
@@ -99,11 +133,16 @@ export function diaryOf(content: GameContent, run: RunState): readonly DiaryEntr
         turnsPlayed = event.turn;
         if (turn) {
           addGain(JOURNEY.battleTurn(event.turn, turn));
+          if (turn.notes.length > 0) {
+            addGain(BATTLE.turnNotes(event.turn, turn.notes));
+          }
+          addGain(turn.flipped);
         }
         turn = null;
         break;
       case 'armor_break_gained':
-        addGain(JOURNEY.armorBreak(event.hits));
+        armorBreakHits = event.hits;
+        addGain(BATTLE.armorBreak(event.hits));
         break;
       case 'revive_offered':
         write(JOURNEY.exhausted);
@@ -138,8 +177,6 @@ export function diaryOf(content: GameContent, run: RunState): readonly DiaryEntr
       }
       case 'run_started':
       case 'question_opened':
-      case 'enemy_shielded':
-      case 'enemy_phase_changed':
       case 'skills_offered':
       case 'run_finished':
         break;
@@ -152,4 +189,18 @@ export function diaryOf(content: GameContent, run: RunState): readonly DiaryEntr
     });
   }
   return entries;
+}
+
+/** The run as it was told before the last command. Keeps a result out of sight while it plays. */
+export function withoutLastStep(run: RunState): RunState {
+  return { ...run, journal: run.journal.slice(0, -1) };
+}
+
+/** Only what the last command added, for a place that has no room for the whole diary. */
+export function latestLines(content: GameContent, run: RunState): readonly string[] {
+  const told = new Map(diaryOf(content, withoutLastStep(run)).map((entry) => [entry.id, entry]));
+  return diaryOf(content, run).flatMap(({ id, text, gains }) => {
+    const before = told.get(id);
+    return before ? gains.slice(before.gains.length) : [text, ...gains];
+  });
 }

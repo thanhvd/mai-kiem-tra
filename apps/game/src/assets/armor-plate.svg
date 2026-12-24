@@ -1,0 +1,14 @@
+<!-- Placeholder, hand written for T09. Armor of the second page, made of rulers. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 128">
+  <g stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round">
+    <path d="M10 14H246V56H10Z" fill="#8fa6c9"/>
+    <path d="M22 66H234V112H22Z" fill="#b7c8e2"/>
+  </g>
+  <path d="M34 14V32M58 14V26M82 14V32M106 14V26M130 14V32M154 14V26M178 14V32M202 14V26M226 14V32M46 66V84M70 66V78M94 66V84M118 66V78M142 66V84M166 66V78M190 66V84M214 66V78" stroke="#1c2b4a" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#fffdf5" stroke="#1c2b4a" stroke-width="4">
+    <circle cx="26" cy="42" r="6"/>
+    <circle cx="230" cy="42" r="6"/>
+    <circle cx="38" cy="98" r="6"/>
+    <circle cx="218" cy="98" r="6"/>
+  </g>
+</svg>

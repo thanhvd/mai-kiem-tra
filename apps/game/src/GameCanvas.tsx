@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { BattleStage } from './phaser/battle-scene.ts';
 import type { GameHandle } from './phaser/create-game.ts';
 
 export type SceneStatus = 'loading' | 'ready' | 'failed';
@@ -7,6 +8,8 @@ interface GameCanvasProps {
   readonly status: SceneStatus;
   /** Number of greetings so far. Each increase plays the reaction once. */
   readonly greetings: number;
+  /** Null while there is no battle on screen. */
+  readonly battle: BattleStage | null;
   /** Must be referentially stable, otherwise the canvas is recreated. */
   readonly onStatusChange: (status: SceneStatus) => void;
   /** Must be referentially stable, otherwise the canvas is recreated. */
@@ -16,9 +19,9 @@ interface GameCanvasProps {
 /**
  * Hosts the Phaser canvas. It is decorative for assistive technology, since the
  * same action exists as a DOM button. `data-reaction` is the last greeting that
- * the scene really showed.
+ * the scene really showed, and `data-beat` the last step of a battle.
  */
-export function GameCanvas({ status, greetings, onStatusChange, onMinhTapped }: GameCanvasProps) {
+export function GameCanvas({ status, greetings, battle, onStatusChange, onMinhTapped }: GameCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<GameHandle | null>(null);
   const shownRef = useRef(0);
@@ -50,6 +53,9 @@ export function GameCanvas({ status, greetings, onStatusChange, onMinhTapped }: 
             report('failed');
           },
           onMinhTapped,
+          onBeatShown: ({ key, event }) => {
+            host.dataset['beat'] = `${key} ${event.type}`;
+          },
         });
       } catch {
         report('failed');
@@ -71,6 +77,12 @@ export function GameCanvas({ status, greetings, onStatusChange, onMinhTapped }: 
       hostRef.current.dataset['reaction'] = String(greetings);
     }
   }, [greetings, status]);
+
+  useEffect(() => {
+    if (status === 'ready') {
+      gameRef.current?.showBattle(battle);
+    }
+  }, [battle, status]);
 
   return <div ref={hostRef} className="scene-canvas" aria-hidden="true" data-scene={status} />;
 }

@@ -114,7 +114,6 @@ export const JOURNEY = {
     exhausted: (enemy: string) => `Bạn thua ${enemy} vì hết tinh thần.`,
     out_of_turns: (enemy: string) => `Bạn thua ${enemy} vì hết lượt đánh.`,
   },
-  armorBreak: (hits: number) => `${String(hits)} đòn tới xuyên giáp`,
   exhausted: 'Bạn hết sạch tinh thần.',
   revived: (hp: number) => `Bạn uống sữa, tinh thần về ${String(hp)}.`,
   skillGained: (name: string) => `Bạn nhận “${name}”.`,
@@ -149,7 +148,62 @@ export const JOURNEY = {
   refused: 'Lựa chọn này chưa dùng được. Tiến trình của bạn không đổi.',
 } as const;
 
-export const SAVE_ERROR_TEXT:Record<SaveErrorCode, string> = {
+/** The battle screen. */
+export const BATTLE = {
+  skip: 'Bỏ qua hiệu ứng',
+  pause: 'Tạm dừng',
+  paused: 'Trận đấu tạm dừng.',
+  speedLabel: { 1: 'Hiệu ứng ×1', 2: 'Hiệu ứng ×2', off: 'Hiệu ứng tắt' },
+  diary: 'Nhật ký',
+  skills: 'Kỹ năng',
+  skillsTitle: 'Kỹ năng đang có',
+  noSkills: 'Chưa có kỹ năng nào.',
+  held: (name: string, count: number) => (count === 1 ? name : `${name} ×${String(count)}`),
+
+  armor: (armor: number) => `Giáp ${String(armor)}`,
+  armorBreak: (hits: number) => `${String(hits)} đòn tới xuyên giáp`,
+  heavyNext: (bonus: number) => `Coi chừng: lượt tới có đòn mạnh, thêm ${String(bonus)} sát thương!`,
+  heavyAt: (turn: number) => `Đòn mạnh ở lượt ${String(turn)}`,
+
+  captionHeal: (amount: number) => `+${String(amount)} tinh thần`,
+  captionShield: (shield: number) => `Dựng khiên ${String(shield)}`,
+  captionHit: (
+    {
+      by,
+      critical,
+      brokeArmor,
+      absorbed,
+    }: {
+      readonly by: 'main_hit' | 'extra_hit' | 'counter';
+      readonly critical: boolean;
+      readonly brokeArmor: boolean;
+      readonly absorbed: number;
+    },
+    dealt: number,
+  ) =>
+    [
+      ...(by === 'extra_hit' ? ['Đòn thêm!'] : by === 'counter' ? ['Phản đòn!'] : []),
+      ...(critical ? ['Chí mạng!'] : []),
+      ...(brokeArmor ? ['Xuyên giáp!'] : []),
+      `Gây ${String(dealt)}${absorbed > 0 ? `, khiên đỡ ${String(absorbed)}` : ''}`,
+    ].join(' '),
+  captionFlip: (armor: number) => `Lật sang trang hai! Giáp ${String(armor)}`,
+  captionStrike: (heavy: boolean, lost: number) => `${heavy ? 'Đòn mạnh! ' : ''}Mất ${String(lost)}`,
+  captionEnd: { won: 'Thắng rồi!', exhausted: 'Hết tinh thần…', out_of_turns: 'Hết lượt đánh…' },
+
+  /** Diary lines below the totals of a turn. */
+  turnNotes: (turn: number, notes: readonly string[]) => `Lượt ${String(turn)}: ${notes.join(', ')}`,
+  noteShield: (shield: number) => `đối thủ dựng khiên ${String(shield)}`,
+  noteCritical: 'có chí mạng',
+  noteExtraHit: (dealt: number) => `đòn thêm gây ${String(dealt)}`,
+  noteCounter: (dealt: number) => `phản đòn gây ${String(dealt)}`,
+  notePierced: (left: number) => `xuyên giáp, còn ${String(left)} đòn xuyên giáp`,
+  noteHeavy: 'chịu đòn mạnh',
+  flipped: (enemy: string, armor: number) =>
+    `${enemy} lật sang trang hai, lộ giáp ${String(armor)}. Sức mỗi đòn của bạn giảm ${String(armor)}.`,
+} as const;
+
+export const SAVE_ERROR_TEXT: Record<SaveErrorCode, string> = {
   storage_unavailable: 'Chưa mở được chỗ lưu trên máy. Cậu vẫn chơi được, nhưng lần này chưa lưu.',
   storage_full: 'Máy hết chỗ trống nên chưa lưu được. Bản lưu trước vẫn còn.',
   storage_failed: 'Chưa lưu hoặc đọc được dữ liệu. Bản lưu trước không bị thay đổi.',

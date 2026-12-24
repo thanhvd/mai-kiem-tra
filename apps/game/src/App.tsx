@@ -1,7 +1,10 @@
 import type { GameContent } from '@mkt/content';
 import type { Result } from '@mkt/core';
 import type { PlatformError, RuntimePlatform } from '@mkt/platform';
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { captionOf } from './battle/caption.ts';
+import { NEXT_SPEED, useBattlePlayback } from './battle/use-battle-playback.ts';
+import type { BattleSpeed } from './battle/use-battle-playback.ts';
 import { GameCanvas } from './GameCanvas.tsx';
 import type { SceneStatus } from './GameCanvas.tsx';
 import { DayScreen } from './journey/DayScreen.tsx';
@@ -55,6 +58,8 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
   const [greetings, setGreetings] = useState(0);
   const [screen, setScreen] = useState<'yard' | 'map' | 'day'>('yard');
   const [auto, setAuto] = useState(false);
+  const [speed, setSpeed] = useState<BattleSpeed>(1);
+  const [paused, setPaused] = useState(false);
   const focused = useAppFocus();
   const yardRef = useRef<HTMLElement>(null);
   useFocusWhenLost(yardRef, screen, false);
@@ -90,6 +95,27 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
   const { status, problem, profile } = journeyState;
   const run = profile?.run ?? null;
   const isRunOpen = run !== null && run.phase.kind !== 'finished';
+
+  const isHeld = paused || !focused;
+  const dayRun = screen === 'day' ? run : null;
+  const playback = useBattlePlayback(content, dayRun, speed, isHeld, problem?.kind !== 'moved');
+  const { beat, view } = playback;
+  if (paused && !beat && run?.phase.kind !== 'battle') {
+    // The pause button is gone with the battle, so it must not hold the next one.
+    setPaused(false);
+  }
+  const revision = run?.revision ?? 0;
+  const battle = useMemo(
+    () =>
+      view && {
+        key: beat?.key ?? `still.${String(revision)}`,
+        view,
+        beat,
+        rate: speed === 'off' ? 1 : speed,
+        isHeld,
+      },
+    [view, beat, revision, speed, isHeld],
+  );
 
   const yard = (
     <div className="panel">
@@ -151,10 +177,17 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
         <GameCanvas
           status={scene}
           greetings={greetings}
+          battle={battle}
           onStatusChange={onSceneChange}
           onMinhTapped={greet}
         />
-        {screen === 'day' && isRunOpen && (
+        {/* The diary says the same once the turn is over, so it is not announced twice. */}
+        {beat && (
+          <p className="battle-caption" aria-hidden="true">
+            {captionOf(content, beat)}
+          </p>
+        )}
+        {screen === 'day' && (isRunOpen || beat) && (
           <button
             type="button"
             className="secondary-action map-button"
@@ -177,9 +210,16 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
           run={run}
           auto={auto}
           focused={focused}
+          playback={playback}
+          speed={speed}
+          paused={paused}
           onToggleAuto={() => {
             setAuto((on) => !on);
           }}
+          onNextSpeed={() => {
+            setSpeed((now) => NEXT_SPEED[now]);
+          }}
+          onPause={setPaused}
           onLeave={openYard}
         />
       ) : (

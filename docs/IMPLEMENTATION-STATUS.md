@@ -2,10 +2,10 @@
 
 Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator cập nhật.
 
-- **Phiên và revision:** T08, sửa CI lượt 1 trên SHA `12dde26`, thay đổi chưa commit. Trình điều phối Python commit sau phiên.
+- **Phiên và revision:** T09 trên nền `aefd3ae`, thay đổi chưa commit. Trình điều phối Python commit sau phiên.
 - **Phase:** P0 chưa đạt vì còn thiếu bằng chứng máy thật của T03. P1 và P2 làm trước theo ngoại lệ bên dưới.
-- **Đang làm / đang review:** không có. Việc đầu tiên phiên tới là T09.
-- **Lệnh đã xác minh ở phiên T08:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS) và `npm run test:e2e`. Mức CI là `balance`, chưa gồm `test:e2e` và build native. Build native chạy lần cuối ở T03.
+- **Đang làm / đang review:** không có. Việc đầu tiên phiên tới là T10.
+- **Lệnh đã xác minh ở phiên T09:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS) và `npm run test:e2e`. Mức CI là `balance`, chưa gồm `test:e2e` và build native. Build native chạy lần cuối ở T03.
 - **Nền tảng:** web chạy trên Chromium headless. iOS mới biên dịch cho Simulator, chưa mở app. Android chưa build được. Chưa thử Safari và máy thật.
 - **Ngoại lệ do chủ dự án cho phép:** được làm trước phần kỹ thuật khả thi của phase sau khi còn chờ nghiệm thu, máy thật, quyền tài sản hoặc người thử. Ngoại lệ không công nhận phase đạt.
 
@@ -19,7 +19,7 @@ Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator 
 | P1 | T06 | DONE | mkt-gameplay | Không có. GitHub CI chưa chạy. Mới kiểm ở mức engine, màn trận thật ở T09 | T06-A, T06-B ở mục bằng chứng. `packages/core/src/combat/`, `tools/balance/`, `tests/core/t06-independent.test.ts` |
 | P1 | T07 | DONE | mkt-platform | Không có. GitHub CI chưa chạy. Mới kiểm trên Node, chưa thử trình duyệt, Android, iOS. Màn hình chưa dùng, nối ở T08 | T07-A, T07-B ở mục bằng chứng. `packages/core/src/profile/`, `packages/platform/src/save/`, `tests/platform/` |
 | P2 | T08 | DONE | mkt-ui | Không có. GitHub CI thất bại ở `12dde26` vì một test quá giờ, đã sửa, chờ chạy lại. Safari và máy thật chưa chạy. Chưa có câu hỏi (T10) và hoạt cảnh trận (T09) | T08-A, T08-B ở mục bằng chứng. `apps/game/src/journey/`, `tests/journey/`, `tests/e2e/t08-*.spec.ts` |
-| P2 | T09 | TODO | mkt-ui | — | — |
+| P2 | T09 | DONE | mkt-ui | Không có. GitHub CI, Safari và máy thật chưa chạy. Hình trận là hình tạm, chờ duyệt. Câu tiếng Anh trong trận chờ T10 | T09-A, T09-B ở mục bằng chứng. `apps/game/src/battle/`, `apps/game/src/phaser/battle-scene.ts`, `tests/journey/t09-*.test.ts`, `tests/e2e/t09-*.spec.ts` |
 | P2 | T10 | TODO | mkt-content | — | — |
 | P2 | T11 | TODO | mkt-ui | — | — |
 | P2 | T12 | TODO | mkt-qa | — | — |
@@ -281,6 +281,44 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 - T17: chuỗi giao diện vẫn ở `apps/game/src/strings.ts`, chưa chuyển sang content như T04 ghi. Làm khi thêm ngôn ngữ thứ hai.
 - T22: chưa đo thời gian lưu trên máy yếu. Thử khoảng 350 ms có chặn đủ chạm đúp trên máy thật không.
 
+## T09 · Hiển thị trận đấu
+
+**Đã làm**
+
+- Trận thường, Chuông reo và boss có cảnh Phaser riêng trên cùng một canvas: đối thủ, đòn đánh, khiên, giáp và trang giấy lật.
+- `apps/game/src/battle/beats.ts` chia kết quả core đã lưu thành từng nhịp để diễn. Phần này chỉ đọc, không gửi lệnh, nên tốc độ, tạm dừng hay bỏ qua không đổi được kết quả.
+- Trong trận có hiệu ứng ×1, ×2, tắt, nút tạm dừng, nút "Bỏ qua hiệu ứng" và danh sách kỹ năng đang có. Có báo trước lượt có đòn mạnh.
+- Gặp boss thì cảnh lớn hơn và nhật ký gập lại thành ngăn kéo. Màn hồi sức mở lại nhật ký đầy đủ.
+- Nhật ký ghi thêm lật trang và giáp, đòn xuyên giáp, chí mạng, đòn thêm, phản đòn, khiên và đòn mạnh. Kết quả chỉ hiện sau khi đã diễn xong.
+- Mở lại app, sang Bản đồ rồi quay lại, hoặc nhận lượt từ tab khác thì hiện thẳng kết quả, không diễn lại.
+- Thêm 7 SVG tạm, đã ghi trong `ASSETS.md`. Không thêm thư viện, không đổi core, nội dung hay bản lưu.
+
+**Lỗi do QA, reviewer và Orchestrator tìm ra, đã sửa**
+
+- Hình đổi trước khi đòn chạm: đối thủ ngã hoặc khiên mất sớm.
+- Đổi tốc độ hoặc tạm dừng giữa lúc lật trang làm hoạt cảnh cụt hoặc nhảy cóc.
+- Tạm dừng ở cuối trận còn dính sang trận sau. Mở Bản đồ giữa trận thì mất tạm dừng.
+- Lượt đánh của tab khác bị diễn lại. Nhật ký boss không mở được ở màn hồi sức.
+- Tay boss bị cắt ở mép màn dọc. Chữ 200% trên 320×568 che mất HP boss, nên EXP được ẩn trong trận.
+
+**Giả định đã chọn**
+
+- Plan yêu cầu boss lần đầu luôn cho xem lật trang hoặc bỏ qua. Tắt hiệu ứng được tính là chủ động bỏ qua, khi đó chỉ có dòng nhật ký và hình mặt sau.
+- Chỉ boss gập nhật ký. Chuông reo giữ nhật ký như trận thường.
+- Bật giảm chuyển động thì hình đứng yên, vẫn hiện từng bước bằng chữ.
+- Tốc độ và Tự đi chưa được lưu, mở lại app thì về ×1.
+
+**Để lại cho ticket sau**
+
+- T10: nối nút mở câu tiếng Anh trong trận boss. Phần diễn phá giáp đã có, mới kiểm bằng câu hỏi fixture.
+- T11: hoạt cảnh hồi sức và thua còn tối thiểu.
+- T11: `test:e2e` nay có 103 test, dài khoảng 10 phút. Cần rút gọn hoặc chia nhỏ khi nâng mức CI lên `e2e`.
+- T17: đối thủ mới phải khai báo hình ở `ENEMY_ART`, nếu không sẽ hiện hình Giấy nháp.
+- T21: một hình trận hỏng làm cả khung cảnh báo lỗi. Trận vẫn chơi được bằng chữ.
+- T22: đo FPS, bộ nhớ sau 20 lần vào ra trận, ẩn app rất ngắn giữa hoạt cảnh, và trình đọc màn hình khi mở nhật ký.
+- Trận chưa có âm thanh.
+- Tab A đang tạm dừng mà tab B chơi sang trận khác thì tab A vẫn ở trạng thái tạm dừng. Bấm lại là hết.
+
 ## Bằng chứng OpenSpec
 
 | Mã | Lệnh hoặc cách thử | Kết quả | Môi trường | Phần còn thiếu |
@@ -301,15 +339,21 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 | T07-B | Cùng lệnh. Làm hỏng từng lần ghi theo bốn kiểu, tắt tiến trình bằng SIGKILL, bản lưu bị cắt, nâng schema lỗi ở từng bước, nhiều phiên xen kẽ ngẫu nhiên | PASS. Phục hồi bản tốt, gửi lại cùng ID ra đúng trạng thái, giữ nguyên thứ tự đáp án và RNG | Như trên. Bản nâng schema là fixture vì game chưa có migration thật | Trình duyệt, plugin SQLite, máy thật, mất điện. GitHub CI: NOT_RUN |
 | T08-A | `npm run test -- tests/journey`: so trạng thái trước và sau D8 ở mọi lượt tới được, 60 seed × 2 bạn × 3 nhánh. `npm run test:e2e -- t08`: bấm thật cả ba nhánh từ ngày 1 đến nhận thưởng | PASS. Đúng 20 EXP, 15 tinh thần (không vượt mức đầy) hoặc manh mối trang hai, không có tác dụng phụ | Vitest và Chromium headless, macOS cục bộ, seed ghim sẵn trong E2E | Safari, máy thật. GitHub CI: FAIL ở `12dde26` (test quá giờ), bản sửa NOT_RUN |
 | T08-B | Cùng lệnh: D9 ở 80 và 100 EXP, mọi lượt tới được D9 trong 60 seed × 3 nhánh | PASS. Luôn đủ ba kỹ năng, cả ba đều dẫn tới D10 | Như trên | Như trên |
+| T09-A | `npm run test -- tests/journey`: 40 seed, trạng thái sau nhịp cuối trùng core. Thêm 12 seed × 2 bạn × 3 kỹ năng, số trong nhật ký và chú thích khớp bản lưu. `npm run test:e2e -- t09`: chơi đủ bốn đối thủ, đếm nhịp đã hiện trên canvas | PASS. Trang lật đúng một lần, nhật ký có một dòng "lộ giáp 7" | Vitest và Chromium headless, macOS cục bộ, seed ghim sẵn trong E2E | Safari, máy thật, duyệt hình. GitHub CI: NOT_RUN |
+| T09-B | Cùng lệnh. Chơi boss từ cùng một bản lưu ở ×1, ×2, tắt và bỏ qua. Đổi tốc độ, tạm dừng, bỏ qua, tải lại đúng lúc trang đang lật. Chạm đúp, lưu lỗi rồi "Lưu lại" | PASS. Bản lưu cuối trùng nhau, sổ thưởng có một dòng +150 xu | Như trên | Như trên |
 | QA02 | `t07-independent.test.ts`: trả lời sai rồi đúng, mở lại giữa các lần, A1 và A2 | PASS phần lưu. Mỗi câu một kết quả, không thêm thưởng | Như trên | Đóng app khi đang hiện giải thích: T10 |
 | QA05 | `t07-independent.test.ts`: SIGKILL ở 5 điểm (rút thẻ, mở câu, mời hồi sức, đã hồi sức, nhận thưởng) × 5 thời điểm | PASS phần này. Không mất lệnh đã xác nhận, chơi tiếp ra cùng kết cục | Tiến trình Node với SQLite, không phải máy thật | 5 lần mỗi điểm trên web, Android, iOS |
 | QA12 | `t07-independent.test.ts`: 21 file sai phiên bản, sai xu, bị cắt, thêm quyền mua hoặc điểm xếp hạng | PASS phần đọc file. Có mã lý do, bản đang dùng không đổi | Như trên | Màn nhập file: T21 |
-| QA03 | Theo T06-A | PASS phần engine | Như trên | Chỉ một hoạt cảnh lật trang trên màn thật: T09 |
+| QA03 | Theo T06-A. T09 thêm `t09-battle.test.ts`: 301, 300, 299 HP ngay trước đòn thêm, và hai đòn xuyên giáp | PASS phần engine và phần hiển thị | Như trên. HP và câu hỏi là fixture | Trả lời câu thật trên màn trận: T10 |
 | QA04 | `battle.test.ts` và `t06-independent.test.ts`: HP về 0 ở lượt 11, uống sữa, hết lượt 12 | PASS phần engine. Sữa dùng một lần mỗi chương, lý do thua là hết lượt | Như trên | Màn hồi sức và màn thua: T11 |
-| QA08 | Phần engine theo T05-B. T08 thêm `tests/journey/`: chơi 60 seed bằng nút bấm và bằng Tự đi | PASS phần này. Hai cách cho cùng trạng thái, nhật ký và thưởng | Như trên | ×2 và tắt hoạt cảnh trên màn trận thật (T09): NOT_RUN |
+| QA08 | Phần engine theo T05-B. T08 thêm `tests/journey/`: chơi 60 seed bằng nút bấm và bằng Tự đi | PASS phần này. Hai cách cho cùng trạng thái, nhật ký và thưởng. Màn trận ở ×1, ×2 và tắt cũng vậy, theo T09-B | Như trên | Android, iOS và máy thật |
 | QA01 | Phần C3: duyệt dữ liệu ở T04, chơi hết chương trên Chromium ở T08, bỏ qua mọi câu tiếng Anh | PASS phần này. Tới hết chương, đủ cờ bắt buộc, không ghi câu sai nào | Như trên | C1, C2 (T17). Chạy riêng cho A1 và A2 khi có câu hỏi (T10) |
 | QA05, QA06 | Phần lưu và mở lại của T03-B | PASS phần này trên web | Như trên | Rút thẻ, câu hỏi, hồi sức, nhận thưởng và sổ tay chưa có. Chưa thử Android và iOS |
 | QA09 | Phần màn nhỏ và chữ lớn, theo T02-B | PASS phần này | Như trên | Đổi A1/A2, chỉnh giờ máy, đáp án và nút bỏ qua chưa có tính năng để thử |
+
+**Kết quả T09 trên bản cuối.** `ci.mjs` mức `balance` đạt với 711 test. `test:e2e` đạt 103/103. Sau đó chỉ sửa file này và `tasks.md`. Tạm đưa hai lỗi về tạm dừng trở lại thì hai ca test tương ứng đỏ đúng như mong đợi.
+
+**Agent đã chạy ở T09.** Orchestrator viết mã, hình SVG và test, `mkt-ui` và `mkt-art-audio` không được gọi. `mkt-qa` kiểm độc lập và viết hai file `t09-independent`, để lại một ca đỏ (tay boss bị cắt). `mkt-reviewer` review ba vòng: hai vòng đầu yêu cầu sửa, vòng ba đồng ý tích hợp với điều kiện CI và E2E đạt, cả hai đã đạt. Orchestrator thêm một phép kiểm vào test của QA.
 
 **Sửa CI của T08, lượt 1.** Run 51544056078 thất bại: 675 test đạt, một ca T08-A quá giới hạn 5 giây.
 
@@ -361,7 +405,7 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 1. Chạy `npm audit` để xác nhận kết quả 0 lỗ hổng ở phiên T02. Không chạy `npm audit fix --force`.
 2. Có nâng Node lên bản vá 24 mới hơn không. Nếu có, sửa cùng lúc `.node-version`, `engines` và `packageManager`.
 3. Có thêm `.npmrc` chứa `engine-strict=true` không.
-4. Duyệt nguồn và giấy phép 5 SVG tạm trong `apps/game/src/assets/ASSETS.md`, hoặc thay bằng mỹ thuật chính thức trước T20.
+4. Duyệt nguồn và giấy phép 12 SVG tạm (5 của T02, 7 của T09) trong `apps/game/src/assets/ASSETS.md`, hoặc thay bằng mỹ thuật chính thức trước T20.
 5. Mở bản web, nghe tiếng chào và xem hình Minh có đúng hướng mỹ thuật không.
 6. T03: cài JDK 21, kiểm Android SDK có platform 37, rồi chạy `ci:android` với `JAVA_HOME` trỏ tới JDK đó.
 7. T03: thử trên một máy Android và một iPhone, điền phiếu trong `docs/T03-DEVICE-TRIAL.md`.
@@ -373,10 +417,14 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 13. T06: Giấy nháp trung bình 2,81 lượt và Chuông reo 5,92 lượt với chỉ số gốc, hơi dưới mục tiêu 3–5 và 6–9 của mục 04. Có tăng HP hai đối thủ này không? Hiện giữ số của mục 05.
 14. T06: Vững tâm với Lan chỉ qua chương 8% khi bỏ qua tiếng Anh. Giữ đến T16 hay chỉnh trước khi cho người chơi thử ở T12?
 15. T08: Tự đi có được tự bỏ qua câu tiếng Anh sau 8 giây không, hay phải dừng chờ? Bản này tự bỏ qua. Nên chốt trước T10.
+16. T09: tắt hiệu ứng có được bỏ luôn cảnh lật trang ở lần đầu gặp boss không? Bản này có. Nên chốt trước T12.
+17. T09: xem trận trên bản web và cho biết nhịp ×1 có hợp không (một lượt khoảng 1,3 giây, lật trang 1,6 giây).
 
 ## Bàn giao phiên
 
-Không có file dở. Kiểm lại T08 bằng `node .github/scripts/ci.mjs` và `npm run test:e2e`, hoặc nhanh hơn là `npm run test -- tests/journey` và `npm run test:e2e -- t08`. Xem trực tiếp bằng `npm run dev`. Ảnh chụp nằm ở `test-results/` (không đưa vào Git). Quay lui T08 bằng cách revert commit T08. Bản lưu chương trên trình duyệt khi đó còn nguyên nhưng không màn nào dùng.
+Không có file dở. Kiểm lại T09 bằng `node .github/scripts/ci.mjs` và `npm run test:e2e`, hoặc nhanh hơn là `npm run test -- tests/journey` và `npm run test:e2e -- t09`. Xem trực tiếp bằng `npm run dev`. Quay lui T09 bằng cách revert commit T09, bản lưu không bị ảnh hưởng.
+
+Kiểm lại T08 bằng `node .github/scripts/ci.mjs` và `npm run test:e2e`, hoặc nhanh hơn là `npm run test -- tests/journey` và `npm run test:e2e -- t08`. Xem trực tiếp bằng `npm run dev`. Ảnh chụp nằm ở `test-results/` (không đưa vào Git). Quay lui T08 bằng cách revert commit T08. Bản lưu chương trên trình duyệt khi đó còn nguyên nhưng không màn nào dùng.
 
 Kiểm lại T07 bằng `node .github/scripts/ci.mjs`, hoặc nhanh hơn là `npm run test -- tests/platform tests/core/t07-profile.test.ts` (khoảng 32 giây). Quay lui T07 bằng cách revert commit T07. Chưa có màn hình nào dùng bản lưu này. `tests/platform/t07-probe.test.ts` là file thăm dò của `mkt-qa`, lệnh xóa bị từ chối quyền nên được viết lại thành một test. Có thể đổi tên.
 

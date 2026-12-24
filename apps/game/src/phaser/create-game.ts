@@ -1,20 +1,30 @@
 import * as Phaser from 'phaser';
+import type { Beat } from '../battle/beats.ts';
+import { BattleScene } from './battle-scene.ts';
+import type { BattleStage } from './battle-scene.ts';
 import { SchoolyardScene } from './schoolyard-scene.ts';
 import type { SchoolyardEvents } from './schoolyard-scene.ts';
 
 /** Sharper than this costs fill rate without a visible gain on phones. */
 const MAX_PIXEL_RATIO = 2;
-/** The art is about 14 kB. A slower load still replaces the error once it is ready. */
+/** The art is about 25 kB. A slower load still replaces the error once it is ready. */
 const LOAD_TIMEOUT_MS = 10_000;
 
 export interface GameHandle {
   /** Plays the greeting. Returns false when the scene cannot show it yet. */
   greet(): boolean;
+  /** Shows the battle instead of the yard, or the yard again for null. Call once the game is ready. */
+  showBattle(stage: BattleStage | null): void;
   destroy(): void;
 }
 
+export interface GameEvents extends SchoolyardEvents {
+  /** Each beat of a battle once, when it is on the canvas. */
+  readonly onBeatShown?: (beat: Beat) => void;
+}
+
 /** Starts the single game canvas inside `host`. CSS stretches it over the host. */
-export function createGame(host: HTMLElement, events: SchoolyardEvents): GameHandle {
+export function createGame(host: HTMLElement, events: GameEvents): GameHandle {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const measure = () => {
     const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
@@ -49,6 +59,8 @@ export function createGame(host: HTMLElement, events: SchoolyardEvents): GameHan
     },
     motion.matches,
   );
+  const battle = new BattleScene((beat) => events.onBeatShown?.(beat), motion.matches);
+  let isInBattle = false;
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: host,
@@ -60,7 +72,8 @@ export function createGame(host: HTMLElement, events: SchoolyardEvents): GameHan
     input: { keyboard: false, mouse: { preventDefaultWheel: false } },
     render: { mipmapFilter: 'LINEAR_MIPMAP_LINEAR' },
     scale: { mode: Phaser.Scale.NONE, ...measure() },
-    scene,
+    // Only the first one starts by itself.
+    scene: [scene, battle],
   });
 
   game.events.on(Phaser.Core.Events.PRE_STEP, fit);
@@ -70,11 +83,25 @@ export function createGame(host: HTMLElement, events: SchoolyardEvents): GameHan
   observer.observe(host);
   const onMotionChange = () => {
     scene.setReducedMotion(motion.matches);
+    battle.setReducedMotion(motion.matches);
   };
   motion.addEventListener('change', onMotionChange);
 
   return {
     greet: () => scene.greet(),
+    showBattle(stage) {
+      if (stage) {
+        battle.show(stage);
+      }
+      if ((stage !== null) !== isInBattle) {
+        isInBattle = stage !== null;
+        if (isInBattle) {
+          scene.enterBattle();
+        } else {
+          scene.leaveBattle();
+        }
+      }
+    },
     destroy() {
       clearTimeout(loadTimer);
       observer.disconnect();
