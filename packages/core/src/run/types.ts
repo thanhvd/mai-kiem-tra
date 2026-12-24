@@ -222,6 +222,8 @@ export interface RunState {
   readonly runId: string;
   readonly chapterId: string;
   readonly contentVersion: string;
+  /** Rules the run started with. It may go on under newer rules, but then no longer replays the same. */
+  readonly rulesVersion: number;
   readonly seed: number;
   readonly firstClear: boolean;
   readonly companionId: string | null;

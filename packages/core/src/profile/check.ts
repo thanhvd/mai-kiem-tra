@@ -1,0 +1,108 @@
+import type { DayNode } from '../chapter/definition.ts';
+import { battlePlayer, findDay, firstClearId } from '../run/flow.ts';
+import type { RunContext, RunError, RunPhase, RunState } from '../run/types.ts';
+import type { ProfileState } from './types.ts';
+
+/*
+ * Checks for a profile that comes from outside core, after its shape was validated.
+ * A profile made by applyProfileCommand passes all of them.
+ */
+
+/** What contradicts itself in the profile, for logs. Null when it is consistent. */
+export function findProfileProblem({ revision, coins, ledger, run }: ProfileState): string | null {
+  if (!areUnique(ledger.map(({ operationId }) => operationId))) {
+    return 'ledger: repeated operationId';
+  }
+  if (ledger.some(({ delta }) => delta < 0)) {
+    return 'ledger: negative delta';
+  }
+  if (coins !== ledger.reduce((sum, { delta }) => sum + delta, 0)) {
+    return 'coins: not the sum of the ledger';
+  }
+  if (!run) {
+    return null;
+  }
+  const { journal, reward, phase } = run;
+  if (run.revision >= revision) {
+    return 'run: newer than the profile';
+  }
+  if (journal.length !== run.revision + 1 || journal.some((entry, index) => entry.revision !== index)) {
+    return 'journal: missing or extra entries';
+  }
+  if (!areUnique(journal.map(({ commandId }) => commandId))) {
+    return 'journal: repeated commandId';
+  }
+  if (run.hp > run.maxHp) {
+    return 'run: hp above maxHp';
+  }
+  const isClearPaid = ledger.some(({ operationId }) => operationId === firstClearId(run.chapterId));
+  if (phase.kind !== 'finished' && run.firstClear && isClearPaid) {
+    return 'run: first clear was already paid';
+  }
+  if ((phase.kind === 'finished') !== (reward !== null)) {
+    return 'run: reward does not match the phase';
+  }
+  const paid = ledger.find(({ sourceId }) => sourceId === run.runId);
+  if (paid?.operationId !== reward?.operationId || paid?.delta !== reward?.coins || paid?.itemId !== reward?.itemId) {
+    return 'run: reward does not match the ledger';
+  }
+  return null;
+}
+
+/** Why this run cannot go on with this content. Null when it can. */
+export function findRunProblem(context: RunContext, run: RunState): RunError | null {
+  const { chapter, contentVersion, questions, battleRules } = context;
+  if (run.chapterId !== chapter.id || run.contentVersion !== contentVersion) {
+    return { code: 'content_mismatch', detail: `${run.chapterId}@${run.contentVersion}` };
+  }
+  const { phase } = run;
+  if (phase.kind === 'finished') {
+    return null;
+  }
+  const broken = (detail: string): RunError => ({ code: 'broken_content', detail });
+  const day = findDay(context, run.day);
+  if (!day) {
+    return broken(`${chapter.id} day ${String(run.day)}`);
+  }
+  const kind = nodeKind(phase);
+  if ('nodeId' in phase && !day.nodes.some((node) => node.id === phase.nodeId && node.kind === kind)) {
+    return broken(phase.nodeId);
+  }
+  if (phase.kind === 'card') {
+    const pool = chapter.pools.find(({ id }) => id === phase.poolId);
+    if (!pool || ![...pool.cards, pool.fallback].some(({ id }) => id === phase.cardId)) {
+      return broken(phase.cardId);
+    }
+  }
+  const question = 'question' in phase ? phase.question : null;
+  if (question && !questions.some(({ id }) => id === question.questionId)) {
+    return broken(question.questionId);
+  }
+  // Starting a battle is also how the rules tell whether they know every skill and the companion.
+  const enemyIds =
+    'battle' in phase
+      ? [phase.battle.enemyId]
+      : chapter.days.flatMap(({ nodes }) => nodes).flatMap((node) => (node.kind === 'battle' ? [node.enemyId] : []));
+  const unknown = enemyIds.find((enemyId) => battleRules.start(enemyId, battlePlayer(run)) === null);
+  return unknown === undefined ? null : broken(`battle against ${unknown}`);
+}
+
+/** The kind of node a phase waits in. Null for the phases before the day's first node. */
+function nodeKind({ kind }: RunPhase): DayNode['kind'] | null {
+  switch (kind) {
+    case 'card':
+      return 'draw';
+    case 'revive':
+      return 'battle';
+    case 'support_pick':
+    case 'support_swap':
+    case 'finished':
+      return null;
+    default:
+      return kind;
+  }
+}
+
+function areUnique(values: readonly string[]): boolean {
+  return new Set(values).size === values.length;
+}

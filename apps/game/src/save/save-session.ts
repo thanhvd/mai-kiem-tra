@@ -52,7 +52,7 @@ function parseSave(text: string | null): Result<number, { readonly code: 'save_u
 
 /**
  * Technical trial for T03: proves that one small record survives a restart on
- * every platform. T07 replaces it with versioned snapshots and a ledger.
+ * every platform. T08 replaces it with the profile session of @mkt/platform.
  */
 export function createSaveSession(store: KeyValueStore): SaveSession {
   const listeners = new Set<() => void>();

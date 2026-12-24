@@ -28,6 +28,9 @@ import type {
   RunState,
 } from './types.ts';
 
+/** Raise it when the same content, seed and commands would give another result. */
+export const RULES_VERSION = 1;
+
 type PhaseOf<K extends RunPhase['kind']> = Extract<RunPhase, { kind: K }>;
 type QuestionPhase = PhaseOf<'english' | 'battle'>;
 type NodeOf<K extends DayNode['kind']> = Extract<DayNode, { kind: K }>;
@@ -42,6 +45,7 @@ export function createRun(context: RunContext, newRun: NewRun): Result<CommandRe
     runId,
     chapterId: context.chapter.id,
     contentVersion: context.contentVersion,
+    rulesVersion: RULES_VERSION,
     seed,
     firstClear,
     companionId,

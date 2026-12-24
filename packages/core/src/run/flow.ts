@@ -256,11 +256,16 @@ export function finishRun(context: RunContext, progress: Progress, result: 'won'
   );
 }
 
+/** Same for every run, so the ledger can only accept it once. */
+export function firstClearId(chapterId: string): string {
+  return `first_clear:${chapterId}`;
+}
+
 function victoryReward({ chapter }: RunContext, { runId, firstClear }: RunState): RewardGrant {
   const { firstClearCoins, firstClearItemId, replayCoins } = chapter.rewards;
   if (firstClear) {
     return {
-      operationId: `first_clear:${chapter.id}`,
+      operationId: firstClearId(chapter.id),
       kind: 'first_clear',
       coins: firstClearCoins,
       itemId: firstClearItemId ?? null,
