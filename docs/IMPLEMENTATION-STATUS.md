@@ -2,7 +2,7 @@
 
 Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator cập nhật.
 
-- **Phiên và revision:** T11, sửa CI lượt 1, thay đổi chưa commit, nền là `d4209d0`. Trình điều phối Python commit sau phiên.
+- **Phiên và revision:** T11, sửa CI lượt 2, thay đổi chưa commit, nền là `7ea21c0`. Trình điều phối Python commit sau phiên.
 - **Phase:** P0 chưa đạt vì còn thiếu bằng chứng máy thật của T03. P1 và P2 làm trước theo ngoại lệ bên dưới.
 - **Đang làm / đang review:** không có. T10 chờ bốn tệp giọng đọc. Việc kế tiếp là T12, cần 5–8 người chơi thật.
 - **Lệnh đã xác minh ở phiên T11:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS). Mức CI là `e2e`, đã gồm `test:e2e`, chưa gồm build native. Build native chạy lần cuối ở T03.
@@ -21,7 +21,7 @@ Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator 
 | P2 | T08 | DONE | mkt-ui | Không có. GitHub CI thất bại ở `12dde26` vì một test quá giờ, đã sửa, chờ chạy lại. Safari và máy thật chưa chạy. Chưa có câu hỏi (T10) và hoạt cảnh trận (T09) | T08-A, T08-B ở mục bằng chứng. `apps/game/src/journey/`, `tests/journey/`, `tests/e2e/t08-*.spec.ts` |
 | P2 | T09 | DONE | mkt-ui | Không có. GitHub CI, Safari và máy thật chưa chạy. Hình trận là hình tạm, chờ duyệt. Câu tiếng Anh trong trận chờ T10 | T09-A, T09-B ở mục bằng chứng. `apps/game/src/battle/`, `apps/game/src/phaser/battle-scene.ts`, `tests/journey/t09-*.test.ts`, `tests/e2e/t09-*.spec.ts` |
 | P2 | T10 | BLOCKED | mkt-content | Chưa có 4 tệp giọng đọc: phiên không được cấp quyền chạy lệnh tạo. T10-A và T10-B đã đạt trên Chromium. 24 câu còn là nháp, duyệt ở T20. GitHub CI, Safari và máy thật chưa chạy | T10-A, T10-B ở mục bằng chứng. `packages/content/data/questions/`, `apps/game/src/journey/`, `tests/journey/t10-*.test.ts`, `tests/content/t10-questions.test.ts`, `tests/e2e/t10-*.spec.ts` |
-| P2 | T11 | DONE | mkt-ui | Không có. Làm theo ngoại lệ khi T10 còn BLOCKED vì bốn tệp giọng đọc. GitHub CI thất bại ở `d4209d0`, đã sửa và đạt ở máy, chờ chạy lại. Safari, Android, iOS và máy thật chưa chạy | T11-A, T11-B, QA04, QA05 ở mục bằng chứng. `apps/game/src/journey/`, `packages/core/src/run/`, `tests/journey/t11-*.test.ts`, `tests/e2e/t11-*.spec.ts` |
+| P2 | T11 | DONE | mkt-ui | Không có. Làm theo ngoại lệ khi T10 còn BLOCKED vì bốn tệp giọng đọc. GitHub CI thất bại ở `d4209d0` và `7ea21c0`. Ở lượt sau, mọi ca T11 đạt, còn đỏ hai ca T02-B. Đã sửa cách đo, chờ chạy lại, còn rủi ro quá giờ. Safari, Android, iOS và máy thật chưa chạy | T11-A, T11-B, QA04, QA05 ở mục bằng chứng. `apps/game/src/journey/`, `packages/core/src/run/`, `tests/journey/t11-*.test.ts`, `tests/e2e/t11-*.spec.ts` |
 | P2 | T12 | TODO | mkt-qa | — | — |
 | P3 | T13 | TODO | mkt-ui | — | — |
 | P3 | T14 | TODO | mkt-gameplay | — | — |
@@ -434,6 +434,18 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 - Đánh đổi: ở chữ 200% trên màn nhỏ, dòng chỉ số và nút chính chỉ to bằng khoảng 160% cỡ thường. Truyện, câu hỏi và chữ trong lựa chọn vẫn đủ 200%.
 - Còn lại: WebView không hỗ trợ container query vẫn chật như trước. Kiểm ở T22.
 
+**Sửa CI của T11, lượt 2.** Run 51595891449 (SHA `7ea21c0`): 136 ca E2E đạt, 2 ca đỏ. Đó là hai ca T02-B cuộn bằng ngón tay ở 320×568 và 568×320, chữ 200%, quá hạn 20 giây. Các lỗi còn lại của lượt 1 không tái diễn.
+
+- **Nguyên nhân: nghi vấn, chưa chứng minh trên GitHub.** Mỗi lần vuốt giả lập tốn khoảng 4 khung hình, cách đọc cũ tốn thêm khoảng 6. Khi khung hình chậm, tổng thời gian vượt 20 giây. Log CI chỉ có `Received: false`, không cho biết đã cuộn tới đâu.
+- Đo trên macOS với font Verdana, trang bị làm bận 500 ms mỗi khung: cách cũ mất 22 giây (320×568) và 43 giây (568×320), cách mới khoảng 10 và 18–19 giây.
+- **Đã sửa cách đo** trong `tests/e2e/finger.ts`: gửi đủ số lần vuốt trong một lệnh rồi đọc một lần. Điều kiện dòng cuối, độ dài mỗi lần vuốt và hạn vuốt 20 giây giữ nguyên. Hạn chung của hai ca này tăng từ 30 lên 60 giây để kịp in vị trí cuộn khi đỏ. Không sửa mã game.
+- **Rủi ro còn lại:** màn 568×320 chỉ dư 1–2 giây ở mức chậm trên, nên có thể đỏ lại trên GitHub. Khi đó log sẽ có dạng `Scrolled: 685 of 986 px`. Cuộn dở là máy chậm, đứng ở 0 là truyện bị kẹt.
+- **Đã thử và bỏ:** listener chạm của Phaser, khử răng cưa và số texture không làm đổi tốc độ. Tự gửi từng sự kiện chạm thì nhanh nhưng cuộn được cả truyện đã khóa bằng `touch-action: none`, nên có thể đạt giả.
+- **Lỗi chập chờn khác, thấy ở máy:** ca QA09 trong `t10-independent.spec.ts` đỏ một lần trong lượt đầy đủ và 2/12 khi lặp. Test bấm "Đánh lượt" trong 350 ms mà game cố ý bỏ chạm. Test nay chờ như các ca khác.
+- Hồi quy mới: `tests/e2e/t11-finger-scroll.spec.ts`, gồm ca đối chứng khóa cuộn.
+- `mkt-reviewer` review hai vòng, đều yêu cầu sửa. Vòng hai đồng ý tích hợp sau khi nới hạn chung và hai ca T02-B đạt. Reviewer còn đề xuất nâng hạn vuốt lên 40 giây. Orchestrator không làm vì đó là nới ngưỡng, xem quyết định 24. Phần sửa sau vòng hai chỉ tự kiểm. `mkt-qa` không được gọi.
+- Bản cuối: `CI=true node .github/scripts/ci.mjs` mức `e2e` đạt trên macOS, 800 test đơn vị và 141/141 ca E2E trong 13,6 phút, 3 luồng. Sau đó chỉ sửa file này. Ngay trước ba chỉnh sửa nhỏ cuối, sáu ca liên quan lặp 20 lần đạt 120/120. GitHub trên bản sửa: NOT_RUN.
+
 **Kết quả T11 trước lượt sửa CI.** `CI=true node .github/scripts/ci.mjs` mức `e2e` đạt với 797 test đơn vị và 135/135 ca E2E trong 11,3 phút, 3 luồng. Còn 4 cảnh báo `missing_audio` của T10. Sau đó chỉ sửa file này và `tasks.md`. Lượt ngay trước đó đỏ hai ca T08 và T09 do cách đo trong test. Sau khi sửa, lặp lại đạt 30/30 và 6/6. Job GitHub giới hạn 35 phút và máy GitHub chậm hơn, chưa đo ở đó.
 
 **Agent đã chạy ở T11.** Orchestrator viết mã và test, `mkt-ui` không được gọi. `mkt-reviewer` review hai vòng, cả hai đều yêu cầu sửa, không có lỗi mức cao. Các lỗi mức trung bình đã sửa hết. Bản sửa sau vòng hai không có vòng review thứ ba, nhưng được `mkt-qa` kiểm độc lập bằng cách chạy thật: 9 ca E2E và 10 test đơn vị trong hai file `t11-independent`, không thấy lỗi trong mã game. Phần chạy song song và hai cách đo sửa ở T08, T09 chỉ được Orchestrator tự kiểm.
@@ -516,6 +528,7 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 21. T10: truyện ngày 2 nói "Look under the desk", nhưng câu hỏi có thể có đáp án "trong cặp" hoặc "trên ghế". Câu `a2.identify_by_position.001` còn nói hộp bút ở cạnh cặp, trong khi ngày 10 mới tìm thấy. Có cần viết lại cho khớp truyện không?
 22. T11: "Dừng lượt này" ở màn mời sữa vẫn nhận xu theo số ngày, còn "Bỏ lượt" ở Bản đồ thì không (theo mục 07). Hai cách này có dễ nhầm với người chơi không? Nên xem khi thử ở T12.
 23. T11: đọc lời trên màn kết quả, sổ tay và hộp xác nhận trong `apps/game/src/strings.ts` (`OUTCOME`, `ABANDON`, `NOTEBOOK`).
+24. T11: nếu CI lại đỏ ở hai ca cuộn ngón tay với vị trí cuộn dở, có cho nâng hạn vuốt từ 20 lên 40 giây không? Hạn này chỉ để chờ máy thử, không phải tiêu chí trong plan hay spec.
 
 ## Bàn giao phiên
 

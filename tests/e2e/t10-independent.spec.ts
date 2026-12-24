@@ -341,7 +341,10 @@ test('QA09 the boss on page two, 320x568 with 200% text: read, reopened, answere
   await settle(page);
   await button(page, 'Đi tiếp').click();
   await expect(page.locator('.battle-status')).toContainText('2 đòn tới xuyên giáp', { timeout: 15_000 });
+  // The button only comes when the effect is over, which is a new step.
+  await expect(button(page, /^Đánh lượt/)).toBeVisible({ timeout: 15_000 });
   await expect(offer(page, 'A2')).toHaveCount(0);
+  await settle(page);
   await button(page, /^Đánh lượt/).click();
   await expect(page.locator('.battle-caption')).toContainText('Xuyên giáp!', { timeout: 10_000 });
   const types = (await profileOf(page)).run.journal.flatMap(({ events }) => events.map(({ type }) => type));

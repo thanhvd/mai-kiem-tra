@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { DEV_URL } from '../../playwright.config.ts';
+import { expectReadableByFinger, readStory } from './finger.ts';
 
 /** Filled by `spyOnAudio`. The game itself knows nothing about it. */
 interface AudioSpy {
@@ -247,43 +248,17 @@ for (const size of [
   test(`T02-B ${size.width}x${size.height} with 200% text is read by finger scrolling`, async ({
     page,
   }) => {
+    // Swiping still has to be done in 20 s. The rest lets a failure say how far the story got.
+    test.setTimeout(60_000);
     await page.setViewportSize(size);
     await page.goto('/');
     await expect.poll(() => sceneData(page, 'scene')).toBe('ready');
     await page.addStyleTag({ content: 'html { font-size: 200%; }' });
 
-    const story = page.getByRole('region', { name: 'Câu chuyện' });
-    const box = await story.boundingBox();
-    if (!box) {
-      throw new Error('Story has no box');
-    }
-    const lastLine = () =>
-      story.evaluate((region) => {
-        const range = document.createRange();
-        range.selectNodeContents(region);
-        const line = [...range.getClientRects()].at(-1);
-        const frame = region.getBoundingClientRect();
-        return line !== undefined && line.top >= frame.top && line.bottom <= frame.bottom + 1;
-      });
-    expect(await lastLine()).toBe(false);
-
+    await expect(page.getByRole('region', { name: 'Câu chuyện' })).toBeVisible();
     const session = await page.context().newCDPSession(page);
-    await expect
-      .poll(
-        async () => {
-          await session.send('Input.synthesizeScrollGesture', {
-            x: box.x + box.width / 2,
-            y: box.y + box.height - 10,
-            // Less than one page, so that no line is skipped while reading.
-            yDistance: -(box.height - 60),
-            gestureSourceType: 'touch',
-          });
-          return lastLine();
-        },
-        // Each swipe takes about a second. The default pause between two of them is as long again.
-        { timeout: 20_000, intervals: [100] },
-      )
-      .toBe(true);
+    expect(await readStory(session)).toMatchObject({ isLastLineSeen: false });
+    await expectReadableByFinger(session);
     // The page itself stays put, so the button is still under the thumb.
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await page.getByRole('button', { name: 'Chào Minh' }).tap();
