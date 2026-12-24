@@ -54,7 +54,7 @@ export function runContextOf(
 
 export function nameOf(
   { catalog, messages }: GameContent,
-  group: 'companions' | 'locations' | 'enemies' | 'skills' | 'items' | 'objectives',
+  group: 'companions' | 'locations' | 'enemies' | 'skills' | 'items' | 'habits' | 'objectives',
   id: string,
 ): string {
   const records: readonly { readonly id: string; readonly nameKey: string }[] = catalog[group];

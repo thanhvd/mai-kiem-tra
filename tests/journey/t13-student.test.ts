@@ -88,7 +88,12 @@ describe('T13-A a saved edit is still there after a restart', () => {
     await old.start(CHAPTER_ID, 'companion.nam');
     let ids = 0;
     const journey = createJourneySession({
-      session: createProfileSession({ store, contextFor: () => null, newProfileId: () => 'unused' }),
+      session: createProfileSession({
+        store,
+        contextFor: () => null,
+        gear: CONTENT.catalog,
+        newProfileId: () => 'unused',
+      }),
       now: () => 1,
       newId: () => `new-${String((ids += 1))}`,
       newSeed: () => 7,

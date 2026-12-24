@@ -1,4 +1,4 @@
-import type { BodyId, HairId, ShirtId } from '@mkt/core';
+import type { BaseStats, BodyId, GearSlot, HairId, ShirtId } from '@mkt/core';
 import type { PlatformError, SoundError } from '@mkt/platform';
 import type { SaveErrorCode } from './save/save-session.ts';
 
@@ -254,6 +254,58 @@ export const STUDENT = {
   storageFull: 'Máy hết chỗ trống nên chưa lưu được hồ sơ. Bấm “Lưu lại” ở đây hoặc ngoài sân trường.',
   moved: 'Bản lưu trên máy vừa thay đổi nên hồ sơ này chưa lưu. Bấm “Lưu thay đổi” lần nữa nếu vẫn muốn dùng.',
   dropped: 'Bản lưu trên máy vừa thay đổi nên phần bạn sửa trong hồ sơ không được lưu.',
+} as const;
+
+/** Gear and habits. Names, stats and prices come from packages/content. */
+export const BAG = {
+  open: 'Mở balo',
+  region: 'Balo',
+  title: 'Balo',
+  coins: (coins: number) => `Bạn có ${String(coins)} xu.`,
+  slots: { pen: 'Bút', tool: 'Dụng cụ', shoes: 'Giày' } satisfies Record<GearSlot, string>,
+
+  /** Order in every list of stats. */
+  stats: { attack: 'Kiến thức', critPercent: 'Chí mạng', maxHp: 'Tinh thần' } satisfies Record<keyof BaseStats, string>,
+  value: { attack: '', critPercent: '%', maxHp: '' } satisfies Record<keyof BaseStats, string>,
+  /** What an item adds. Not "5%", which could be read as a twentieth of the chance. */
+  bonus: {
+    attack: (amount: number) => `+${String(amount)} kiến thức`,
+    critPercent: (amount: number) => `+${String(amount)} điểm phần trăm chí mạng`,
+    maxHp: (amount: number) => `+${String(amount)} tinh thần`,
+  } satisfies Record<keyof BaseStats, (amount: number) => string>,
+  nextRun: 'Chỉ số khi bắt đầu lượt mới',
+  thisRun: (stats: string) => `Lượt đang chơi giữ nguyên: ${stats}. Thay đổi ở đây dùng từ lượt sau.`,
+
+  worn: 'Đang mang',
+  level: (level: number, max: number) => `Bậc ${String(level)}/${String(max)}`,
+  ifWorn: (changes: string) => `Nếu mang: ${changes}`,
+  ifChosen: (changes: string) => `Nếu chọn: ${changes}`,
+  sameStats: 'chỉ số không đổi',
+  ifUpgraded: (changes: string) => `Nếu nâng: ${changes}`,
+  /** An upgrade alone changes nothing while the item is not worn. */
+  ifUpgradedAndWorn: (changes: string) => `Nếu nâng và mang: ${changes}`,
+  locked: (chapter: string, title: string) => `Nhận khi qua Chương ${chapter}: ${title}`,
+  wear: 'Mang',
+  takeOff: 'Cất đi',
+  upgrade: (level: number, price: number) => `Nâng bậc ${String(level)} · ${String(price)} xu`,
+  missing: (coins: number) => `Còn thiếu ${String(coins)} xu.`,
+  maxLevel: 'Đã đạt bậc cao nhất.',
+
+  habitTitle: 'Thói quen',
+  habitNote: (price: number) => `Chọn một thói quen, giá ${String(price)} xu. Sau đó đổi lúc nào cũng được, không mất xu.`,
+  habitOwned: 'Đổi thói quen không mất xu.',
+  practised: 'Đang giữ',
+  buyHabit: (price: number) => `Tập · ${String(price)} xu`,
+  changeHabit: 'Đổi sang',
+
+  /** Said after the change was saved. */
+  done: {
+    wear: (name: string) => `Đã mang ${name}.`,
+    take_off: (name: string) => `Đã cất ${name}.`,
+    upgrade: (name: string, level: number, coins: number) =>
+      `Đã nâng ${name} lên bậc ${String(level)}. Còn ${String(coins)} xu.`,
+    choose_habit: (name: string, coins: number) => `Thói quen: ${name}. Còn ${String(coins)} xu.`,
+  },
 } as const;
 
 /** English prompts. The questions themselves come from packages/content. */

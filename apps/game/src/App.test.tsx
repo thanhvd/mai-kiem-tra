@@ -25,6 +25,7 @@ const journey = createJourneySession({
       replace: () => Promise.resolve({ ok: true, value: 'written' }),
     },
     contextFor: (chapterId, version) => runContextOf(content, chapterId, version),
+    gear: content.catalog,
     newProfileId: () => 'profile',
   }),
   now: () => 0,

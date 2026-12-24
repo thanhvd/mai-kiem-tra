@@ -6,6 +6,16 @@ export type * from './chapter/definition.ts';
 export { createBattleRules } from './combat/battle.ts';
 export type * from './combat/definition.ts';
 export { findProfileProblem, findRunProblem } from './profile/check.ts';
+export {
+  changeGear,
+  GEAR_SLOTS,
+  gearLevel,
+  itemStats,
+  ownsItem,
+  statsWithGear,
+  upgradePrice,
+} from './profile/gear.ts';
+export type { GearData, GearItem, GearSlot, StatBonus } from './profile/gear.ts';
 export { applyProfileCommand, createProfile, DEFAULT_STUDENT, isKnownCommand } from './profile/profile.ts';
 export {
   BODY_IDS,

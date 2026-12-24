@@ -1,5 +1,6 @@
 import {
   applyProfileCommand,
+  changeGear,
   createProfile,
   editStudent,
   err,
@@ -8,7 +9,8 @@ import {
   ok,
 } from '@mkt/core';
 import type {
-  EditStudentCommand,
+  AnyProfileCommand,
+  GearData,
   ProfileCommand,
   ProfileError,
   ProfileResult,
@@ -37,6 +39,8 @@ export interface ProfileSessionOptions {
   readonly store: KeyValueStore;
   /** `contentVersion` null asks for the latest one. Null when this game does not have the content. */
   contextFor(chapterId: string, contentVersion: string | null): RunContext | null;
+  /** Items, habits and prices of this game. A run only needs them when it starts. */
+  readonly gear: GearData;
   newProfileId(): string;
 }
 
@@ -47,7 +51,7 @@ export interface ProfileSession {
    * Resolves once the result is on the device, so its events may be shown right away.
    * After a save error the profile is unchanged. Send the very same command again to retry.
    */
-  dispatch(command: ProfileCommand | EditStudentCommand): Promise<Result<ProfileResult, SessionError>>;
+  dispatch(command: AnyProfileCommand): Promise<Result<ProfileResult, SessionError>>;
   /** As last saved. After a refused command it may hold the progress of another tab. Null until opened. */
   getProfile(): ProfileState | null;
   /** Why the run in `getProfile()` cannot go on. Another tab may have changed that since `open`. */
@@ -64,11 +68,17 @@ function isSameHistory(a: ProfileState, b: ProfileState): boolean {
     a.profileId === b.profileId &&
     a.revision === b.revision &&
     a.lastEditId === b.lastEditId &&
+    a.lastGearId === b.lastGearId &&
     lastCommand(a) === lastCommand(b)
   );
 }
 
-export function createProfileSession({ store, contextFor, newProfileId }: ProfileSessionOptions): ProfileSession {
+export function createProfileSession({
+  store,
+  contextFor,
+  gear,
+  newProfileId,
+}: ProfileSessionOptions): ProfileSession {
   const snapshots = createSnapshotStore(store, PROFILE_FORMAT);
   let profile: ProfileState | null = null;
   let queue: Promise<unknown> = Promise.resolve();
@@ -100,15 +110,15 @@ export function createProfileSession({ store, contextFor, newProfileId }: Profil
     return latestContext(command.chapterId);
   }
 
-  function apply(
-    current: ProfileState,
-    command: ProfileCommand | EditStudentCommand,
-  ): Result<ProfileResult, ProfileError> {
+  function apply(current: ProfileState, command: AnyProfileCommand): Result<ProfileResult, ProfileError> {
     if (command.type === 'edit_student') {
       return editStudent(current, command);
     }
+    if (command.type === 'change_gear') {
+      return changeGear(gear, current, command);
+    }
     const context = contextForCommand(current, command);
-    return context.ok ? applyProfileCommand(context.value, current, command) : context;
+    return context.ok ? applyProfileCommand(context.value, current, command, gear) : context;
   }
 
   function latestContext(chapterId: string): Result<RunContext, RunError> {
@@ -139,9 +149,7 @@ export function createProfileSession({ store, contextFor, newProfileId }: Profil
     });
   }
 
-  async function dispatch(
-    command: ProfileCommand | EditStudentCommand,
-  ): Promise<Result<ProfileResult, SessionError>> {
+  async function dispatch(command: AnyProfileCommand): Promise<Result<ProfileResult, SessionError>> {
     if (!profile) {
       return err({ code: 'not_open' });
     }

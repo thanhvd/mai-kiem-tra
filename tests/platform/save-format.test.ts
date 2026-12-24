@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyProfileCommand, createProfile, DEFAULT_STUDENT } from '@mkt/core';
 import type { ProfileCommand, ProfileState, RunContext, RunState } from '@mkt/core';
 import { decodeSnapshot, encodeSnapshot, PROFILE_FORMAT } from '@mkt/platform';
-import { CONTEXT, DAY8_BRANCHES, newRunOf, policy, REAL_CONTEXT, record } from '../core/support.ts';
+import { CONTEXT, DAY8_BRANCHES, GEAR, newRunOf, policy, REAL_CONTEXT, record } from '../core/support.ts';
 import type { Policy } from '../core/support.ts';
 
 /** Every profile a recorded run goes through, from the empty one to the paid one. */
@@ -23,7 +23,7 @@ function profilesOf(seed: number, choices: Policy, context: RunContext): Profile
   ];
   const profiles = [createProfile('profile-1')];
   for (const command of all) {
-    const applied = applyProfileCommand(context, profiles.at(-1) ?? createProfile('unused'), command);
+    const applied = applyProfileCommand(context, profiles.at(-1) ?? createProfile('unused'), command, GEAR);
     if (!applied.ok) {
       throw new Error(`${applied.error.code}: ${applied.error.detail}`);
     }

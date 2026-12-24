@@ -28,6 +28,7 @@ const journey = createJourneySession({
   session: createProfileSession({
     store,
     contextFor: (chapterId, contentVersion) => runContextOf(gameContent, chapterId, contentVersion),
+    gear: gameContent.catalog,
     newProfileId: newId,
   }),
   now: Date.now,

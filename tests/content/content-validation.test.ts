@@ -210,6 +210,14 @@ const CASES: readonly Case[] = [
     edit: ({ c3 }) => (c3.rewards.firstClearItemId = 'item.ghost'),
   },
   {
+    name: 'item that no chapter gives',
+    code: 'unreachable',
+    file: 'catalog.json',
+    path: 'items[3]',
+    recordId: 'item.rare_pencil_case',
+    edit: ({ c3 }) => (c3.rewards.firstClearItemId = 'item.ruler'),
+  },
+  {
     name: 'unknown companion in an effect',
     code: 'unknown_reference',
     path: 'pools[0].cards[0].options[1].effects[1].companionId',

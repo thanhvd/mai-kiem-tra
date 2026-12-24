@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "locale": "en",
   "messages": {
     "companion.lan.name": "Lan",
@@ -17,7 +17,14 @@
     "skill.support.deep_breath.name": "Deep Breath",
     "skill.support.extra_hint.name": "Extra Hint",
     "skill.support.quick_review.name": "Quick Review",
+    "item.ballpoint_pen.name": "Blue Ballpoint Pen",
+    "item.mechanical_pencil.name": "Mechanical Pencil",
+    "item.ruler.name": "Ruler",
     "item.rare_pencil_case.name": "Rare Pencil Case",
+    "item.canvas_shoes.name": "Canvas Shoes",
+    "item.plastic_sandals.name": "Honeycomb Sandals",
+    "habit.early_sleep.name": "Early to Bed",
+    "habit.nightly_review.name": "Nightly Review",
     "hint.c3.library.text": "Lan saw someone carry a pencil case toward the library.",
     "hint.c3.torn_note.text": "The note in the desk has a library stamp on it.",
     "hint.c3.footprints.text": "The footprints beside the pencil line lead to the back of the classroom.",

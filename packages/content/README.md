@@ -53,6 +53,15 @@ Engine phải dùng `availableOptions`, `eligibleCards`, `storyTextKey`, `flagsA
 - `combatEffects: []` nghĩa là không có tác dụng trong trận.
 - Đổi số nào cũng phải chạy `npm run test:balance`. Lệnh này khóa số trận thắng của Đề thi hai mặt theo mục 05 của plan, nên sẽ báo lỗi cho tới khi mốc được duyệt lại.
 
+## Đồ và thói quen
+
+`items`, `upgradePrices`, `habitPrice` và `habits` trong `data/catalog.json` là nguồn duy nhất cho chỉ số và giá. Luật nằm ở `packages/core/src/profile/gear.ts`.
+
+- `slot` là `pen`, `tool` hoặc `shoes`. `bonusPerLevel` cộng thêm sau mỗi bậc nâng, giá từng bậc lấy theo thứ tự trong `upgradePrices`.
+- `isStarter: true` là món ai cũng có sẵn. Món khác phải được một chương trao qua `firstClearItemId`, nếu không lệnh kiểm báo `unreachable`.
+- `contentVersion` giữ 0.2.0 khi thêm đồ, vì lượt đang chơi đã chép chỉ số và không đọc phần này.
+- Lượt chơi chép chỉ số lúc bắt đầu, nên đổi số ở đây chỉ có tác dụng từ lượt sau. Bản lưu giữ ID món và số bậc đã mua, không đổi ID đã phát hành.
+
 ## Thêm nội dung
 
 1. Thêm bản ghi dùng chung vào `data/catalog.json`, chương vào `data/chapters/<id>.json`.
@@ -83,7 +92,7 @@ File sai cấu trúc được báo đủ lỗi cấu trúc và ID trùng trướ
 | `day_sequence`, `misplaced_end` | Ngày không liên tục, `end_day` hoặc `end_chapter` đặt sai chỗ |
 | `cycle` | Vòng lặp trong một ngày |
 | `dead_end` | Thiếu đường đi tiếp, hoặc có đường làm hết lựa chọn hợp lệ |
-| `unreachable` | Node, lựa chọn, thẻ hoặc lời thoại không bao giờ xuất hiện |
+| `unreachable` | Node, lựa chọn, thẻ hoặc lời thoại không bao giờ xuất hiện, món đồ không ai nhận được |
 | `missing_required_flag` | Có đường kết chương mà thiếu cờ bắt buộc |
 | `fallback_conditional`, `fallback_used` | Thẻ nghỉ có điều kiện, có đường phải dùng thẻ nghỉ (cảnh báo) |
 | `too_many_states` | Chương quá nhiều tổ hợp cờ nên chưa duyệt hết |

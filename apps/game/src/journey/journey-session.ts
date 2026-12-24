@@ -1,4 +1,4 @@
-import type { EditStudentCommand, ProfileCommand, ProfileState, RunAction, StudentProfile } from '@mkt/core';
+import type { AnyProfileCommand, GearChange, ProfileState, RunAction, StudentProfile } from '@mkt/core';
 import type { ProfileSession, SessionError } from '@mkt/platform';
 
 export type JourneyProblem =
@@ -40,6 +40,8 @@ export interface JourneySession {
    * from another tab is never overwritten unseen.
    */
   editStudent(student: StudentProfile, revision: number): Promise<void>;
+  /** `revision` is that of the profile on screen, so nothing is bought with coins the player did not see. */
+  changeGear(change: GearChange, revision: number): Promise<void>;
   /** Repeats whatever failed last, reading or writing. */
   retry(): Promise<void>;
 }
@@ -75,6 +77,9 @@ const PROBLEM_KIND: Record<SessionError['code'], 'save' | 'moved' | 'refused'> =
   invalid_command: 'refused',
   invalid_name: 'refused',
   shirt_locked: 'refused',
+  unknown_gear: 'refused',
+  not_enough_coins: 'refused',
+  max_level: 'refused',
   content_mismatch: 'refused',
   broken_content: 'refused',
 };
@@ -99,7 +104,7 @@ export function createJourneySession({
     isEditDropped: false,
   };
   /** Sent but not confirmed. Kept whole, so that a retry has the same ID. */
-  let unsaved: ProfileCommand | EditStudentCommand | null = null;
+  let unsaved: AnyProfileCommand | null = null;
 
   const update = (patch: Partial<JourneyState>) => {
     state = { ...state, ...patch };
@@ -129,7 +134,7 @@ export function createJourneySession({
     });
   }
 
-  async function send(command: ProfileCommand | EditStudentCommand) {
+  async function send(command: AnyProfileCommand) {
     unsaved = command;
     update({ busy: true });
     const result = await session.dispatch(command);
@@ -203,6 +208,12 @@ export function createJourneySession({
         return;
       }
       await send({ type: 'edit_student', commandId: newId(), expectedRevision: revision, student });
+    },
+    async changeGear(change, revision) {
+      if (!canSend()) {
+        return;
+      }
+      await send({ type: 'change_gear', commandId: newId(), expectedRevision: revision, at: now(), change });
     },
     async retry() {
       if (state.busy) {

@@ -166,7 +166,7 @@ function createTextCheck(locales: readonly Parsed<LocaleFile>[], usedKeys: Set<s
 }
 
 function checkCatalogText({ value, report }: Parsed<CatalogFile>, checkText: TextCheck): void {
-  for (const group of ['companions', 'locations', 'enemies', 'skills', 'items', 'objectives'] as const) {
+  for (const group of ['companions', 'locations', 'enemies', 'skills', 'items', 'habits', 'objectives'] as const) {
     value[group].forEach(({ nameKey }, index) => {
       checkText(report, nameKey, [group, index, 'nameKey']);
     });
@@ -251,6 +251,15 @@ function checkQuestionSupply(chapters: readonly Parsed<ChapterFile>[], files: re
       }
     });
   }
+}
+
+function checkItemSources({ value, report }: Parsed<CatalogFile>, chapters: readonly Parsed<ChapterFile>[]): void {
+  const granted = new Set(chapters.map(({ value: { rewards } }) => rewards.firstClearItemId));
+  value.items.forEach(({ id, isStarter }, index) => {
+    if (!isStarter && !granted.has(id)) {
+      report('unreachable', ['items', index], 'Món không có sẵn và không chương nào trao');
+    }
+  });
 }
 
 /** `catalog` is null when that file is broken. Its references are then left unchecked. */
@@ -649,6 +658,9 @@ export function validateContent(files: readonly ContentFile[]): Result<ContentBu
   const areLinked = !issues.some(({ code }) => code === 'unknown_reference' || code === 'wrong_level');
   if (areLinked && wasRead(QUESTION_FILE, questions.length) && wasRead(CHAPTER_FILE, chapters.length)) {
     checkQuestionSupply(chapters, questions);
+  }
+  if (catalog && areLinked && chapters.length > 0 && wasRead(CHAPTER_FILE, chapters.length)) {
+    checkItemSources(catalog, chapters);
   }
   // Unused keys are only certain once every file that can use them was read.
   if (catalog && wasRead(CHAPTER_FILE, chapters.length)) {

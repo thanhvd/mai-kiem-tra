@@ -7,6 +7,7 @@ import type {
   RunEvent,
   RunState,
 } from '../run/types.ts';
+import type { GearSlot } from './gear.ts';
 import type { BodyId, HairId, ShirtId } from './student.ts';
 
 /*
@@ -14,14 +15,15 @@ import type { BodyId, HairId, ShirtId } from './student.ts';
  * journal and its reward can never be saved apart from each other. Plain JSON, like RunState.
  */
 
-/** One grant. Each operationId appears at most once per profile. */
+/** One grant or one purchase. Each operationId appears at most once per profile. */
 export interface LedgerEntry {
   readonly operationId: string;
-  readonly kind: RewardKind;
-  /** Coins added. Zero is recorded too: the operation did happen. */
+  readonly kind: RewardKind | 'upgrade' | 'habit';
+  /** Coins added, or taken by a purchase. Zero is recorded too: the operation did happen. */
   readonly delta: number;
+  /** The item granted or upgraded. */
   readonly itemId: string | null;
-  /** The run it came from. */
+  /** The run a grant came from, or the command of a purchase. */
   readonly sourceId: string;
   /** Epoch milliseconds. Never used to decide anything. */
   readonly createdAt: number;
@@ -61,11 +63,19 @@ export interface StudentProfile {
   readonly level: EnglishLevel;
 }
 
+/** The item worn in each slot. Whether it is owned is told by the ledger. */
+export type GearSlots = Readonly<Record<GearSlot, string | null>>;
+
 export interface ProfileState {
   readonly profileId: string;
   readonly student: StudentProfile;
   /** Command that last changed the student, to recognise its retry. Null until the first time. */
   readonly lastEditId: string | null;
+  readonly equipped: GearSlots;
+  /** Null until the habit was paid for. */
+  readonly habitId: string | null;
+  /** Command that last changed gear or habit, like `lastEditId`. */
+  readonly lastGearId: string | null;
   /** Starts at 0 and grows by one per accepted command, also across runs. */
   readonly revision: number;
   /** Always the sum of the ledger. Stored so that a save edited in one place is noticed. */
@@ -107,8 +117,38 @@ export interface EditStudentCommand {
   readonly student: StudentProfile;
 }
 
+export type GearChange =
+  | { readonly type: 'wear'; readonly itemId: string }
+  | { readonly type: 'take_off'; readonly slot: GearSlot }
+  /** To the next level. */
+  | { readonly type: 'upgrade'; readonly itemId: string }
+  /** The first one is paid for, any other after it is free. */
+  | { readonly type: 'choose_habit'; readonly habitId: string };
+
+/** Belongs to no run, and may be sent during one: the run keeps the stats it started with. */
+export interface ChangeGearCommand {
+  readonly type: 'change_gear';
+  readonly commandId: string;
+  /** Revision of the profile whose coins and items the player saw. */
+  readonly expectedRevision: number;
+  readonly at: number;
+  readonly change: GearChange;
+}
+
+/** Everything that changes a saved profile. */
+export type AnyProfileCommand = ProfileCommand | EditStudentCommand | ChangeGearCommand;
+
 export interface ProfileError {
-  readonly code: RunErrorCode | 'no_run' | 'run_in_progress' | 'invalid_name' | 'shirt_locked';
+  readonly code:
+    | RunErrorCode
+    | 'no_run'
+    | 'run_in_progress'
+    | 'invalid_name'
+    | 'shirt_locked'
+    /** Not in the content, or not owned. */
+    | 'unknown_gear'
+    | 'not_enough_coins'
+    | 'max_level';
   /** ID of the record involved, for logs. Not shown to the player. */
   readonly detail: string;
 }

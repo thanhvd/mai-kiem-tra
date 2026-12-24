@@ -250,10 +250,8 @@ describe('T10 help with a question', () => {
     }
     const send = (state: ProfileState, action: RunAction) => {
       const { runId, revision } = state.run ?? run;
-      return applyProfileCommand(context, state, {
-        type: 'play',
-        command: { runId, commandId: `hint-${String(revision)}`, expectedRevision: revision, at: 1, action },
-      });
+      const command = { runId, commandId: `hint-${String(revision)}`, expectedRevision: revision, at: 1, action };
+      return applyProfileCommand(context, state, { type: 'play', command }, CONTENT.catalog);
     };
     const hint = { type: 'open_help', help: 'hint' } as const;
     expect(send(profile, hint)).toMatchObject({ ok: false, error: { code: 'action_not_allowed' } });

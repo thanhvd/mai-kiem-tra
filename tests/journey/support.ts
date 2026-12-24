@@ -58,6 +58,7 @@ export function journeyOn(store: KeyValueStore, seed = 1, tab = 'tab-1'): Journe
     session: createProfileSession({
       store,
       contextFor: (chapterId, version) => runContextOf(CONTENT, chapterId, version),
+      gear: CONTENT.catalog,
       newProfileId: newId,
     }),
     now: () => 1000 + idCount,

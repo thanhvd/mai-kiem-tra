@@ -1,17 +1,18 @@
 import type { DayNode } from '../chapter/definition.ts';
 import { battlePlayer, findDay, firstClearId } from '../run/flow.ts';
 import type { RunContext, RunError, RunPhase, RunState } from '../run/types.ts';
+import { gearLevel, HABIT_ID, isPurchase, upgradeId } from './gear.ts';
 import { cleanName } from './student.ts';
 import type { ProfileState } from './types.ts';
 
 /*
  * Checks for a profile that comes from outside core, after its shape was validated.
- * A profile made by applyProfileCommand or editStudent passes all of them.
+ * A profile made by applyProfileCommand, editStudent or changeGear passes all of them.
  */
 
 /** What contradicts itself in the profile, for logs. Null when it is consistent. */
 export function findProfileProblem(profile: ProfileState): string | null {
-  const { revision, student, lastEditId, coins, ledger, attempts, run } = profile;
+  const { revision, student, lastEditId, habitId, lastGearId, coins, ledger, attempts, run } = profile;
   if (cleanName(student.name) !== student.name) {
     return 'student: a name that core would not save';
   }
@@ -24,11 +25,18 @@ export function findProfileProblem(profile: ProfileState): string | null {
   if (!areUnique(ledger.map(({ operationId }) => operationId))) {
     return 'ledger: repeated operationId';
   }
-  if (ledger.some(({ delta }) => delta < 0)) {
-    return 'ledger: negative delta';
+  const wrongEntry = findLedgerProblem(ledger);
+  if (wrongEntry !== null) {
+    return wrongEntry;
   }
   if (coins !== ledger.reduce((sum, { delta }) => sum + delta, 0)) {
     return 'coins: not the sum of the ledger';
+  }
+  if (lastGearId !== null && revision === 0) {
+    return 'gear: changed before the first command';
+  }
+  if ((habitId !== null) !== ledger.some(({ kind }) => kind === 'habit')) {
+    return 'habit: does not match the ledger';
   }
   if (!run) {
     return null;
@@ -60,9 +68,34 @@ export function findProfileProblem(profile: ProfileState): string | null {
   if ((phase.kind === 'finished' && phase.result !== 'abandoned') !== (reward !== null)) {
     return 'run: reward does not match the phase';
   }
-  const paid = ledger.find(({ sourceId }) => sourceId === run.runId);
+  const paid = ledger.find((entry) => entry.sourceId === run.runId && !isPurchase(entry));
   if (paid?.operationId !== reward?.operationId || paid?.delta !== reward?.coins || paid?.itemId !== reward?.itemId) {
     return 'run: reward does not match the ledger';
+  }
+  return null;
+}
+
+/** In the order it was written, because coins are only spent after they were earned. */
+function findLedgerProblem(ledger: ProfileState['ledger']): string | null {
+  let balance = 0;
+  for (const [index, entry] of ledger.entries()) {
+    const { kind, delta, itemId, operationId } = entry;
+    if (isPurchase(entry) ? delta >= 0 : delta < 0) {
+      return isPurchase(entry) ? 'ledger: purchase without a price' : 'ledger: negative delta';
+    }
+    balance += delta;
+    if (balance < 0) {
+      return 'ledger: more spent than earned';
+    }
+    if (kind === 'habit' && (operationId !== HABIT_ID || itemId !== null)) {
+      return 'ledger: habit under another operationId';
+    }
+    if (
+      kind === 'upgrade' &&
+      (itemId === null || operationId !== upgradeId(itemId, gearLevel(ledger.slice(0, index), itemId) + 1))
+    ) {
+      return 'ledger: upgrade out of order';
+    }
   }
   return null;
 }

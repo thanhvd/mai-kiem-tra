@@ -22,7 +22,7 @@ import {
   PROFILE_FORMAT,
 } from '@mkt/platform';
 import type { KeyValueStore, ProfileSession } from '@mkt/platform';
-import { decide, eventsOfType, policy, REAL_CONTEXT } from '../core/support.ts';
+import { decide, eventsOfType, GEAR, policy, REAL_CONTEXT } from '../core/support.ts';
 import type { Policy } from '../core/support.ts';
 import { adapterFor, commandIdOf, contextFor, nextCommand, sessionOn } from './t07-play.ts';
 import type { Acknowledged, KillMoment, PlayerOptions } from './t07-play.ts';
@@ -93,7 +93,7 @@ function uninterrupted(seed: number, choices: Policy): ProfileState[] {
     if (!command) {
       return profiles;
     }
-    const applied = applyProfileCommand(REAL_CONTEXT, profile, command);
+    const applied = applyProfileCommand(REAL_CONTEXT, profile, command, GEAR);
     if (!applied.ok) {
       throw new Error(applied.error.code);
     }
@@ -786,6 +786,7 @@ describe('T07 counterexamples: "a tab that fell behind always gets a conflict"',
     const updated = createProfileSession({
       store,
       contextFor: (chapterId, version) => (version === null ? contextFor(chapterId, null) : null),
+      gear: GEAR,
       newProfileId: () => 'unused',
     });
     expect(await updated.open()).toMatchObject({ ok: true, value: { runProblem: null } });

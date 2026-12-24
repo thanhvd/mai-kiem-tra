@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { ProfileCommand, ProfileState, RunContext } from '@mkt/core';
 import { createProfileSession } from '@mkt/platform';
 import type { KeyValueStore, ProfileSession, SqliteDatabase } from '@mkt/platform';
-import { decide, REAL_CONTEXT } from '../core/support.ts';
+import { decide, GEAR, REAL_CONTEXT } from '../core/support.ts';
 import type { Policy } from '../core/support.ts';
 
 export type KillMoment =
@@ -41,7 +41,7 @@ export const contextFor = (chapterId: string, version: string | null): RunContex
   chapterId === 'c3' && (version === null || version === REAL_CONTEXT.contentVersion) ? REAL_CONTEXT : null;
 
 export function sessionOn(store: KeyValueStore, profileId = 'profile-1'): ProfileSession {
-  return createProfileSession({ store, contextFor, newProfileId: () => profileId });
+  return createProfileSession({ store, contextFor, gear: GEAR, newProfileId: () => profileId });
 }
 
 /** The next move. The same profile always gives the same command with the same ID. Null at the end. */

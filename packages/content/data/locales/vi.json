@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "locale": "vi",
   "messages": {
     "companion.lan.name": "Lan",
@@ -17,7 +17,14 @@
     "skill.support.deep_breath.name": "Hít thở sâu",
     "skill.support.extra_hint.name": "Thêm gợi ý",
     "skill.support.quick_review.name": "Đọc lướt bài cũ",
+    "item.ballpoint_pen.name": "Bút bi xanh",
+    "item.mechanical_pencil.name": "Bút chì kim",
+    "item.ruler.name": "Thước kẻ",
     "item.rare_pencil_case.name": "Hộp bút hiếm",
+    "item.canvas_shoes.name": "Giày vải",
+    "item.plastic_sandals.name": "Dép tổ ong",
+    "habit.early_sleep.name": "Ngủ sớm",
+    "habit.nightly_review.name": "Ôn bài mỗi tối",
     "hint.c3.library.text": "Lan thấy có người cầm một hộp bút đi về phía thư viện.",
     "hint.c3.torn_note.text": "Mảnh giấy trong ngăn bàn có dấu mực của thư viện.",
     "hint.c3.footprints.text": "Dấu chân cạnh vệt bút chì hướng về cuối lớp.",

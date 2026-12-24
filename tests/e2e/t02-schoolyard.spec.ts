@@ -367,6 +367,8 @@ test.describe('T02-B', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Tạo hồ sơ' })).toBeFocused();
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Mở balo' })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(greetButton(page)).toBeFocused();
     await expect(greetButton(page)).toHaveCSS('outline-style', 'solid');
     await page.keyboard.press('Enter');

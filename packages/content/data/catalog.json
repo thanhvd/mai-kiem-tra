@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "contentVersion": "0.2.0",
   "companions": [
     {
@@ -98,7 +98,62 @@
       "combatEffects": [{ "type": "add_attack", "amount": 2 }]
     }
   ],
-  "items": [{ "id": "item.rare_pencil_case", "nameKey": "item.rare_pencil_case.name" }],
+  "items": [
+    {
+      "id": "item.ballpoint_pen",
+      "nameKey": "item.ballpoint_pen.name",
+      "slot": "pen",
+      "isStarter": true,
+      "bonus": { "attack": 1 },
+      "bonusPerLevel": { "attack": 1 }
+    },
+    {
+      "id": "item.mechanical_pencil",
+      "nameKey": "item.mechanical_pencil.name",
+      "slot": "pen",
+      "isStarter": true,
+      "bonus": { "critPercent": 5 },
+      "bonusPerLevel": { "critPercent": 1 }
+    },
+    {
+      "id": "item.ruler",
+      "nameKey": "item.ruler.name",
+      "slot": "tool",
+      "isStarter": true,
+      "bonus": { "attack": 1 },
+      "bonusPerLevel": { "attack": 1 }
+    },
+    {
+      "id": "item.rare_pencil_case",
+      "nameKey": "item.rare_pencil_case.name",
+      "slot": "tool",
+      "isStarter": false,
+      "bonus": { "attack": 8, "critPercent": 5 },
+      "bonusPerLevel": { "attack": 1 }
+    },
+    {
+      "id": "item.canvas_shoes",
+      "nameKey": "item.canvas_shoes.name",
+      "slot": "shoes",
+      "isStarter": true,
+      "bonus": { "maxHp": 2 },
+      "bonusPerLevel": { "maxHp": 1 }
+    },
+    {
+      "id": "item.plastic_sandals",
+      "nameKey": "item.plastic_sandals.name",
+      "slot": "shoes",
+      "isStarter": true,
+      "bonus": { "critPercent": 2 },
+      "bonusPerLevel": { "critPercent": 1 }
+    }
+  ],
+  "upgradePrices": [60, 120],
+  "habitPrice": 80,
+  "habits": [
+    { "id": "habit.early_sleep", "nameKey": "habit.early_sleep.name", "bonus": { "maxHp": 2 } },
+    { "id": "habit.nightly_review", "nameKey": "habit.nightly_review.name", "bonus": { "attack": 1 } }
+  ],
   "hints": [
     { "id": "hint.c3.library", "textKey": "hint.c3.library.text" },
     { "id": "hint.c3.torn_note", "textKey": "hint.c3.torn_note.text" },

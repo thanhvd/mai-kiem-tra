@@ -176,12 +176,15 @@ const profileSchema = z.strictObject({
   profileId: id,
   student,
   lastEditId: id.nullable(),
+  equipped: z.strictObject({ pen: id.nullable(), tool: id.nullable(), shoes: id.nullable() }),
+  habitId: id.nullable(),
+  lastGearId: id.nullable(),
   revision: count,
   coins: count,
   ledger: z.array(
     z.strictObject({
       operationId: id,
-      kind: grant.shape.kind,
+      kind: z.enum([...grant.shape.kind.options, 'upgrade', 'habit']),
       delta: integer,
       itemId: id.nullable(),
       sourceId: id,
@@ -215,7 +218,7 @@ type Covered<Saved, State extends Saved> = State;
 export type SavedProfile = Covered<z.infer<typeof profileSchema>, Mutable<ProfileState>>;
 
 export const PROFILE_FORMAT: SnapshotFormat<ProfileState> = {
-  version: 4,
+  version: 5,
   migrations: {
     /** T10 adds the answered questions. Version 1 had no question bank, so there is nothing to carry over. */
     1: (data) => ({ ...(data as object), attempts: [] }),
@@ -236,6 +239,13 @@ export const PROFILE_FORMAT: SnapshotFormat<ProfileState> = {
         level: 'A1',
       },
       lastEditId: null,
+    }),
+    /** T14 adds gear. Nothing is worn at first, also not a pencil case won before, so stats stay the same. */
+    4: (data) => ({
+      ...(data as object),
+      equipped: { pen: null, tool: null, shoes: null },
+      habitId: null,
+      lastGearId: null,
     }),
   },
   parse(data) {

@@ -3,6 +3,7 @@ import { DEFAULT_STUDENT } from '@mkt/core';
 import type { LearningAttempt, Result, StudentLook } from '@mkt/core';
 import type { PlatformError, RuntimePlatform } from '@mkt/platform';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { BagScreen } from './bag/BagScreen.tsx';
 import { captionOf } from './battle/caption.ts';
 import { NEXT_SPEED, useBattlePlayback } from './battle/use-battle-playback.ts';
 import type { BattleSpeed } from './battle/use-battle-playback.ts';
@@ -21,7 +22,7 @@ import { useSettledTap } from './journey/use-settled-tap.ts';
 import { SoundToggle } from './SoundToggle.tsx';
 import { SaveLine } from './save/SaveLine.tsx';
 import type { SaveSession } from './save/save-session.ts';
-import { JOURNEY, NOTEBOOK, PLATFORM_ERROR_TEXT, SOUND_ERROR_TEXT, STRINGS, STUDENT } from './strings.ts';
+import { BAG, JOURNEY, NOTEBOOK, PLATFORM_ERROR_TEXT, SOUND_ERROR_TEXT, STRINGS, STUDENT } from './strings.ts';
 import { StudentScreen } from './student/StudentScreen.tsx';
 import { useOfflineReady } from './use-offline-ready.ts';
 import { useSound } from './use-sound.ts';
@@ -37,7 +38,7 @@ const DeviceReport =
 
 const NO_ATTEMPTS: readonly LearningAttempt[] = [];
 
-type Screen = 'yard' | 'map' | 'day' | 'notebook' | 'student';
+type Screen = 'yard' | 'map' | 'day' | 'notebook' | 'student' | 'bag';
 
 interface AppProps {
   readonly platform: Result<RuntimePlatform, PlatformError>;
@@ -78,7 +79,7 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
   const [answerRead, setAnswerRead] = useState<string | null>(null);
   /** The unsaved look while the student is being edited. */
   const [previewLook, setPreviewLook] = useState<StudentLook | null>(null);
-  /** Times the student screen was left, for the taps below. */
+  /** Times the student screen or the bag was left, for the taps below. */
   const [edits, setEdits] = useState(0);
   const settledTap = useSettledTap(edits);
   const focused = useAppFocus();
@@ -127,7 +128,11 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
     setEdits((count) => count + 1);
     openYard();
   };
-  /** The buttons below "Hủy" and "Lưu thay đổi" must not take the second half of a double tap on them. */
+  const leaveBag = () => {
+    setEdits((count) => count + 1);
+    openYard();
+  };
+  /** The buttons below "Hủy", "Lưu thay đổi" and "Sân trường" must not take the second half of a double tap on them. */
   const tapInYard = (run: () => void) => {
     if (edits === 0) {
       run();
@@ -198,6 +203,18 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
                 }}
               >
                 {profile.lastEditId === null ? STUDENT.create : STUDENT.edit}
+              </button>
+              <button
+                type="button"
+                className="secondary-action"
+                aria-disabled={isEditLocked}
+                onClick={() => {
+                  if (!isEditLocked) {
+                    setScreen('bag');
+                  }
+                }}
+              >
+                {BAG.open}
               </button>
             </div>
             {profile.lastEditId === null && (
@@ -360,6 +377,8 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
           onPreview={setPreviewLook}
           onLeave={leaveStudent}
         />
+      ) : screen === 'bag' && profile ? (
+        <BagScreen content={content} journey={journey} state={journeyState} profile={profile} onLeave={leaveBag} />
       ) : (
         <MapScreen
           content={content}

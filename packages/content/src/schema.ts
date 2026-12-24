@@ -1,7 +1,8 @@
-import type { ChapterDefinition, CombatData } from '@mkt/core';
+import { GEAR_SLOTS } from '@mkt/core';
+import type { ChapterDefinition, CombatData, GearData } from '@mkt/core';
 import { z } from 'zod';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const LOCALES = ['vi', 'en'] as const;
 export type LocaleCode = (typeof LOCALES)[number];
 
@@ -152,6 +153,10 @@ const enemy = z
     error: 'Mốc chuyển pha phải nhỏ hơn HP của đối thủ',
   });
 
+const statBonus = z
+  .strictObject({ maxHp: positive.optional(), attack: positive.optional(), critPercent: percent.optional() })
+  .refine((bonus) => Object.keys(bonus).length > 0, 'Cần ít nhất một chỉ số');
+
 export const catalogFileSchema = z.strictObject({
   schemaVersion,
   contentVersion,
@@ -168,12 +173,24 @@ export const catalogFileSchema = z.strictObject({
       givesHint: z.literal(true).optional(),
     }),
   ),
-  items: z.array(z.strictObject({ id, nameKey: id })),
+  items: z.array(
+    z.strictObject({
+      id,
+      nameKey: id,
+      slot: z.enum(GEAR_SLOTS),
+      isStarter: z.boolean(),
+      bonus: statBonus,
+      bonusPerLevel: statBonus,
+    }),
+  ),
+  upgradePrices: z.array(positive),
+  habitPrice: positive,
+  habits: z.array(z.strictObject({ id, nameKey: id, bonus: statBonus })),
   hints: z.array(z.strictObject({ id, textKey: id })),
   /** Situations that match English prompts to questions. Never shown to the player. */
   contexts: z.array(z.strictObject({ id })),
   objectives: z.array(z.strictObject({ id, nameKey: id, level: z.enum(['A1', 'A2']) })),
-}) satisfies z.ZodType<CombatData>;
+}) satisfies z.ZodType<CombatData & GearData>;
 
 const text = z.string().trim().min(1);
 /** Keys are the IDs that are saved, so they stay when the wording or the order changes. */

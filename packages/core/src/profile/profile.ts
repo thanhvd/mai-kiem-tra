@@ -4,8 +4,10 @@ import { firstClearId } from '../run/flow.ts';
 import { applyCommand, createRun } from '../run/run.ts';
 import type { RewardGrant, RunContext, RunEvent, RunState } from '../run/types.ts';
 import { findRunProblem } from './check.ts';
+import { isKnownGearCommand, statsWithGear } from './gear.ts';
+import type { GearData } from './gear.ts';
 import type {
-  EditStudentCommand,
+  AnyProfileCommand,
   LearningAttempt,
   ProfileCommand,
   ProfileError,
@@ -27,6 +29,9 @@ export function createProfile(profileId: string): ProfileState {
     profileId,
     student: DEFAULT_STUDENT,
     lastEditId: null,
+    equipped: { pen: null, tool: null, shoes: null },
+    habitId: null,
+    lastGearId: null,
     revision: 0,
     coins: 0,
     ledger: [],
@@ -36,32 +41,37 @@ export function createProfile(profileId: string): ProfileState {
 }
 
 /**
- * A retry of a command of the current run, or of the last edit of the student. Needs no content,
- * which an update may have removed since.
+ * A retry of a command of the current run, of the last edit of the student, of the last change of
+ * gear, or of any purchase. Needs no content, which an update may have removed since.
  */
-export function isKnownCommand(
-  { run, lastEditId }: ProfileState,
-  command: ProfileCommand | EditStudentCommand,
-): boolean {
+export function isKnownCommand(profile: ProfileState, command: AnyProfileCommand): boolean {
   if (command.type === 'edit_student') {
-    return lastEditId === command.commandId;
+    return profile.lastEditId === command.commandId;
   }
+  if (command.type === 'change_gear') {
+    return isKnownGearCommand(profile, command.commandId);
+  }
+  const { run } = profile;
   const { runId, commandId } = command.type === 'play' ? command.command : command;
   return run?.runId === runId && run.journal.some((entry) => entry.commandId === commandId);
 }
 
-/** The only way to change a profile, besides `editStudent`. `context` must belong to the run being started or played. */
+/**
+ * Starts and plays runs. The other ways to change a profile are `editStudent` and `changeGear`.
+ * `context` must belong to the run being started or played. `gear` is only read by a start.
+ */
 export function applyProfileCommand(
   context: RunContext,
   profile: ProfileState,
   command: ProfileCommand,
+  gear: GearData,
 ): Result<ProfileResult, ProfileError> {
   // Before the other checks, as in applyCommand: a retry succeeds even when it is stale by now.
   if (isKnownCommand(profile, command)) {
     return ok({ profile, events: [], duplicate: true });
   }
   if (command.type === 'start_run') {
-    return startRun(context, profile, command);
+    return startRun(context, profile, command, gear);
   }
   if (!profile.run) {
     return err({ code: 'no_run', detail: command.command.runId });
@@ -115,6 +125,7 @@ function startRun(
   context: RunContext,
   profile: ProfileState,
   { commandId, expectedRevision, at, runId, chapterId, seed, companionId }: StartRun,
+  gear: GearData,
 ): Result<ProfileResult, ProfileError> {
   if (profile.revision !== expectedRevision) {
     return err({ code: 'stale_revision', detail: commandId });
@@ -130,7 +141,7 @@ function startRun(
     return err({ code: 'invalid_new_run', detail: 'runId' });
   }
   const created = createRun(context, {
-    ...context.chapter.baseStats,
+    ...statsWithGear(gear, context.chapter.baseStats, profile),
     runId,
     seed,
     commandId,

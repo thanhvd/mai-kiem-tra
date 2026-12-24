@@ -395,6 +395,7 @@ describe('T11 giving a run up', () => {
           const context = version === null || version === '9.9.9' ? runContextOf(CONTENT, chapterId, null) : null;
           return context && { ...context, contentVersion: '9.9.9' };
         },
+        gear: CONTENT.catalog,
         newProfileId: () => 'unused',
       }),
       now: () => 1,
@@ -431,7 +432,7 @@ describe('T11 giving a run up', () => {
       throw new Error('No content');
     }
     const command = { runId: 'run', commandId: 'leave', expectedRevision: 0, at: 1, action: { type: 'abandon_run' } } as const;
-    expect(applyProfileCommand(context, createProfile('profile'), { type: 'play', command })).toMatchObject({
+    expect(applyProfileCommand(context, createProfile('profile'), { type: 'play', command }, CONTENT.catalog)).toMatchObject({
       ok: false,
       error: { code: 'no_run' },
     });

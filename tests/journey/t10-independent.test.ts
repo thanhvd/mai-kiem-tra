@@ -299,6 +299,7 @@ describe('QA09 changing the level and the clock', () => {
       session: createProfileSession({
         store,
         contextFor: (chapterId, version) => runContextOf(CONTENT, chapterId, version),
+        gear: CONTENT.catalog,
         newProfileId: () => 'profile',
       }),
       now: () => (time -= 86_400_000),

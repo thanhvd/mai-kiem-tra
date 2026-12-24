@@ -16,7 +16,7 @@ import {
   PROFILE_FORMAT,
 } from '@mkt/platform';
 import type { KeyValueStore, ProfileSession, SnapshotFormat, SqliteDatabase } from '@mkt/platform';
-import { CONTEXT, newRunOf, policy, record } from '../core/support.ts';
+import { CONTEXT, GEAR, newRunOf, policy, record } from '../core/support.ts';
 
 /*
  * Saving on a real SQL engine and an in-memory IndexedDB. Killing the real app or browser is not
@@ -165,7 +165,7 @@ const bundled = (chapterId: string, version: string | null): RunContext | null =
   chapterId === 'c3' && (version === null || version === CONTEXT.contentVersion) ? CONTEXT : null;
 
 function sessionOn(store: KeyValueStore, contextFor = bundled, profileId = 'profile-1'): ProfileSession {
-  return createProfileSession({ store, contextFor, newProfileId: () => profileId });
+  return createProfileSession({ store, contextFor, gear: GEAR, newProfileId: () => profileId });
 }
 
 async function openedOn(store: KeyValueStore): Promise<ProfileSession> {

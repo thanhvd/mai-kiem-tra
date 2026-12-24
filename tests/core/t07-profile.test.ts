@@ -5,13 +5,13 @@
 import { applyProfileCommand, createProfile, findProfileProblem, findRunProblem } from '@mkt/core';
 import type { ProfileCommand, ProfileResult, ProfileState, RunContext, RunState } from '@mkt/core';
 import { describe, expect, it } from 'vitest';
-import { CHAPTER, CONTEXT, contextWith, decide, deepFreeze, fixtureBattleRules, policy, REAL_CONTEXT } from './support.ts';
+import { CHAPTER, CONTEXT, contextWith, decide, deepFreeze, fixtureBattleRules, GEAR, policy, REAL_CONTEXT } from './support.ts';
 import type { Policy } from './support.ts';
 
 const LOSING = contextWith(fixtureBattleRules('enemy.ringing_bell'));
 
 function send(profile: ProfileState, command: ProfileCommand, context: RunContext = CONTEXT): ProfileResult {
-  const result = applyProfileCommand(context, profile, command);
+  const result = applyProfileCommand(context, profile, command, GEAR);
   if (!result.ok) {
     throw new Error(`${result.error.code}: ${result.error.detail}`);
   }
@@ -19,7 +19,7 @@ function send(profile: ProfileState, command: ProfileCommand, context: RunContex
 }
 
 function errorOf(profile: ProfileState, command: ProfileCommand, context: RunContext = CONTEXT): string {
-  const result = applyProfileCommand(context, profile, command);
+  const result = applyProfileCommand(context, profile, command, GEAR);
   return result.ok ? 'accepted' : result.error.code;
 }
 

@@ -11,6 +11,7 @@ import type {
   BattleRules,
   CommandResult,
   EnglishLevel,
+  GearData,
   NewRun,
   Question,
   Result,
@@ -27,6 +28,8 @@ import type {
 
 const CONTENT = loadContent();
 export const CHAPTER = loadC3();
+/** Items, habits and prices of the game. */
+export const GEAR: GearData = CONTENT.catalog;
 
 function loadContent(): ContentBundle {
   const content = loadBundledContent();

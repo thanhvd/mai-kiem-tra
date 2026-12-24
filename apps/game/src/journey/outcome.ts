@@ -149,7 +149,8 @@ export function outcomeOf(content: GameContent, { coins, ledger }: ProfileState,
   const turns = lastTurn?.turn ?? 0;
   const left = lastTurn?.enemyHp ?? 0;
   const itemId = reward?.itemId ?? null;
-  const ownedId = ledger.find((entry) => entry.itemId !== null && entry.sourceId !== run.runId)?.itemId ?? null;
+  // An upgrade names an item too, but did not bring it.
+  const ownedId = ledger.find(({ kind, sourceId }) => kind === 'first_clear' && sourceId !== run.runId)?.itemId ?? null;
   const rewards = [
     ...(reward ? [OUTCOME.coins(reward.coins)] : []),
     ...(itemId === null ? [] : [OUTCOME.itemOnce(nameOf(content, 'items', itemId))]),

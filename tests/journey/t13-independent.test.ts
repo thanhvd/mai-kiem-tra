@@ -218,6 +218,7 @@ describe('T13 beside a run of another version', () => {
           const context = runContextOf(CONTENT, chapterId, null);
           return context && { ...context, contentVersion: current };
         },
+        gear: CONTENT.catalog,
         newProfileId: newId,
       }),
       now: () => 1,
