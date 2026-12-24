@@ -74,10 +74,45 @@ async function spyOnAudio(page: Page) {
           spy.level = Math.max(...samples.map(Math.abs));
           spy.peak = Math.max(spy.peak, spy.level);
         }, 5);
+        // The timer above stands still while the page is busy, for example starting Phaser, and
+        // the sound lasts only 300 ms. The audio thread keeps about the last 2.5 seconds here,
+        // so the sound is still found unless the page was busy for longer than that.
+        const history = [0, 1, 2, 3].map((part) => {
+          const memory = to.context.createAnalyser();
+          memory.fftSize = 32768;
+          const delay = to.context.createDelay(3);
+          delay.delayTime.value = (part * 0.9 * memory.fftSize) / to.context.sampleRate;
+          connect.call(this, delay);
+          connect.call(delay, memory);
+          return memory;
+        });
+        const past = new Float32Array(32768);
+        setInterval(() => {
+          for (const memory of history) {
+            memory.getFloatTimeDomainData(past);
+            spy.peak = past.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), spy.peak);
+          }
+        }, 200);
       }
       return connect.call(this, to);
     });
   });
+}
+
+/** A failure tells a sound that was never started (context, status line) from one that was missed. */
+async function expectSoundPlayed(page: Page) {
+  await expect
+    .poll(() =>
+      peek(
+        page,
+        `audioSpy.peak > 0.05 ? 'heard' : JSON.stringify({
+          peak: audioSpy.peak,
+          contexts: audioSpy.contexts.map((c) => [c.state, c.currentTime]),
+          status: document.querySelector('.status')?.textContent,
+        })`,
+      ),
+    )
+    .toBe('heard');
 }
 
 const FIRST_GESTURES: Record<string, (page: Page) => Promise<void>> = {
@@ -122,7 +157,7 @@ for (const [name, gesture] of Object.entries(FIRST_GESTURES)) {
 
     await gesture(page);
     await expect.poll(() => peek(page, 'audioSpy.contexts.at(-1).state')).toBe('running');
-    await expect.poll(() => peek(page, 'audioSpy.peak')).toBeGreaterThan(0.05);
+    await expectSoundPlayed(page);
     expect(await peek(page, 'audioSpy.contexts.length')).toBe(2);
     expect(await sceneData(page, 'reaction')).toBe('1');
   });
@@ -213,7 +248,7 @@ test('T02-A pressing before the scene is ready plays sound now and the reaction 
   await page.goto('/');
   const greet = page.getByRole('button', { name: 'Chào Minh' });
   await greet.click();
-  await expect.poll(() => peek(page, 'audioSpy.peak')).toBeGreaterThan(0.05);
+  await expectSoundPlayed(page);
   expect(await sceneData(page, 'scene')).toBe('loading');
   expect(await sceneData(page, 'reaction')).toBeUndefined();
 
@@ -235,7 +270,7 @@ test('T02-A unreachable art is explained and the buttons keep working', async ({
     { timeout: 15_000 },
   );
   await page.getByRole('button', { name: 'Chào Minh' }).click();
-  await expect.poll(() => peek(page, 'audioSpy.peak')).toBeGreaterThan(0.05);
+  await expectSoundPlayed(page);
   const toggle = page.getByRole('button', { name: 'Âm thanh' });
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');

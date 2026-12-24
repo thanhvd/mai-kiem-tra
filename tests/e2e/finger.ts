@@ -9,10 +9,21 @@ export interface Reading {
   readonly frame: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 }
 
-/** One round trip. A locator needs several, and each of them waits for a slow frame. */
+/** A finger has to move this far before the browser takes it for a scroll. */
+const TOUCH_SLOP = 15;
+/** Longer than the 40 ms after which a finger counts as resting, so the story does not fly on. */
+const REST_MS = 100;
+
+/**
+ * One round trip. Waits for two frames first: the browser scrolls by itself and tells the page
+ * later, sometimes after the finger is gone, so an immediate answer can be an old one.
+ */
 export async function readStory(session: CDPSession): Promise<Reading> {
   const { result, exceptionDetails } = await session.send('Runtime.evaluate', {
-    expression: `(() => {
+    expression: `(async () => {
+      for (let frames = 0; frames < 2; frames += 1) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
       const region = document.querySelector('.panel .story');
       const range = document.createRange();
       range.selectNodeContents(region);
@@ -25,6 +36,7 @@ export async function readStory(session: CDPSession): Promise<Reading> {
         frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height },
       };
     })()`,
+    awaitPromise: true,
     returnByValue: true,
   });
   if (exceptionDetails) {
@@ -34,49 +46,48 @@ export async function readStory(session: CDPSession): Promise<Reading> {
 }
 
 /**
- * Swipes the story up with one finger, as often as its length needs, and reads where it got to.
- * The browser paces the finger by the frames of the page, about four for each swipe, so nothing else
- * should wait for frames in between. Do not send the touches by hand with `Input.dispatchTouchEvent`
- * to save time: without waiting for each start they also scrolled a story with `touch-action: none`,
- * and with waiting they were slower than this.
+ * Swipes the story up once with one finger, by less than a page, so that no line is skipped.
+ * The touches take the same way as `tap()` of Playwright. With `Input.synthesizeScrollGesture` a
+ * finished round did not reach the last line on GitHub (Linux). On macOS it always did, also at one
+ * frame per second, so slowness does not explain it. Why Linux differs is not known. The start has to
+ * be answered before the finger moves, or a story with `touch-action: none` might scroll as well.
  */
-export async function swipeToEnd(session: CDPSession): Promise<Reading> {
-  const { frame, scrollTop, scrollMax } = await readStory(session);
-  // Less than one page, so that no line is skipped while reading.
+export async function swipeUp(session: CDPSession, { frame }: Reading): Promise<Reading> {
   const distance = frame.height - 60;
   if (distance <= 0) {
     throw new Error(`Story is only ${String(frame.height)} px high`);
   }
-  const swipes = Math.max(1, Math.ceil((scrollMax - scrollTop) / distance));
-  await session.send('Input.synthesizeScrollGesture', {
-    x: frame.x + frame.width / 2,
-    y: frame.y + frame.height - 10,
-    yDistance: -distance,
-    gestureSourceType: 'touch',
-    repeatCount: swipes - 1,
-    repeatDelayMs: 0,
-  });
-  return readStory(session);
+  const x = Math.round(frame.x + frame.width / 2);
+  const from = Math.round(frame.y + frame.height - 10);
+  const touch = (type: 'touchStart' | 'touchMove', y: number) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x, y: Math.round(y) }] });
+
+  await touch('touchStart', from);
+  await Promise.all([0.25, 0.5, 0.75, 1].map((part) => touch('touchMove', from - (distance + TOUCH_SLOP) * part)));
+  await after(REST_MS, null);
+  // Sent together, because on a slow page each answer takes several frames.
+  const [, reading] = await Promise.all([
+    session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    readStory(session),
+  ]);
+  return reading;
 }
 
 /**
- * Not `expect.poll`: when its time is up during the first round, it reports nothing about it. Here a
- * failure says how far the story got, which tells a slow machine from a story that is stuck.
+ * Not `expect.poll`: when its time is up, it reports only that the line was not seen. Here a failure
+ * says how far the story got, which tells a slow machine from a story that is stuck.
  */
 export async function expectReadableByFinger(session: CDPSession, timeoutMs = 20_000): Promise<void> {
   const from = Date.now();
-  let rounds = 0;
+  let swipes = 0;
   let isOver = false;
   const swipeUntilSeen = async () => {
-    // Text that arrives late makes the story longer, so a second round may be needed.
-    while (!isOver) {
-      const { isLastLineSeen } = await swipeToEnd(session);
-      rounds += 1;
-      if (isLastLineSeen) {
-        return true;
-      }
+    let reading = await readStory(session);
+    while (!reading.isLastLineSeen && !isOver) {
+      reading = await swipeUp(session, reading);
+      swipes += 1;
     }
-    return false;
+    return reading.isLastLineSeen;
   };
   const isSeen = await Promise.race([swipeUntilSeen(), after(timeoutMs, false)]);
   isOver = true;
@@ -89,7 +100,7 @@ export async function expectReadableByFinger(session: CDPSession, timeoutMs = 20
   const place = last ? `${String(last.scrollTop)} of ${String(last.scrollMax)} px` : 'unknown, the page is busy';
   expect(
     isSeen,
-    `Last line not reached by finger. Scrolled: ${place}. Finished rounds: ${String(rounds)}. Time: ${String(elapsed)} ms`,
+    `Last line not reached by finger. Scrolled: ${place}. Finished swipes: ${String(swipes)}. Time: ${String(elapsed)} ms`,
   ).toBe(true);
 }
 
