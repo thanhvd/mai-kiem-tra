@@ -1,7 +1,11 @@
 import type { PlatformError, SoundError } from '@mkt/platform';
 import type { SaveErrorCode } from './save/save-session.ts';
 
-/** Every visible string of the app. T08 moves these into packages/content when it connects the chapter. */
+/*
+ * Text of the interface itself: buttons, labels and messages. Story, names and numbers come from
+ * packages/content. All of it lives in this file, ready to move there when a second language starts.
+ */
+
 export const STRINGS = {
   title: 'Mai Kiểm Tra!',
   storyRegion: 'Câu chuyện',
@@ -20,7 +24,132 @@ export const STRINGS = {
   offlineReady: 'Sẵn sàng chơi khi không có mạng.',
 } as const;
 
-export const SAVE_ERROR_TEXT: Record<SaveErrorCode, string> = {
+/** The chapter. The storyteller says "bạn", like the story texts of packages/content. */
+export const JOURNEY = {
+  start: 'Đi học',
+  resume: 'Tiếp tục',
+  loading: 'Đang mở…',
+  reopen: 'Mở lại bản lưu',
+
+  map: 'Bản đồ',
+  mapRegion: 'Bản đồ chương',
+  backToYard: 'Về sân trường',
+  /** Shorter, for the narrow button of the map. */
+  yard: 'Sân trường',
+  enterDay: (day: number) => `Vào ngày ${String(day)}`,
+  reward: (coins: number, item: string | null) =>
+    `Qua chương nhận ${String(coins)} xu${item === null ? '' : ` và ${item}`}.`,
+  chooseCompanion: 'Bạn rủ ai đi cùng? Không đổi được giữa chương.',
+  goWith: (name: string) => `Đi cùng ${name}`,
+  hintsTitle: 'Manh mối đã có',
+  noHints: 'Chưa có manh mối nào.',
+  lastResult: 'Xem kết quả lượt trước',
+  daysTitle: 'Các ngày',
+  day: (day: number, title: string) => `Ngày ${String(day)} · ${title}`,
+  dayStatus: { past: 'Đã qua', current: 'Hôm nay', locked: 'Chưa tới' },
+  fight: { normal: 'Có trận đấu', miniboss: 'Có đối thủ mạnh', boss: 'Trận cuối chương' },
+
+  diaryRegion: 'Nhật ký hôm nay',
+  /** Name of the group of answers when the diary above holds the question. */
+  choices: 'Các lựa chọn',
+  spirit: (hp: number, maxHp: number) => `Tinh thần ${String(hp)}/${String(maxHp)}`,
+  xp: (xp: number) => `EXP ${String(xp)}`,
+  next: 'Đi tiếp',
+  nextDay: 'Ngày tiếp theo',
+  endChapter: 'Kết chương',
+  passEnglish: 'Đi tiếp, không trả lời',
+  englishLater: 'Câu tiếng Anh sẽ có ở bản sau. Bỏ qua thì truyện vẫn đi tiếp bình thường.',
+  battleTurnButton: (turn: number) => `Đánh lượt ${String(turn)}`,
+  enemyHp: (hp: number, maxHp: number) => `HP ${String(hp)}/${String(maxHp)}`,
+  shield: (shield: number) => `Khiên ${String(shield)}`,
+  turnsPlayed: (turn: number, limit: number | null) =>
+    limit === null ? `Đã đánh ${String(turn)} lượt` : `Đã đánh ${String(turn)}/${String(limit)} lượt`,
+
+  auto: 'Tự đi',
+  autoWaiting: 'Tự đi đang chờ bạn quyết định.',
+  autoPaused: 'Tự đi tạm dừng.',
+  autoEnglish: 'Tự đi sẽ bỏ qua phần tiếng Anh sau vài giây.',
+  autoWalking: 'Đang tự đi.',
+
+  supportPrompt: (xp: number) => `Bạn đã đạt ${String(xp)} EXP. Chọn một thẻ hỗ trợ.`,
+  swapPrompt: 'Bạn được đổi một thẻ hỗ trợ, chỉ một lần trong chương.',
+  swap: (from: string, to: string) => `Đổi ${from} lấy ${to}`,
+  keepSupport: 'Giữ nguyên thẻ đang có',
+  alreadyHeld: 'Bạn đang có một thẻ này.',
+  revivePrompt: 'Bạn kiệt sức. Uống sữa để đánh tiếp?',
+  revive: 'Uống sữa',
+  reviveDetail: 'Hồi một nửa tinh thần. Mỗi chương chỉ có một hộp.',
+  acceptDefeat: 'Dừng lượt này',
+  acceptDefeatDetail: 'Lần sau chơi lại từ ngày 1. Bạn vẫn nhận xu theo số ngày đã qua.',
+  finished: { won: 'Bạn đã qua chương!', lost: 'Lượt này dừng ở đây. Lần sau bắt đầu lại từ ngày 1.' },
+
+  xpGain: (amount: number) => `+${String(amount)} EXP`,
+  spiritGain: (amount: number) => `+${String(amount)} tinh thần`,
+  spiritFull: 'Tinh thần đã đầy',
+  spiritPromiseCapped: (amount: number, missing: number) =>
+    missing === 0
+      ? `+${String(amount)} tinh thần, nhưng bạn đang đầy`
+      : `+${String(amount)} tinh thần, bạn chỉ còn thiếu ${String(missing)}`,
+  friendshipGain: (amount: number, name: string) => `+${String(amount)} thân thiết với ${name}`,
+  hintPromise: '+1 manh mối',
+  hintGain: (text: string) => `Manh mối: ${text}`,
+  coins: (amount: number) => `+${String(amount)} xu`,
+
+  answeredRight: 'Bạn trả lời đúng câu tiếng Anh.',
+  answeredWrong: 'Bạn trả lời chưa đúng câu tiếng Anh. Truyện vẫn đi tiếp.',
+  questionSkipped: 'Bạn bỏ qua phần tiếng Anh.',
+  battleStarted: (enemy: string) => `Trong đầu bạn, trận đấu với ${enemy} bắt đầu.`,
+  battleTurn: (
+    turn: number,
+    { dealt, absorbed, taken, healed }: Record<'dealt' | 'absorbed' | 'taken' | 'healed', number>,
+  ) =>
+    [
+      `Lượt ${String(turn)}: gây ${String(dealt)}`,
+      ...(absorbed > 0 ? [`khiên đỡ ${String(absorbed)}`] : []),
+      `mất ${String(taken)}`,
+      ...(healed > 0 ? [`hồi ${String(healed)}`] : []),
+    ].join(', '),
+  battleWon: (enemy: string, turns: number) => `Bạn thắng ${enemy} sau ${String(turns)} lượt.`,
+  defeat: {
+    exhausted: (enemy: string) => `Bạn thua ${enemy} vì hết tinh thần.`,
+    out_of_turns: (enemy: string) => `Bạn thua ${enemy} vì hết lượt đánh.`,
+  },
+  armorBreak: (hits: number) => `${String(hits)} đòn tới xuyên giáp`,
+  exhausted: 'Bạn hết sạch tinh thần.',
+  revived: (hp: number) => `Bạn uống sữa, tinh thần về ${String(hp)}.`,
+  skillGained: (name: string) => `Bạn nhận “${name}”.`,
+  skillRemoved: (name: string) => `Bạn cất thẻ “${name}”.`,
+  dayEnded: (day: number) => `Hết ngày ${String(day)}.`,
+  rewarded: 'Bạn nhận phần thưởng.',
+
+  combatEffects: {
+    none: 'Dành cho câu tiếng Anh, bản này chưa có tác dụng.',
+    extraHit: (every: number, percent: number) =>
+      `Cứ ${String(every)} lượt đánh thêm một đòn bằng ${String(percent)}% sức.`,
+    reduceDamage: (percent: number) => `Giảm ${String(percent)}% sát thương nhận vào.`,
+    counter: (every: number, damage: number) =>
+      `Cứ ${String(every)} lượt phản lại ${String(damage)} sát thương, xuyên giáp.`,
+    addCrit: (percent: number) => `Thêm ${String(percent)} điểm phần trăm chí mạng.`,
+    addAttack: (amount: number) => `+${String(amount)} kiến thức.`,
+    increaseAttack: (percent: number) => `Tăng ${String(percent)}% sức đánh.`,
+    healAtBattleStart: (amount: number) => `Hồi ${String(amount)} tinh thần đầu mỗi trận.`,
+    healAtTurnStart: (every: number, amount: number) =>
+      `Cứ ${String(every)} lượt hồi ${String(amount)} tinh thần.`,
+  },
+
+  saveRetry: 'Lưu lại',
+  /** Short, because the story has to stay readable above it on a small screen with large type. */
+  notSaved: 'Chưa lưu được lựa chọn vừa rồi.',
+  storageFull: 'Máy hết chỗ trống nên chưa lưu được.',
+  notOpened: 'Chưa mở được bản lưu. Trò chơi giữ nguyên dữ liệu trên máy.',
+  newerSave: 'Bản lưu này thuộc phiên bản mới hơn của trò chơi. Hãy cập nhật rồi mở lại.',
+  moved: 'Bản lưu trên máy vừa thay đổi. Đây là tiến trình mới nhất.',
+  recovered: 'Bản lưu gần nhất bị hỏng nên trò chơi dùng bản ngay trước đó.',
+  runBlocked: 'Lượt đang dở thuộc phiên bản khác nên chưa chơi tiếp được. Trò chơi giữ nguyên lượt đó.',
+  refused: 'Lựa chọn này chưa dùng được. Tiến trình của bạn không đổi.',
+} as const;
+
+export const SAVE_ERROR_TEXT:Record<SaveErrorCode, string> = {
   storage_unavailable: 'Chưa mở được chỗ lưu trên máy. Cậu vẫn chơi được, nhưng lần này chưa lưu.',
   storage_full: 'Máy hết chỗ trống nên chưa lưu được. Bản lưu trước vẫn còn.',
   storage_failed: 'Chưa lưu hoặc đọc được dữ liệu. Bản lưu trước không bị thay đổi.',

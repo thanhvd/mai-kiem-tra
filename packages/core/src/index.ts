@@ -8,7 +8,7 @@ export type * from './combat/definition.ts';
 export { findProfileProblem, findRunProblem } from './profile/check.ts';
 export { applyProfileCommand, createProfile, isKnownCommand } from './profile/profile.ts';
 export type * from './profile/types.ts';
-export { SUPPORT_CARD_LIMIT } from './run/flow.ts';
+export { firstClearId, SUPPORT_CARD_LIMIT } from './run/flow.ts';
 export { createRng, nextRandom } from './run/rng.ts';
 export type { Draw, RngState } from './run/rng.ts';
 export { applyCommand, createRun, RULES_VERSION } from './run/run.ts';

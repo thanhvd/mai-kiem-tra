@@ -216,6 +216,197 @@ body {
     0 0 0 3px #fff;
 }
 
+[aria-disabled='true'] {
+  cursor: progress;
+}
+
+/* Two buttons share the bottom row. The one that moves on is the wider one. */
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.actions .primary-action {
+  flex: 3 1 0;
+  min-width: 0;
+  padding-inline: 0.4rem;
+}
+
+.actions .secondary-action {
+  flex: 2 1 0;
+  min-width: 0;
+  margin-top: 0;
+  padding-inline: 0.4rem;
+}
+
+/* While the player has to choose, it must not look like one of the answers. */
+.actions .secondary-action:only-child {
+  flex: 0 1 auto;
+  padding-inline: 1.5rem;
+}
+
+.actions .greet-action {
+  flex-grow: 2;
+  background: #cfe8ff;
+}
+
+/* On or off is told by the tick as well as by the colour. */
+.secondary-action[aria-pressed='true'] {
+  background: #bfe6b8;
+}
+
+.secondary-action[aria-pressed='true']::before {
+  content: '✓ '; /* For browsers that do not know the silent form below. */
+  content: '✓ ' / '';
+}
+
+.map-button {
+  position: absolute;
+  top: calc(var(--safe-top) + 12px);
+  left: calc(var(--safe-left) + 12px);
+  margin: 0;
+}
+
+.stats {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+  padding: 8px 4px 0;
+  font-weight: 700;
+}
+
+.story h2 {
+  margin: 1rem 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.story .place,
+.story .note {
+  font-size: 1rem;
+}
+
+.story .prompt {
+  margin-top: 0.75rem;
+  font-weight: 700;
+}
+
+.diary,
+.days,
+.gains,
+.hints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diary > li {
+  margin-top: 0.5rem;
+  padding-left: 0.6rem;
+  border-left: 3px solid #ffc531;
+}
+
+.story .diary-choice {
+  font-weight: 700;
+}
+
+.gains li {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.gains li::before {
+  content: '★ ';
+  content: '★ ' / '';
+}
+
+.battle-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 0.5rem;
+}
+
+.choice {
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  color: var(--ink);
+  background: #cfe8ff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.days > li {
+  margin-top: 8px;
+}
+
+.days strong,
+.days span {
+  display: block;
+}
+
+.days summary {
+  display: block;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.days summary strong::before {
+  content: '▸ ';
+  content: '▸ ' / '';
+}
+
+.days details[open] summary strong::before {
+  content: '▾ ';
+  content: '▾ ' / '';
+}
+
+.days > li[data-day='locked'] {
+  padding-left: 0.75rem;
+  border-left: 3px dashed var(--ink);
+}
+
+/* With large type the message takes room from the scene first, then scrolls, so that the
+   story keeps a line and the button below stays on the screen. */
+.schoolyard:has(.problem-line) .scene {
+  flex-basis: calc(max(20%, min(45%, 100% - 24rem)) + var(--safe-top) / 2);
+}
+
+.panel:has(.problem-line) .story {
+  min-height: calc(1.75rem + 24px);
+}
+
+.problem-line {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 3px solid #a3251b;
+  border-radius: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 /* Phones held sideways are too short to stack the scene above the text. */
 @media (max-height: 480px) and (orientation: landscape) {
   .schoolyard {
@@ -223,7 +414,8 @@ body {
     width: 100%;
   }
 
-  .scene {
+  .scene,
+  .schoolyard:has(.problem-line) .scene {
     flex-basis: 45%;
     border-right: 3px solid var(--ink);
     border-bottom: 0;

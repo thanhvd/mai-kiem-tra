@@ -52,7 +52,8 @@ function parseSave(text: string | null): Result<number, { readonly code: 'save_u
 
 /**
  * Technical trial for T03: proves that one small record survives a restart on
- * every platform. T08 replaces it with the profile session of @mkt/platform.
+ * every platform. The chapter is saved elsewhere, by the profile session of
+ * @mkt/platform. Remove this once the device trial of T03 is done.
  */
 export function createSaveSession(store: KeyValueStore): SaveSession {
   const listeners = new Set<() => void>();

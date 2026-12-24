@@ -9,6 +9,8 @@ import type { ContentBundle, ContentFile } from './validate.ts';
 
 export { exploreChapter } from './explore.ts';
 export type { ChapterExploration, ExploreIssue, ExploreOptions } from './explore.ts';
+export { loadGameContent } from './game-content.ts';
+export type { GameContent } from './game-content.ts';
 export { formatPath, recordIdAt } from './issue.ts';
 export type { ContentIssue, DataPath, IssueCode } from './issue.ts';
 export { catalogFileSchema, chapterFileSchema, LOCALES, localeFileSchema, SCHEMA_VERSION } from './schema.ts';
