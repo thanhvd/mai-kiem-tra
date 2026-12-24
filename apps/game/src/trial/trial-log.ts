@@ -162,7 +162,7 @@ export function createTrialRecorder(options: {
   }
   let play: PlayState = { active: true, auto: false };
   let countedUntil = now();
-  let lastProblem: JourneyState['problem'] = null;
+  let lastResumeProblem: JourneyState['problem'] = null;
 
   const countTime = () => {
     const time = now();
@@ -192,9 +192,10 @@ export function createTrialRecorder(options: {
   return {
     record({ profile, problem }) {
       const at = countTime();
-      if (problem !== lastProblem) {
-        lastProblem = problem;
-        if (problem?.kind === 'open' || problem?.kind === 'recovered' || problem?.kind === 'run_blocked') {
+      if (problem?.kind === 'open' || problem?.kind === 'recovered' || problem?.kind === 'run_blocked') {
+        // A blocked run is shown again after other problems, and is still the same one.
+        if (problem !== lastResumeProblem) {
+          lastResumeProblem = problem;
           add([{ type: 'resume_error', code: problem.kind === 'open' ? problem.code : problem.kind, at }]);
           save();
         }

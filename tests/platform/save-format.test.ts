@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyProfileCommand, createProfile } from '@mkt/core';
+import { applyProfileCommand, createProfile, DEFAULT_STUDENT } from '@mkt/core';
 import type { ProfileCommand, ProfileState, RunContext, RunState } from '@mkt/core';
 import { decodeSnapshot, encodeSnapshot, PROFILE_FORMAT } from '@mkt/platform';
 import { CONTEXT, DAY8_BRANCHES, newRunOf, policy, REAL_CONTEXT, record } from '../core/support.ts';
@@ -107,8 +107,8 @@ describe('T07-B save format of a profile', () => {
       profilesOf(3, policy({ english: 'skip' }), CONTEXT),
       ({ phase }) => phase.kind === 'finished',
     );
-    const { attempts, ...version1 } = old;
-    expect(attempts).toEqual([]);
+    const { attempts, student, lastEditId, ...version1 } = old;
+    expect([attempts, student, lastEditId]).toEqual([[], DEFAULT_STUDENT, null]);
     expect(decodeSnapshot(encodeSnapshot(1, 5, version1), PROFILE_FORMAT)).toEqual({ ok: true, value: old });
     // The same data under the new number was never written by the game.
     expect(throughFile(version1)).toEqual({ ok: false, error: { code: 'invalid_data' } });

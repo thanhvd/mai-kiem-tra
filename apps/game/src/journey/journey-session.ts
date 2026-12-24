@@ -1,4 +1,4 @@
-import type { ProfileCommand, ProfileState, RunAction } from '@mkt/core';
+import type { EditStudentCommand, ProfileCommand, ProfileState, RunAction, StudentProfile } from '@mkt/core';
 import type { ProfileSession, SessionError } from '@mkt/platform';
 
 export type JourneyProblem =
@@ -21,6 +21,10 @@ export interface JourneyState {
   /** Always what the device has confirmed. */
   readonly profile: ProfileState | null;
   readonly problem: JourneyProblem | null;
+  /** The run in `profile` does not fit this version of the game, also while another problem is shown. */
+  readonly isRunBlocked: boolean;
+  /** `problem` is `moved`, and what it dropped was an edit of the student. */
+  readonly isEditDropped: boolean;
 }
 
 export interface JourneySession {
@@ -31,6 +35,11 @@ export interface JourneySession {
   start(chapterId: string, companionId: string): Promise<void>;
   /** `revision` is that of the run on screen. A tap meant for an earlier screen does nothing. */
   act(action: RunAction, revision: number): Promise<void>;
+  /**
+   * Saves the whole draft. `revision` is that of the profile the draft was made from, so a change
+   * from another tab is never overwritten unseen.
+   */
+  editStudent(student: StudentProfile, revision: number): Promise<void>;
   /** Repeats whatever failed last, reading or writing. */
   retry(): Promise<void>;
 }
@@ -64,9 +73,14 @@ const PROBLEM_KIND: Record<SessionError['code'], 'save' | 'moved' | 'refused'> =
   no_question_available: 'refused',
   invalid_new_run: 'refused',
   invalid_command: 'refused',
+  invalid_name: 'refused',
+  shirt_locked: 'refused',
   content_mismatch: 'refused',
   broken_content: 'refused',
 };
+
+/** One object, because the trial log takes another one for a new problem. */
+const RUN_BLOCKED: JourneyProblem = { kind: 'run_blocked' };
 
 /** Between the screens and the saved profile: one command at a time, shown only once it is saved. */
 export function createJourneySession({
@@ -76,9 +90,16 @@ export function createJourneySession({
   newSeed,
 }: JourneySessionOptions): JourneySession {
   const listeners = new Set<() => void>();
-  let state: JourneyState = { status: 'loading', busy: false, profile: null, problem: null };
+  let state: JourneyState = {
+    status: 'loading',
+    busy: false,
+    profile: null,
+    problem: null,
+    isRunBlocked: false,
+    isEditDropped: false,
+  };
   /** Sent but not confirmed. Kept whole, so that a retry has the same ID. */
-  let unsaved: ProfileCommand | null = null;
+  let unsaved: ProfileCommand | EditStudentCommand | null = null;
 
   const update = (patch: Partial<JourneyState>) => {
     state = { ...state, ...patch };
@@ -98,27 +119,36 @@ export function createJourneySession({
       return;
     }
     const { profile, recovered, runProblem } = opened.value;
+    const isRunBlocked = runProblem !== null;
     update({
       status: 'ready',
       busy: false,
       profile,
-      problem: runProblem ? { kind: 'run_blocked' } : recovered ? { kind: 'recovered' } : null,
+      problem: isRunBlocked ? RUN_BLOCKED : recovered ? { kind: 'recovered' } : null,
+      isRunBlocked,
     });
   }
 
-  async function send(command: ProfileCommand) {
+  async function send(command: ProfileCommand | EditStudentCommand) {
     unsaved = command;
     update({ busy: true });
     const result = await session.dispatch(command);
     if (result.ok) {
       unsaved = null;
-      update({ busy: false, profile: result.value.profile, problem: null });
+      const isRunBlocked = session.getRunProblem() !== null;
+      update({
+        busy: false,
+        profile: result.value.profile,
+        problem: isRunBlocked ? RUN_BLOCKED : null,
+        isRunBlocked,
+        isEditDropped: false,
+      });
       return;
     }
     const { code } = result.error;
     const kind = PROBLEM_KIND[code];
     if (kind === 'save') {
-      update({ busy: false, problem: { kind, code } });
+      update({ busy: false, problem: { kind, code }, isEditDropped: false });
       return;
     }
     unsaved = null;
@@ -126,6 +156,8 @@ export function createJourneySession({
       busy: false,
       profile: session.getProfile(),
       problem: kind === 'moved' ? { kind } : { kind, code },
+      isRunBlocked: session.getRunProblem() !== null,
+      isEditDropped: kind === 'moved' && command.type === 'edit_student',
     });
   }
 
@@ -165,6 +197,12 @@ export function createJourneySession({
         type: 'play',
         command: { runId: run.runId, commandId: newId(), expectedRevision: revision, at: now(), action },
       });
+    },
+    async editStudent(student, revision) {
+      if (!canSend()) {
+        return;
+      }
+      await send({ type: 'edit_student', commandId: newId(), expectedRevision: revision, student });
     },
     async retry() {
       if (state.busy) {

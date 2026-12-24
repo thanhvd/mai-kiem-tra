@@ -1,4 +1,4 @@
-import { applyCommand, applyProfileCommand, createProfile } from '@mkt/core';
+import { applyCommand, applyProfileCommand, createProfile, DEFAULT_STUDENT } from '@mkt/core';
 import type { ProfileState, RunState } from '@mkt/core';
 import { createProfileSession, decodeSnapshot, encodeSnapshot, PROFILE_FORMAT } from '@mkt/platform';
 import { describe, expect, it } from 'vitest';
@@ -414,10 +414,12 @@ describe('T11 giving a run up', () => {
     const journey = await startedJourney(WINNING_SEED);
     await play(journey, PLAYER);
     const paid = profileOf(journey);
-    expect(PROFILE_FORMAT.version).toBe(3);
-    expect(decodeSnapshot(encodeSnapshot(2, 4, paid), PROFILE_FORMAT)).toEqual({ ok: true, value: paid });
+    // The student came with version 4. `paid` was played with the one older saves are given.
+    const { student, lastEditId, ...version2 } = paid;
+    expect([student, lastEditId]).toEqual([DEFAULT_STUDENT, null]);
+    expect(decodeSnapshot(encodeSnapshot(2, 4, version2), PROFILE_FORMAT)).toEqual({ ok: true, value: paid });
     const forged = { ...paid, run: { ...runOf(journey), phase: { kind: 'finished', result: 'abandoned' } } };
-    expect(decodeSnapshot(encodeSnapshot(3, 4, forged), PROFILE_FORMAT)).toEqual({
+    expect(decodeSnapshot(encodeSnapshot(PROFILE_FORMAT.version, 4, forged), PROFILE_FORMAT)).toEqual({
       ok: false,
       error: { code: 'invalid_data' },
     });

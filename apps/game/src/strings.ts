@@ -1,3 +1,4 @@
+import type { BodyId, HairId, ShirtId } from '@mkt/core';
 import type { PlatformError, SoundError } from '@mkt/platform';
 import type { SaveErrorCode } from './save/save-session.ts';
 
@@ -9,17 +10,17 @@ import type { SaveErrorCode } from './save/save-session.ts';
 export const STRINGS = {
   title: 'Mai Kiểm Tra!',
   storyRegion: 'Câu chuyện',
-  story:
-    'Nắng sớm rải vàng khắp sân trường, hoa phượng đỏ rực trước dãy lớp học. Minh khoác balo, hít một hơi thật sâu rồi tự nhủ: “Mai kiểm tra rồi, mình phải tìm lại hộp bút cho bằng được!”',
-  greetButton: 'Chào Minh',
+  story: (name: string) =>
+    `Nắng sớm rải vàng khắp sân trường, hoa phượng đỏ rực trước dãy lớp học. ${name} khoác balo, hít một hơi thật sâu rồi tự nhủ: “Mai kiểm tra rồi, mình phải tìm lại hộp bút cho bằng được!”`,
+  greetButton: (name: string) => `Chào ${name}`,
   soundToggle: 'Âm thanh',
   sceneLoading: 'Đang mở sân trường…',
   sceneFailed: 'Chưa mở được khung cảnh. Hãy tải lại trang.',
   /** Alternates so that screen readers announce every greeting. */
-  greetings: ['Minh: “Chào cậu!”', 'Minh: “Tớ đây!”'],
+  greetings: [(name: string) => `${name}: “Chào cậu!”`, (name: string) => `${name}: “Tớ đây!”`],
   saving: 'Đang lưu…',
-  saved: (greetings: number) =>
-    `Cậu đã chào Minh ${String(greetings)} lần. Đã lưu trên máy này.`,
+  saved: (name: string, greetings: number) =>
+    `Cậu đã chào ${name} ${String(greetings)} lần. Đã lưu trên máy này.`,
   saveRetry: 'Thử lưu lại',
   offlineReady: 'Sẵn sàng chơi khi không có mạng.',
 } as const;
@@ -210,6 +211,49 @@ export const NOTEBOOK = {
     [level, correct ? 'Đúng' : 'Chưa đúng', ...(times > 1 ? [`đã trả lời ${String(times)} lần`] : [])].join(' · '),
   openQuestion: 'Câu đang chờ bạn trả lời tạm chưa hiện ở đây.',
   close: 'Đóng sổ',
+} as const;
+
+/** Name, looks and level of the student. */
+export const STUDENT = {
+  create: 'Tạo hồ sơ',
+  createNote: 'Hồ sơ có tên, dáng vẻ và trình độ tiếng Anh. Để sau cũng được.',
+  edit: 'Sửa hồ sơ',
+
+  region: 'Hồ sơ học sinh',
+  title: 'Học sinh',
+  name: 'Tên',
+  nameNote: (max: number) => `Tối đa ${String(max)} ký tự. Tên chỉ lưu trên máy này.`,
+  nameInvalid: (max: number) => `Tên cần có chữ hoặc số, và không quá ${String(max)} ký tự.`,
+
+  bodyTitle: 'Dáng',
+  bodies: { 'body.boy': 'Nam sinh', 'body.girl': 'Nữ sinh' } satisfies Record<BodyId, string>,
+  hairTitle: 'Tóc',
+  hairs: {
+    'hair.spiky': 'Tóc ngắn',
+    'hair.bob': 'Tóc ngang vai',
+    'hair.ponytail': 'Tóc đuôi ngựa',
+  } satisfies Record<HairId, string>,
+  shirtTitle: 'Áo',
+  shirts: {
+    'shirt.uniform': 'Đồng phục',
+    'shirt.sport': 'Áo thể thao',
+    'shirt.hoodie': 'Áo hoodie',
+  } satisfies Record<ShirtId, string>,
+  shirtLocked: (chapter: string, title: string) => `Mở khi qua Chương ${chapter}: ${title}`,
+
+  levelTitle: 'Trình độ tiếng Anh',
+  levels: { A1: 'A1 · Dễ hơn', A2: 'A2 · Khó hơn' },
+  levelNote:
+    'Cấp bạn chọn đứng trước trong mỗi câu, và câu nào bạn cũng chọn được cấp kia. Đổi trình độ không làm mất câu đã học.',
+  example: 'Ví dụ:',
+
+  cancel: 'Hủy',
+  save: 'Lưu thay đổi',
+  /** Short, because both stay on the screen with large type. */
+  notSaved: 'Chưa lưu được hồ sơ. Bấm “Lưu lại” ở đây hoặc ngoài sân trường.',
+  storageFull: 'Máy hết chỗ trống nên chưa lưu được hồ sơ. Bấm “Lưu lại” ở đây hoặc ngoài sân trường.',
+  moved: 'Bản lưu trên máy vừa thay đổi nên hồ sơ này chưa lưu. Bấm “Lưu thay đổi” lần nữa nếu vẫn muốn dùng.',
+  dropped: 'Bản lưu trên máy vừa thay đổi nên phần bạn sửa trong hồ sơ không được lưu.',
 } as const;
 
 /** English prompts. The questions themselves come from packages/content. */

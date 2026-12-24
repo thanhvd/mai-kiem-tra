@@ -44,7 +44,7 @@ describe('App', () => {
 
   it('renders the title, the whole story and the button before the scene loads', () => {
     expect(html).toContain('<h1>Mai Kiểm Tra!</h1>');
-    expect(html).toContain(STRINGS.story);
+    expect(html).toContain(STRINGS.story('Minh'));
     expect(html).toContain('Chào Minh</button>');
     expect(html).toContain('Đang mở sân trường…');
   });

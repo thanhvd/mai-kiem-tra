@@ -133,9 +133,9 @@ const FIRST_GESTURES: Record<string, (page: Page) => Promise<void>> = {
     await page.touchscreen.tap(x, y);
   },
   'keyboard on the button': async (page) => {
-    // Loudspeaker, story, and since T11 the notebook come first.
-    await expect(page.getByRole('button', { name: 'Mở sổ tay' })).toBeVisible();
-    for (let i = 0; i < 4; i += 1) {
+    // Loudspeaker, story, since T11 the notebook, and since T13 the student come first.
+    await expect(page.getByRole('button', { name: 'Tạo hồ sơ' })).toBeVisible();
+    for (let i = 0; i < 5; i += 1) {
       await page.keyboard.press('Tab');
     }
     await page.keyboard.press('Enter');

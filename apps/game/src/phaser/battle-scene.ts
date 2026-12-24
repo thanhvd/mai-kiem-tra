@@ -44,6 +44,8 @@ interface Actors {
   readonly minhSpot: Phaser.GameObjects.Container;
   readonly minh: Phaser.GameObjects.Container;
   readonly arm: Phaser.GameObjects.Container;
+  readonly body: Phaser.GameObjects.Image;
+  readonly hand: Phaser.GameObjects.Image;
   readonly enemySpot: Phaser.GameObjects.Container;
   readonly enemy: Phaser.GameObjects.Container;
   readonly paper: Phaser.GameObjects.Image;
@@ -90,7 +92,7 @@ export class BattleScene extends Phaser.Scene {
     const burst = this.add.star(-60, -150, 9, 34, 78, 0xffe27a).setStrokeStyle(6, INK);
     const enemySpot = this.add.container(0, 0, [shadow(), enemy, burst]);
 
-    this.#actors = { page, minhSpot, minh, arm, enemySpot, enemy, paper, armor, shield, burst };
+    this.#actors = { page, minhSpot, minh, arm, body, hand, enemySpot, enemy, paper, armor, shield, burst };
     this.scale.on(Phaser.Scale.Events.RESIZE, this.#layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.#layout, this);
@@ -104,6 +106,12 @@ export class BattleScene extends Phaser.Scene {
   show(stage: BattleStage): void {
     this.#stage = stage;
     this.#draw();
+  }
+
+  /** After the yard has replaced both textures. A battle that starts later finds the new ones. */
+  redress(): void {
+    this.#actors?.body.setTexture('minh-body');
+    this.#actors?.hand.setTexture('minh-arm');
   }
 
   setReducedMotion(reduced: boolean): void {

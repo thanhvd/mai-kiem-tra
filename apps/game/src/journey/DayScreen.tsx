@@ -127,7 +127,7 @@ export function DayScreen({
     [content, told, outcome],
   );
   const latest = useMemo(() => (isFolded ? latestLines(content, told) : []), [content, told, isFolded]);
-  const moves = isHeldBack ? NO_MOVES : movesOf(content, run);
+  const moves = isHeldBack ? NO_MOVES : movesOf(content, run, profile?.student.level);
   const { next, offer, helps } = moves;
   const confirming = moves.choices.find(
     ({ id, confirm }) => confirm && askedAgain === `${run.runId}.${String(revision)}.${id}`,

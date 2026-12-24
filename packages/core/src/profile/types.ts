@@ -7,6 +7,7 @@ import type {
   RunEvent,
   RunState,
 } from '../run/types.ts';
+import type { BodyId, HairId, ShirtId } from './student.ts';
 
 /*
  * What a profile keeps across runs. The whole ProfileState is written as one value, so a run, its
@@ -46,8 +47,25 @@ export interface LearningAttempt {
   readonly answeredAt: number;
 }
 
+export interface StudentLook {
+  readonly bodyId: BodyId;
+  readonly hairId: HairId;
+  readonly shirtId: ShirtId;
+}
+
+export interface StudentProfile {
+  /** Typed by the player. Stays on the device: not for logs, reports or exports. */
+  readonly name: string;
+  readonly look: StudentLook;
+  /** The level offered first. The answers of both levels are kept whatever it is. */
+  readonly level: EnglishLevel;
+}
+
 export interface ProfileState {
   readonly profileId: string;
+  readonly student: StudentProfile;
+  /** Command that last changed the student, to recognise its retry. Null until the first time. */
+  readonly lastEditId: string | null;
   /** Starts at 0 and grows by one per accepted command, also across runs. */
   readonly revision: number;
   /** Always the sum of the ledger. Stored so that a save edited in one place is noticed. */
@@ -79,8 +97,18 @@ export type ProfileCommand =
       readonly command: RunCommand;
     };
 
+/** Apart from ProfileCommand, because it belongs to no run and needs no content. */
+export interface EditStudentCommand {
+  readonly type: 'edit_student';
+  readonly commandId: string;
+  /** Revision of the profile the edit started from. */
+  readonly expectedRevision: number;
+  /** All of it, so that a draft is saved whole or not at all. */
+  readonly student: StudentProfile;
+}
+
 export interface ProfileError {
-  readonly code: RunErrorCode | 'no_run' | 'run_in_progress';
+  readonly code: RunErrorCode | 'no_run' | 'run_in_progress' | 'invalid_name' | 'shirt_locked';
   /** ID of the record involved, for logs. Not shown to the player. */
   readonly detail: string;
 }

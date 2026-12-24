@@ -4,21 +4,53 @@ import { firstClearId } from '../run/flow.ts';
 import { applyCommand, createRun } from '../run/run.ts';
 import type { RewardGrant, RunContext, RunEvent, RunState } from '../run/types.ts';
 import { findRunProblem } from './check.ts';
-import type { LearningAttempt, ProfileCommand, ProfileError, ProfileResult, ProfileState } from './types.ts';
+import type {
+  EditStudentCommand,
+  LearningAttempt,
+  ProfileCommand,
+  ProfileError,
+  ProfileResult,
+  ProfileState,
+  StudentProfile,
+} from './types.ts';
 
 type StartRun = Extract<ProfileCommand, { type: 'start_run' }>;
 
+export const DEFAULT_STUDENT: StudentProfile = {
+  name: 'Minh',
+  look: { bodyId: 'body.boy', hairId: 'hair.spiky', shirtId: 'shirt.uniform' },
+  level: 'A1',
+};
+
 export function createProfile(profileId: string): ProfileState {
-  return { profileId, revision: 0, coins: 0, ledger: [], attempts: [], run: null };
+  return {
+    profileId,
+    student: DEFAULT_STUDENT,
+    lastEditId: null,
+    revision: 0,
+    coins: 0,
+    ledger: [],
+    attempts: [],
+    run: null,
+  };
 }
 
-/** A retry of a command of the current run. Needs no content, which an update may have removed since. */
-export function isKnownCommand({ run }: ProfileState, command: ProfileCommand): boolean {
+/**
+ * A retry of a command of the current run, or of the last edit of the student. Needs no content,
+ * which an update may have removed since.
+ */
+export function isKnownCommand(
+  { run, lastEditId }: ProfileState,
+  command: ProfileCommand | EditStudentCommand,
+): boolean {
+  if (command.type === 'edit_student') {
+    return lastEditId === command.commandId;
+  }
   const { runId, commandId } = command.type === 'play' ? command.command : command;
   return run?.runId === runId && run.journal.some((entry) => entry.commandId === commandId);
 }
 
-/** The only way to change a profile. `context` must belong to the run being started or played. */
+/** The only way to change a profile, besides `editStudent`. `context` must belong to the run being started or played. */
 export function applyProfileCommand(
   context: RunContext,
   profile: ProfileState,

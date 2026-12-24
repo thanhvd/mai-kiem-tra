@@ -6,7 +6,17 @@ export type * from './chapter/definition.ts';
 export { createBattleRules } from './combat/battle.ts';
 export type * from './combat/definition.ts';
 export { findProfileProblem, findRunProblem } from './profile/check.ts';
-export { applyProfileCommand, createProfile, isKnownCommand } from './profile/profile.ts';
+export { applyProfileCommand, createProfile, DEFAULT_STUDENT, isKnownCommand } from './profile/profile.ts';
+export {
+  BODY_IDS,
+  chapterToUnlock,
+  cleanName,
+  editStudent,
+  HAIR_IDS,
+  MAX_NAME_LENGTH,
+  SHIRT_IDS,
+} from './profile/student.ts';
+export type { BodyId, HairId, ShirtId } from './profile/student.ts';
 export type * from './profile/types.ts';
 export { firstClearId, SUPPORT_CARD_LIMIT } from './run/flow.ts';
 export { createRng, nextRandom } from './run/rng.ts';

@@ -1,3 +1,4 @@
+import type { StudentLook } from '@mkt/core';
 import * as Phaser from 'phaser';
 import armorPlateUrl from '../assets/armor-plate.svg?no-inline';
 import dreamPageUrl from '../assets/dream-page.svg?no-inline';
@@ -11,6 +12,13 @@ import phoenixBranchUrl from '../assets/phoenix-branch.svg?no-inline';
 import ringingBellUrl from '../assets/ringing-bell.svg?no-inline';
 import schoolyardUrl from '../assets/schoolyard.svg?no-inline';
 import scrapPaperUrl from '../assets/scrap-paper.svg?no-inline';
+import { dressSvg, lookKey, pictureOf } from '../student/look.ts';
+
+/** Loaded as text, because the picture depends on the look. Sizes are powers of two for mipmaps. */
+const MINH_FILES = [
+  { key: 'minh-body', url: minhBodyUrl, size: 1024 },
+  { key: 'minh-arm', url: minhArmUrl, size: 512 },
+] as const;
 
 const ENEMY_FILES = [
   ['scrap-paper', scrapPaperUrl],
@@ -34,6 +42,8 @@ export interface SchoolyardEvents {
   readonly onReady: () => void;
   readonly onFailed: () => void;
   readonly onMinhTapped: () => void;
+  /** The textures `minh-body` and `minh-arm` were replaced. Whoever else shows them has to fetch them again. */
+  readonly onDressed: (look: StudentLook) => void;
 }
 
 interface Actors {
@@ -51,10 +61,19 @@ export class SchoolyardScene extends Phaser.Scene {
   #reducedMotion: boolean;
   #actors: Actors | undefined;
   #armTimer: Phaser.Time.TimerEvent | undefined;
+  /** The one asked for last. It may still be on its way to the screen. */
+  #look: StudentLook;
+  /** It could not be drawn. Asking for the same one again is then worth a try. */
+  #hasFailed = false;
+  #isLoaded = false;
+  #isDisposed = false;
+  /** Grows with every change of look, so that a picture finished late is recognised. */
+  #dressing = 0;
 
-  constructor(events: SchoolyardEvents, reducedMotion: boolean) {
+  constructor(events: SchoolyardEvents, look: StudentLook, reducedMotion: boolean) {
     super('schoolyard');
     this.#events = events;
+    this.#look = look;
     this.#reducedMotion = reducedMotion;
   }
 
@@ -63,8 +82,9 @@ export class SchoolyardScene extends Phaser.Scene {
     // Power-of-two sizes, so that WebGL can mipmap them on small screens.
     this.load.svg('schoolyard', schoolyardUrl, { width: 2048, height: 1024 });
     this.load.svg('leaf-shade', leafShadeUrl, { width: 1024, height: 256 });
-    this.load.svg('minh-body', minhBodyUrl, { width: 1024, height: 1024 });
-    this.load.svg('minh-arm', minhArmUrl, { width: 512, height: 512 });
+    for (const { key, url } of MINH_FILES) {
+      this.load.text(key, url);
+    }
     this.load.svg('phoenix-branch', phoenixBranchUrl, { width: 1024, height: 1024 });
     // Here and not in the battle scene, so a battle never opens on missing art.
     this.load.svg('dream-page', dreamPageUrl, { width: 2048, height: 1024 });
@@ -76,15 +96,87 @@ export class SchoolyardScene extends Phaser.Scene {
 
   create(): void {
     const keys = [
-      ...['schoolyard', 'leaf-shade', 'minh-body', 'minh-arm', 'phoenix-branch', 'dream-page', 'armor-plate'],
+      ...['schoolyard', 'leaf-shade', 'phoenix-branch', 'dream-page', 'armor-plate'],
       ...ENEMY_FILES.map(([key]) => key),
     ];
-    if (!keys.every((key) => this.textures.exists(key))) {
+    if (
+      !keys.every((key) => this.textures.exists(key)) ||
+      !MINH_FILES.every(({ key }) => this.cache.text.exists(key))
+    ) {
       // Art that arrives but cannot be decoded raises no FILE_LOAD_ERROR.
       this.#events.onFailed();
       return;
     }
+    this.#isLoaded = true;
+    void this.#dress();
+  }
 
+  /** The old look stays until the new one is finished. */
+  setLook(look: StudentLook): void {
+    if (lookKey(look) === lookKey(this.#look) && !this.#hasFailed) {
+      return;
+    }
+    this.#look = look;
+    if (this.#isLoaded) {
+      void this.#dress();
+    }
+  }
+
+  /** Call before the game is destroyed. A picture that is still being drawn is then thrown away. */
+  dispose(): void {
+    this.#dressing += 1;
+    this.#isDisposed = true;
+  }
+
+  async #dress(): Promise<void> {
+    if (this.#isDisposed) {
+      return;
+    }
+    this.#hasFailed = false;
+    this.#dressing += 1;
+    const dressing = this.#dressing;
+    const look = this.#look;
+    let pictures: { readonly key: string; readonly picture: HTMLImageElement }[];
+    try {
+      pictures = await Promise.all(
+        MINH_FILES.map(async ({ key, size }) => {
+          const svg = dressSvg(String(this.cache.text.get(key)), look, size);
+          if (svg === null) {
+            throw new Error(`${key} is not a picture`);
+          }
+          return { key, picture: await pictureOf(svg) };
+        }),
+      );
+    } catch {
+      // Later on, the look that was drawn before is still there and better than no scene.
+      if (dressing === this.#dressing) {
+        this.#hasFailed = true;
+        if (!this.#actors) {
+          this.#events.onFailed();
+        }
+      }
+      return;
+    }
+    if (dressing !== this.#dressing) {
+      return;
+    }
+    // From here to the end without a pause, so no frame is drawn while a texture is missing.
+    for (const { key, picture } of pictures) {
+      if (this.textures.exists(key)) {
+        this.textures.remove(key);
+      }
+      this.textures.addImage(key, picture);
+    }
+    if (this.#actors) {
+      this.#actors.body.setTexture('minh-body');
+      this.#actors.arm.setTexture('minh-arm');
+    } else {
+      this.#build();
+    }
+    this.#events.onDressed(look);
+  }
+
+  #build(): void {
     const yard = this.add.image(0, 0, 'schoolyard').setOrigin(0);
     yard.setDisplaySize(WORLD.width, WORLD.height);
     // Wider than the world, so drifting never uncovers an edge.

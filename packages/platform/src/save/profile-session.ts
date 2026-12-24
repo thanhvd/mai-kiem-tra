@@ -1,5 +1,14 @@
-import { applyProfileCommand, createProfile, err, findRunProblem, isKnownCommand, ok } from '@mkt/core';
+import {
+  applyProfileCommand,
+  createProfile,
+  editStudent,
+  err,
+  findRunProblem,
+  isKnownCommand,
+  ok,
+} from '@mkt/core';
 import type {
+  EditStudentCommand,
   ProfileCommand,
   ProfileError,
   ProfileResult,
@@ -38,18 +47,25 @@ export interface ProfileSession {
    * Resolves once the result is on the device, so its events may be shown right away.
    * After a save error the profile is unchanged. Send the very same command again to retry.
    */
-  dispatch(command: ProfileCommand): Promise<Result<ProfileResult, SessionError>>;
+  dispatch(command: ProfileCommand | EditStudentCommand): Promise<Result<ProfileResult, SessionError>>;
   /** As last saved. After a refused command it may hold the progress of another tab. Null until opened. */
   getProfile(): ProfileState | null;
+  /** Why the run in `getProfile()` cannot go on. Another tab may have changed that since `open`. */
+  getRunProblem(): RunError | null;
 }
 
 /** Another tab has to win every one of these races before a command is given up. */
 const MAX_ATTEMPTS = 3;
 
-/** Command IDs are never reused, so the same last command means the same commands before it. */
+/** Command IDs are never reused, so the same last commands mean the same commands before them. */
 function isSameHistory(a: ProfileState, b: ProfileState): boolean {
   const lastCommand = ({ run }: ProfileState) => run?.journal[run.journal.length - 1]?.commandId;
-  return a.profileId === b.profileId && a.revision === b.revision && lastCommand(a) === lastCommand(b);
+  return (
+    a.profileId === b.profileId &&
+    a.revision === b.revision &&
+    a.lastEditId === b.lastEditId &&
+    lastCommand(a) === lastCommand(b)
+  );
 }
 
 export function createProfileSession({ store, contextFor, newProfileId }: ProfileSessionOptions): ProfileSession {
@@ -84,9 +100,30 @@ export function createProfileSession({ store, contextFor, newProfileId }: Profil
     return latestContext(command.chapterId);
   }
 
+  function apply(
+    current: ProfileState,
+    command: ProfileCommand | EditStudentCommand,
+  ): Result<ProfileResult, ProfileError> {
+    if (command.type === 'edit_student') {
+      return editStudent(current, command);
+    }
+    const context = contextForCommand(current, command);
+    return context.ok ? applyProfileCommand(context.value, current, command) : context;
+  }
+
   function latestContext(chapterId: string): Result<RunContext, RunError> {
     const context = contextFor(chapterId, null);
     return context ? ok(context) : err({ code: 'content_mismatch', detail: chapterId });
+  }
+
+  function getRunProblem(): RunError | null {
+    const run = profile?.run;
+    // A finished run needs its content no more, so a content update must not raise a problem for it.
+    if (!run || run.phase.kind === 'finished') {
+      return null;
+    }
+    const context = contextOf(run);
+    return context.ok ? null : context.error;
   }
 
   async function open(): Promise<Result<OpenedProfile, SaveError>> {
@@ -95,16 +132,16 @@ export function createProfileSession({ store, contextFor, newProfileId }: Profil
       return loaded;
     }
     profile = loaded.value?.data ?? profile ?? createProfile(newProfileId());
-    // A finished run needs its content no more, so a content update must not raise a problem for it.
-    const context = profile.run && profile.run.phase.kind !== 'finished' ? contextOf(profile.run) : null;
     return ok({
       profile,
       recovered: loaded.value?.recovered ?? false,
-      runProblem: context && !context.ok ? context.error : null,
+      runProblem: getRunProblem(),
     });
   }
 
-  async function dispatch(command: ProfileCommand): Promise<Result<ProfileResult, SessionError>> {
+  async function dispatch(
+    command: ProfileCommand | EditStudentCommand,
+  ): Promise<Result<ProfileResult, SessionError>> {
     if (!profile) {
       return err({ code: 'not_open' });
     }
@@ -112,11 +149,7 @@ export function createProfileSession({ store, contextFor, newProfileId }: Profil
       if (isKnownCommand(profile, command)) {
         return ok({ profile, events: [], duplicate: true });
       }
-      const context = contextForCommand(profile, command);
-      if (!context.ok) {
-        return context;
-      }
-      const applied = applyProfileCommand(context.value, profile, command);
+      const applied = apply(profile, command);
       if (!applied.ok) {
         return applied;
       }
@@ -149,5 +182,6 @@ export function createProfileSession({ store, contextFor, newProfileId }: Profil
     open: () => enqueue(open),
     dispatch: (command) => enqueue(() => dispatch(command)),
     getProfile: () => profile,
+    getRunProblem,
   };
 }

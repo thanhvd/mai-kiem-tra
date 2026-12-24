@@ -204,7 +204,7 @@ test('T11-B the pencil case is given once, the notebook opens, and nothing wins 
   for (let round = 0; round < 5; round += 1) {
     await page.reload();
     await expect(button(page, 'Đi học')).toBeVisible();
-    expect(await allButtons()).toEqual(['', 'Mở sổ tay', 'Chào Minh', 'Đi học']);
+    expect(await allButtons()).toEqual(['', 'Mở sổ tay', 'Tạo hồ sơ', 'Chào Minh', 'Đi học']);
     await button(page, 'Đi học').click();
     expect(await allButtons()).toEqual(['', 'Xem kết quả lượt trước', 'Đi cùng Lan', 'Đi cùng Nam', 'Sân trường']);
     await expect(map(page)).toContainText('Bạn đã có Hộp bút hiếm và 150 xu.');

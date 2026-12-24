@@ -1,5 +1,6 @@
 import type { GameContent } from '@mkt/content';
-import type { LearningAttempt, Result } from '@mkt/core';
+import { DEFAULT_STUDENT } from '@mkt/core';
+import type { LearningAttempt, Result, StudentLook } from '@mkt/core';
 import type { PlatformError, RuntimePlatform } from '@mkt/platform';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { captionOf } from './battle/caption.ts';
@@ -16,10 +17,12 @@ import { ProblemLine } from './journey/ProblemLine.tsx';
 import { askedQuestionOf, lastAnswerOf } from './journey/question.ts';
 import { useAppFocus } from './journey/use-auto-walk.ts';
 import { useFocusWhenLost } from './journey/use-focus-when-lost.ts';
+import { useSettledTap } from './journey/use-settled-tap.ts';
 import { SoundToggle } from './SoundToggle.tsx';
 import { SaveLine } from './save/SaveLine.tsx';
 import type { SaveSession } from './save/save-session.ts';
-import { JOURNEY, NOTEBOOK, PLATFORM_ERROR_TEXT, SOUND_ERROR_TEXT, STRINGS } from './strings.ts';
+import { JOURNEY, NOTEBOOK, PLATFORM_ERROR_TEXT, SOUND_ERROR_TEXT, STRINGS, STUDENT } from './strings.ts';
+import { StudentScreen } from './student/StudentScreen.tsx';
 import { useOfflineReady } from './use-offline-ready.ts';
 import { useSound } from './use-sound.ts';
 import type { Sound } from './use-sound.ts';
@@ -34,7 +37,7 @@ const DeviceReport =
 
 const NO_ATTEMPTS: readonly LearningAttempt[] = [];
 
-type Screen ='yard' | 'map' | 'day' | 'notebook';
+type Screen = 'yard' | 'map' | 'day' | 'notebook' | 'student';
 
 interface AppProps {
   readonly platform: Result<RuntimePlatform, PlatformError>;
@@ -45,8 +48,8 @@ interface AppProps {
   readonly onPlayStateChange?: (next: { readonly active: boolean; readonly auto: boolean }) => void;
 }
 
-/** The scene first, then what Minh just did, with a sound problem added to it. */
-function statusText(scene: SceneStatus, soundError: Sound['error'], greetings: number): string {
+/** The scene first, then what the student just did, with a sound problem added to it. */
+function statusText(scene: SceneStatus, soundError: Sound['error'], greetings: number, name: string): string {
   if (scene === 'failed') {
     return STRINGS.sceneFailed;
   }
@@ -56,7 +59,7 @@ function statusText(scene: SceneStatus, soundError: Sound['error'], greetings: n
   if (greetings === 0) {
     return '';
   }
-  const greeting = STRINGS.greetings[greetings % 2 === 1 ? 0 : 1];
+  const greeting = STRINGS.greetings[greetings % 2 === 1 ? 0 : 1](name);
   return soundError ? `${greeting} ${SOUND_ERROR_TEXT[soundError]}` : greeting;
 }
 
@@ -73,6 +76,11 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
   const [paused, setPaused] = useState(false);
   /** The step whose answer the player has read. Not saved: reading it twice does no harm. */
   const [answerRead, setAnswerRead] = useState<string | null>(null);
+  /** The unsaved look while the student is being edited. */
+  const [previewLook, setPreviewLook] = useState<StudentLook | null>(null);
+  /** Times the student screen was left, for the taps below. */
+  const [edits, setEdits] = useState(0);
+  const settledTap = useSettledTap(edits);
   const focused = useAppFocus();
   const yardRef = useRef<HTMLElement>(null);
   useFocusWhenLost(yardRef, screen, false);
@@ -114,7 +122,26 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
     setNotebookFrom(screen);
     setScreen('notebook');
   };
-  const { status, problem, profile } = journeyState;
+  const leaveStudent = () => {
+    setPreviewLook(null);
+    setEdits((count) => count + 1);
+    openYard();
+  };
+  /** The buttons below "Hủy" and "Lưu thay đổi" must not take the second half of a double tap on them. */
+  const tapInYard = (run: () => void) => {
+    if (edits === 0) {
+      run();
+    } else {
+      settledTap(run);
+    }
+  };
+  const { status, problem, profile, isRunBlocked, isEditDropped } = journeyState;
+  const yardProblemText =
+    problem?.kind === 'moved' && (isEditDropped || isRunBlocked)
+      ? [isEditDropped && STUDENT.dropped, isRunBlocked && JOURNEY.runBlocked].filter(Boolean).join(' ')
+      : undefined;
+  const student = profile?.student ?? DEFAULT_STUDENT;
+  const isEditLocked = journeyState.busy || problem?.kind === 'save';
   const run = profile?.run ?? null;
   const isRunOpen = run !== null && run.phase.kind !== 'finished';
 
@@ -149,16 +176,38 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
       {/* Focusable, so the keyboard can scroll it when the text is enlarged. */}
       <section className="story" ref={yardRef} aria-label={STRINGS.storyRegion} tabIndex={0}>
         <h1>{STRINGS.title}</h1>
-        <p>{STRINGS.story}</p>
+        <p>{STRINGS.story(student.name)}</p>
         {!platform.ok && <p>{PLATFORM_ERROR_TEXT[platform.error.code]}</p>}
-        <SaveLine save={save} onRetry={() => void saveSession.retry()} />
+        <SaveLine save={save} name={student.name} onRetry={() => void saveSession.retry()} />
         {offlineReady && <p className="offline-line">{STRINGS.offlineReady}</p>}
         {profile && (
-          <button type="button" className="secondary-action" onClick={openNotebook}>
-            {NOTEBOOK.open}
-          </button>
+          <>
+            <div className="yard-links">
+              <button type="button" className="secondary-action" onClick={openNotebook}>
+                {NOTEBOOK.open}
+              </button>
+              <button
+                type="button"
+                className="secondary-action"
+                aria-disabled={isEditLocked}
+                aria-describedby={profile.lastEditId === null ? 'student-note' : undefined}
+                onClick={() => {
+                  if (!isEditLocked) {
+                    setScreen('student');
+                  }
+                }}
+              >
+                {profile.lastEditId === null ? STUDENT.create : STUDENT.edit}
+              </button>
+            </div>
+            {profile.lastEditId === null && (
+              <p id="student-note" className="note">
+                {STUDENT.createNote}
+              </p>
+            )}
+          </>
         )}
-        {run && problem?.kind === 'run_blocked' && (
+        {run && isRunBlocked && problem?.kind !== 'save' && (
           <AbandonRun
             day={run.day}
             locked={journeyState.busy}
@@ -181,13 +230,19 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
           </Suspense>
         )}
       </section>
-      <ProblemLine problem={problem} />
+      <ProblemLine problem={problem} text={yardProblemText} />
       <p className="status" role="status">
-        {statusText(scene, error, greetings)}
+        {statusText(scene, error, greetings, student.name)}
       </p>
       <div className="actions">
-        <button type="button" className="primary-action greet-action" onClick={greet}>
-          {STRINGS.greetButton}
+        <button
+          type="button"
+          className="primary-action greet-action"
+          onClick={() => {
+            tapInYard(greet);
+          }}
+        >
+          {STRINGS.greetButton(student.name)}
         </button>
         {status === 'open_failed' ? (
           <button type="button" className="primary-action" onClick={() => void journey.retry()}>
@@ -207,12 +262,14 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
             {JOURNEY.saveRetry}
           </button>
         ) : (
-          problem?.kind !== 'run_blocked' && (
+          !isRunBlocked && (
             <button
               type="button"
               className="primary-action"
               onClick={() => {
-                setScreen(isRunOpen ? 'day' : 'map');
+                tapInYard(() => {
+                  setScreen(isRunOpen ? 'day' : 'map');
+                });
               }}
             >
               {isRunOpen ? JOURNEY.resume : JOURNEY.start}
@@ -230,6 +287,7 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
           status={scene}
           greetings={greetings}
           battle={battle}
+          look={previewLook ?? student.look}
           onStatusChange={onSceneChange}
           onMinhTapped={greet}
         />
@@ -292,6 +350,15 @@ export function App({ platform, saveSession, content, journey, onPlayStateChange
           onLeave={() => {
             setScreen(notebookFrom);
           }}
+        />
+      ) : screen === 'student' && profile ? (
+        <StudentScreen
+          content={content}
+          journey={journey}
+          state={journeyState}
+          profile={profile}
+          onPreview={setPreviewLook}
+          onLeave={leaveStudent}
         />
       ) : (
         <MapScreen

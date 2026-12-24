@@ -1,6 +1,8 @@
+import type { StudentLook } from '@mkt/core';
 import { useEffect, useRef } from 'react';
 import type { BattleStage } from './phaser/battle-scene.ts';
 import type { GameHandle } from './phaser/create-game.ts';
+import { lookKey } from './student/look.ts';
 
 export type SceneStatus = 'loading' | 'ready' | 'failed';
 
@@ -10,6 +12,7 @@ interface GameCanvasProps {
   readonly greetings: number;
   /** Null while there is no battle on screen. */
   readonly battle: BattleStage | null;
+  readonly look: StudentLook;
   /** Must be referentially stable, otherwise the canvas is recreated. */
   readonly onStatusChange: (status: SceneStatus) => void;
   /** Must be referentially stable, otherwise the canvas is recreated. */
@@ -19,12 +22,26 @@ interface GameCanvasProps {
 /**
  * Hosts the Phaser canvas. It is decorative for assistive technology, since the
  * same action exists as a DOM button. `data-reaction` is the last greeting that
- * the scene really showed, and `data-beat` the last step of a battle.
+ * the scene really showed, `data-beat` the last step of a battle, and `data-look` what Minh wears in it.
  */
-export function GameCanvas({ status, greetings, battle, onStatusChange, onMinhTapped }: GameCanvasProps) {
+export function GameCanvas({
+  status,
+  greetings,
+  battle,
+  look,
+  onStatusChange,
+  onMinhTapped,
+}: GameCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<GameHandle | null>(null);
   const shownRef = useRef(0);
+  /** For a game that starts later than this look was chosen. */
+  const lookRef = useRef(look);
+
+  useEffect(() => {
+    lookRef.current = look;
+    gameRef.current?.setLook(look);
+  }, [look]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -45,18 +62,25 @@ export function GameCanvas({ status, greetings, battle, onStatusChange, onMinhTa
         if (cancelled) {
           return;
         }
-        gameRef.current = createGame(host, {
-          onReady: () => {
-            report('ready');
+        gameRef.current = createGame(
+          host,
+          {
+            onReady: () => {
+              report('ready');
+            },
+            onFailed: () => {
+              report('failed');
+            },
+            onMinhTapped,
+            onBeatShown: ({ key, event }) => {
+              host.dataset['beat'] = `${key} ${event.type}`;
+            },
+            onLookShown: (shown) => {
+              host.dataset['look'] = lookKey(shown);
+            },
           },
-          onFailed: () => {
-            report('failed');
-          },
-          onMinhTapped,
-          onBeatShown: ({ key, event }) => {
-            host.dataset['beat'] = `${key} ${event.type}`;
-          },
-        });
+          lookRef.current,
+        );
       } catch {
         report('failed');
       }

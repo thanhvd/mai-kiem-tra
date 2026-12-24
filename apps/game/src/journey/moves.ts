@@ -1,6 +1,6 @@
 import type { GameContent, QuestionPicture } from '@mkt/content';
 import { canOpenHelp } from '@mkt/core';
-import type { RunAction, RunState } from '@mkt/core';
+import type { EnglishLevel, RunAction, RunState } from '@mkt/core';
 import { JOURNEY, QUESTION } from '../strings.ts';
 import { currentOptions, messageOf, nameOf, nodeOf, runContextOf } from './chapter.ts';
 import { combatText, promiseText } from './describe.ts';
@@ -38,7 +38,10 @@ export interface Moves {
   readonly helps: readonly Move[];
 }
 
-function offerOf(content: GameContent, run: RunState): EnglishOffer | null {
+/** The level of the player first, and never without the other one. */
+const LEVEL_ORDER = { A1: ['A1', 'A2'], A2: ['A2', 'A1'] } as const;
+
+function offerOf(content: GameContent, run: RunState, first: EnglishLevel): EnglishOffer | null {
   const { phase } = run;
   const node = nodeOf(content, run);
   if (
@@ -57,7 +60,7 @@ function offerOf(content: GameContent, run: RunState): EnglishOffer | null {
       node.kind === 'english'
         ? QUESTION.offer(promiseText(content, node.onCorrect, run))
         : QUESTION.battleOffer(enemy?.secondPhase?.armorBreakHits ?? 0),
-    moves: (['A1', 'A2'] as const).map((level) => ({
+    moves: LEVEL_ORDER[first].map((level) => ({
       id: `open.${level}`,
       label: QUESTION.open(level),
       // A battle has no room for it.
@@ -96,8 +99,11 @@ function questionMoves(content: GameContent, run: RunState): Moves | null {
   };
 }
 
-/** Everything the player can do now. Core still decides whether an action is accepted. */
-export function movesOf(content: GameContent, run: RunState): Moves {
+/**
+ * Everything the player can do now. Core still decides whether an action is accepted. `level` is
+ * offered first and changes nothing else, least of all a question that is open.
+ */
+export function movesOf(content: GameContent, run: RunState, level: EnglishLevel = 'A1'): Moves {
   const { phase, supportSkillIds } = run;
   const node = nodeOf(content, run);
   const prompt = node && 'textKey' in node && node.kind !== 'story' ? messageOf(content, node.textKey) : null;
@@ -147,14 +153,14 @@ export function movesOf(content: GameContent, run: RunState): Moves {
         prompt,
         [],
         { label: JOURNEY.passEnglish, action: { type: 'skip_question' } },
-        offerOf(content, run),
+        offerOf(content, run, level),
       );
     case 'battle':
       return moves(
         null,
         [],
         { label: JOURNEY.battleTurnButton(phase.battle.turn + 1), action: { type: 'play_battle_turn' } },
-        offerOf(content, run),
+        offerOf(content, run, level),
       );
     case 'revive': {
       const { turn, turnLimit } = phase.battle;

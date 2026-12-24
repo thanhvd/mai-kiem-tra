@@ -1,3 +1,5 @@
+import { DEFAULT_STUDENT } from '@mkt/core';
+import type { StudentLook } from '@mkt/core';
 import * as Phaser from 'phaser';
 import type { Beat } from '../battle/beats.ts';
 import { BattleScene } from './battle-scene.ts';
@@ -15,16 +17,24 @@ export interface GameHandle {
   greet(): boolean;
   /** Shows the battle instead of the yard, or the yard again for null. Call once the game is ready. */
   showBattle(stage: BattleStage | null): void;
+  /** Changes what Minh wears, in the yard and in a battle. May be called at any time. */
+  setLook(look: StudentLook): void;
   destroy(): void;
 }
 
-export interface GameEvents extends SchoolyardEvents {
+export interface GameEvents extends Omit<SchoolyardEvents, 'onDressed'> {
   /** Each beat of a battle once, when it is on the canvas. */
   readonly onBeatShown?: (beat: Beat) => void;
+  /** After the first frame drawn with this look. */
+  readonly onLookShown?: (look: StudentLook) => void;
 }
 
 /** Starts the single game canvas inside `host`. CSS stretches it over the host. */
-export function createGame(host: HTMLElement, events: GameEvents): GameHandle {
+export function createGame(
+  host: HTMLElement,
+  events: GameEvents,
+  firstLook: StudentLook = DEFAULT_STUDENT.look,
+): GameHandle {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const measure = () => {
     const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
@@ -56,7 +66,14 @@ export function createGame(host: HTMLElement, events: GameEvents): GameHandle {
         clearTimeout(loadTimer);
         events.onReady();
       },
+      onDressed: (look) => {
+        battle.redress();
+        game.events.once(Phaser.Core.Events.POST_RENDER, () => {
+          events.onLookShown?.(look);
+        });
+      },
     },
+    firstLook,
     motion.matches,
   );
   const battle = new BattleScene((beat) => events.onBeatShown?.(beat), motion.matches);
@@ -102,8 +119,12 @@ export function createGame(host: HTMLElement, events: GameEvents): GameHandle {
         }
       }
     },
+    setLook(look) {
+      scene.setLook(look);
+    },
     destroy() {
       clearTimeout(loadTimer);
+      scene.dispose();
       observer.disconnect();
       motion.removeEventListener('change', onMotionChange);
       // Phaser tears down on its next frame, which a hidden tab may never run.

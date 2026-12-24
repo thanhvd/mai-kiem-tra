@@ -25,10 +25,17 @@ function problemText(problem: JourneyProblem): string {
 }
 
 /** Stays outside the scrolling text, so that it is seen on the smallest screen too. */
-export function ProblemLine({ problem }: { readonly problem: JourneyProblem | null }) {
+export function ProblemLine({
+  problem,
+  text,
+}: {
+  readonly problem: JourneyProblem | null;
+  /** Instead of the usual words, where a screen can say more exactly what it means there. */
+  readonly text?: string | undefined;
+}) {
   return problem ? (
     <p className="problem-line" role="alert">
-      {problemText(problem)}
+      {text ?? problemText(problem)}
     </p>
   ) : null;
 }

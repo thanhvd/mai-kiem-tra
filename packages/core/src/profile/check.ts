@@ -1,15 +1,23 @@
 import type { DayNode } from '../chapter/definition.ts';
 import { battlePlayer, findDay, firstClearId } from '../run/flow.ts';
 import type { RunContext, RunError, RunPhase, RunState } from '../run/types.ts';
+import { cleanName } from './student.ts';
 import type { ProfileState } from './types.ts';
 
 /*
  * Checks for a profile that comes from outside core, after its shape was validated.
- * A profile made by applyProfileCommand passes all of them.
+ * A profile made by applyProfileCommand or editStudent passes all of them.
  */
 
 /** What contradicts itself in the profile, for logs. Null when it is consistent. */
-export function findProfileProblem({ revision, coins, ledger, attempts, run }: ProfileState): string | null {
+export function findProfileProblem(profile: ProfileState): string | null {
+  const { revision, student, lastEditId, coins, ledger, attempts, run } = profile;
+  if (cleanName(student.name) !== student.name) {
+    return 'student: a name that core would not save';
+  }
+  if (lastEditId !== null && revision === 0) {
+    return 'student: edited before the first command';
+  }
   if (!areUnique(attempts.map(({ runId, opportunityId }) => JSON.stringify([runId, opportunityId])))) {
     return 'attempts: prompt answered twice in one run';
   }

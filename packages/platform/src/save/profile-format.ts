@@ -1,4 +1,4 @@
-import { findProfileProblem } from '@mkt/core';
+import { BODY_IDS, findProfileProblem, HAIR_IDS, SHIRT_IDS } from '@mkt/core';
 import type { ProfileState } from '@mkt/core';
 import { z } from 'zod';
 import type { SnapshotFormat } from './snapshot-store.ts';
@@ -166,8 +166,16 @@ const run = z.strictObject({
   updatedAt: time,
 });
 
+const student = z.strictObject({
+  name: id,
+  look: z.strictObject({ bodyId: z.enum(BODY_IDS), hairId: z.enum(HAIR_IDS), shirtId: z.enum(SHIRT_IDS) }),
+  level,
+});
+
 const profileSchema = z.strictObject({
   profileId: id,
+  student,
+  lastEditId: id.nullable(),
   revision: count,
   coins: count,
   ledger: z.array(
@@ -207,7 +215,7 @@ type Covered<Saved, State extends Saved> = State;
 export type SavedProfile = Covered<z.infer<typeof profileSchema>, Mutable<ProfileState>>;
 
 export const PROFILE_FORMAT: SnapshotFormat<ProfileState> = {
-  version: 3,
+  version: 4,
   migrations: {
     /** T10 adds the answered questions. Version 1 had no question bank, so there is nothing to carry over. */
     1: (data) => ({ ...(data as object), attempts: [] }),
@@ -216,6 +224,19 @@ export const PROFILE_FORMAT: SnapshotFormat<ProfileState> = {
      * taking a new save for a broken one and going on from the snapshot before it.
      */
     2: (data) => data,
+    /**
+     * T13 adds the student. Until then everybody played as Minh. Written out here, because the
+     * default of new profiles may change and what older saves looked like may not.
+     */
+    3: (data) => ({
+      ...(data as object),
+      student: {
+        name: 'Minh',
+        look: { bodyId: 'body.boy', hairId: 'hair.spiky', shirtId: 'shirt.uniform' },
+        level: 'A1',
+      },
+      lastEditId: null,
+    }),
   },
   parse(data) {
     const parsed = profileSchema.safeParse(data);
