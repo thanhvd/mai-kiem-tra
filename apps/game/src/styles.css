@@ -130,6 +130,56 @@ body {
   font-size: 1.125rem;
 }
 
+.story .save-line,
+.story .offline-line {
+  margin-top: 0.75rem;
+  font-size: 1rem;
+}
+
+.story .save-line:empty {
+  display: none;
+}
+
+.save-line p {
+  font-size: inherit;
+}
+
+.secondary-action {
+  min-height: 48px;
+  margin-top: 0.5rem;
+  padding: 0.4rem 1rem;
+  color: var(--ink);
+  background: #cfe8ff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.device-report {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 2px dashed var(--ink);
+  font-size: 0.875rem;
+  user-select: text;
+}
+
+.device-report h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.device-report dl,
+.device-report dd {
+  margin: 0;
+}
+
+.device-report dt {
+  margin-top: 0.4rem;
+  font-weight: 700;
+}
+
 .status {
   flex: none;
   margin: 0;

@@ -1,10 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { App } from './App.tsx';
+import { createSaveSession } from './save/save-session.ts';
 import { STRINGS } from './strings.ts';
 
+const saveSession = createSaveSession({
+  get: () => Promise.resolve({ ok: true, value: null }),
+  replace: () => Promise.resolve({ ok: true, value: 'written' }),
+});
+
 describe('App', () => {
-  const html = renderToStaticMarkup(<App platform={{ ok: true, value: 'web' }} />);
+  const html = renderToStaticMarkup(
+    <App platform={{ ok: true, value: 'web' }} saveSession={saveSession} />,
+  );
 
   it('renders the title, the whole story and the button before the scene loads', () => {
     expect(html).toContain('<h1>Mai Kiểm Tra!</h1>');
@@ -20,7 +28,10 @@ describe('App', () => {
 
   it('explains an unsupported platform instead of hiding it', () => {
     const unsupported = renderToStaticMarkup(
-      <App platform={{ ok: false, error: { code: 'unsupported_platform' } }} />,
+      <App
+        platform={{ ok: false, error: { code: 'unsupported_platform' } }}
+        saveSession={saveSession}
+      />,
     );
     expect(unsupported).toContain('Nền tảng này chưa được hỗ trợ.');
     expect(html).not.toContain('Nền tảng này chưa được hỗ trợ.');

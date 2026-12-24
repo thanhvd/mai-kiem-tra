@@ -1,10 +1,11 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { offlineWorker } from './vite/offline-worker.ts';
 
 export default defineConfig({
   // Relative URLs work for static hosting and inside the Capacitor WebView.
   base: './',
-  plugins: [react()],
+  plugins: [react(), offlineWorker()],
   server: { host: '127.0.0.1' },
   preview: { host: '127.0.0.1' },
   build: {

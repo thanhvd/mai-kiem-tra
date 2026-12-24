@@ -37,7 +37,19 @@ const coreImports = {
 };
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/coverage/**', 'delivery/**', '.claude/**', '.agents/**', 'docs/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      'delivery/**',
+      '.claude/**',
+      '.agents/**',
+      'docs/**',
+      // Native projects. Their only scripts are copies of the built game.
+      'apps/game/android/**',
+      'apps/game/ios/**',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['**/*.{js,mjs}'],

@@ -25,8 +25,9 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      // Only the dev build makes StrictMode mount every component twice.
-      command: `npm run dev -- -- --port ${DEV_PORT} --strictPort`,
+      // Only the dev build makes StrictMode mount every component twice. The
+      // device mode adds the measurements panel, which the shipped bundle lacks.
+      command: `npm run dev -- -- --mode device --port ${DEV_PORT} --strictPort`,
       url: DEV_URL,
       reuseExistingServer: false,
     },

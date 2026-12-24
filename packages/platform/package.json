@@ -10,7 +10,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@capacitor-community/sqlite": "9.0.0",
     "@capacitor/core": "9.2.1",
     "@mkt/core": "0.0.0"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.9"
   }
 }

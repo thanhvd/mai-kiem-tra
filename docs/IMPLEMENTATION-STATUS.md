@@ -2,18 +2,18 @@
 
 Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator cập nhật.
 
-- **Phiên và revision:** T02, thay đổi chưa commit trên nhánh `work/mkt-p0-p6`, gốc `479e722`. Trình điều phối Python commit sau phiên.
-- **Phase:** P0, chưa đạt. Còn T03 và bằng chứng máy thật.
-- **Đang làm / đang review:** không có. Việc đầu tiên phiên tới là T03.
-- **Lệnh đã xác minh:** `node .github/scripts/ci.mjs` và `npm run test:e2e` (Node 24.13.0, npm 11.6.2, macOS). Mức CI là `web`, chưa gồm `test:e2e`.
-- **Nền tảng:** web chạy trên Chromium headless. Safari chưa thử. Android và iOS chưa build. Chưa có máy thật.
+- **Phiên và revision:** T03, thay đổi chưa commit trên nhánh `work/mkt-p0-p6`, gốc `7f1c230`. Trình điều phối Python commit sau phiên.
+- **Phase:** P0, chưa đạt. Còn bằng chứng máy thật của T03.
+- **Đang làm / đang review:** không có. Việc đầu tiên phiên tới là T04, theo ngoại lệ bên dưới.
+- **Lệnh đã xác minh:** `node .github/scripts/ci.mjs`, `npm run test:e2e`, `npm run ci:ios` (Node 24.13.0, npm 11.6.2, macOS, Xcode 27.3). Mức CI là `web`, chưa gồm `test:e2e` và build native.
+- **Nền tảng:** web chạy trên Chromium headless. iOS mới biên dịch cho Simulator, chưa mở app. Android chưa build được. Chưa thử Safari và máy thật.
 - **Ngoại lệ do chủ dự án cho phép:** được làm trước phần kỹ thuật khả thi của phase sau khi còn chờ nghiệm thu, máy thật, quyền tài sản hoặc người thử. Ngoại lệ không công nhận phase đạt.
 
 | Phase | Ticket | Trạng thái | Đầu mối dự kiến | Phụ thuộc hoặc lý do chặn | Bằng chứng và revision |
 |---|---|---|---|---|---|
 | P0 | T01 | DONE | mkt-orchestrator | Không có. GitHub CI chưa chạy, xem mục T01 | T01-A, T01-B ở mục bằng chứng. `tests/workspace/` |
 | P0 | T02 | DONE | mkt-ui | Không có. GitHub CI, Safari và máy thật chưa chạy, xem mục T02 | T02-A, T02-B ở mục bằng chứng. `tests/e2e/t02-*.spec.ts` |
-| P0 | T03 | TODO | mkt-platform | — | Khảo sát công cụ ở mục T03 bên dưới |
+| P0 | T03 | BLOCKED | mkt-platform | Chưa thử trên máy Android và iPhone thật. Android chưa build được vì thiếu JDK 21 | T03-A, T03-B ở mục bằng chứng. Phiếu thử: `docs/T03-DEVICE-TRIAL.md` |
 | P1 | T04 | TODO | mkt-content | — | — |
 | P1 | T05 | TODO | mkt-gameplay | — | — |
 | P1 | T06 | TODO | mkt-gameplay | — | — |
@@ -42,7 +42,7 @@ Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator 
 
 ## Kiểm tra điều kiện chuyển phase
 
-P0 chưa đạt. Cảnh sân trường (T02) đã có trên web. Còn build, lưu và mở lại offline trên từng nền tảng cùng máy thật (T03).
+P0 chưa đạt. Web đã có cảnh, âm thanh, lưu và mở lại khi mất mạng. Android chưa có APK, iOS mới biên dịch, và chưa có số đo trên máy thật (T03).
 
 ## T01 · Khởi tạo workspace
 
@@ -77,11 +77,42 @@ TypeScript giữ ở 6.0.3 vì `typescript-eslint` 8.77.0 yêu cầu dưới 6.1
 - Máy mở âm chậm hơn 1 giây sẽ bỏ tiếng của lần bấm đó và báo chạm lại.
 - Phaser vẫn là gói 1.552 kB (414 kB gzip), tải sau phần chữ. Chưa đo thời gian vào cảnh trên máy yếu.
 
-## T03 · Khảo sát công cụ (chỉ đọc, làm trong phiên T01)
+## T03 · Vòng đời ứng dụng
 
-- Có Xcode 27.3 và OpenJDK 17. `adb` và `gradle` không có trong PATH.
-- NOT_RUN do chế độ quyền: iOS SDK, simulator runtime, Android SDK, `JAVA_HOME`, CocoaPods và thiết bị đang nối.
-- Cần đối chiếu JDK mà Capacitor 9 yêu cầu trước khi build Android.
+**Đã làm**
+
+- Dự án Capacitor cho Android và iOS trong `apps/game/`, cùng `npm run ci:ios` và `npm run ci:android`. appId `vn.maikiemtra.dev` là tạm.
+- Bản thử lưu số lần chào Minh. Web dùng IndexedDB, app dùng SQLite qua `@capacitor-community/sqlite` 9.0.0 (MIT). Chỉ báo "Đã lưu" sau khi máy ghi xong. Bản lưu không đọc được thì giữ nguyên, không ghi đè.
+- Web mở lại được khi mất mạng nhờ `sw.js` sinh lúc build. Chỉ báo sẵn sàng khi đủ tệp và đúng hash.
+- Ra nền thì đóng thiết bị âm thanh, lần bấm sau mở lại.
+- `npm run build:device` thêm bảng số đo cho máy thử. Bản thường không chứa bảng này.
+- Tắt sao lưu đám mây của Android. Trên iOS, đặt cờ loại SQLite khỏi iCloud, chưa kiểm trên máy.
+
+**Lỗi đã tìm và sửa**
+
+- Mở lại khi mất mạng bị trắng trang nếu máy chủ trả `Vary: Origin` (Orchestrator).
+- Hai tab ghi đè làm giảm số đã báo lưu, cache lẫn hai phiên bản (`mkt-qa`, `mkt-reviewer`).
+- Kết nối lưu bị hỏng vẫn được dùng lại nên nút thử lại vô hiệu (`mkt-reviewer`).
+
+**Trạng thái từng nền tảng**
+
+| Nền tảng | Kết quả |
+|---|---|
+| Web, Chromium headless | PASS lưu, mở lại offline. Ra nền chỉ được giả lập bằng sự kiện |
+| iOS | PASS biên dịch cho Simulator với Xcode 27.3. Chưa mở app, chưa thử máy thật |
+| Android | BLOCKED. Capacitor 9 cần JDK 21, máy đang có 17.0.20. Chưa có APK, chưa rõ có platform 37 không |
+| Safari, GitHub Actions | NOT_RUN |
+
+**Rủi ro còn lại**
+
+- Plugin SQLite chưa chạy lần nào. Test dùng `node:sqlite` với cùng câu lệnh, không đi qua plugin.
+- SQLite ghi xong nhưng đọc lại lỗi thì lần sau có thể đếm dư. Hai kết nối cùng ghi một giá trị thì có thể mất một lần chào. T07 xử lý bằng `commandId` và revision, nhớ thêm hai ca này vào test.
+- Cài offline thất bại thì giao diện chưa báo và chưa có nút thử lại. Làm ở T21 cùng QA07.
+- Màn 320×568 với chữ 200% phải cuộn mới thấy lỗi lưu. Đã thêm `role="alert"`, chưa thử với trình đọc màn hình.
+- `build:device` và `build:web` cùng ghi vào `apps/game/dist`. Luôn chạy `build:web` trước khi đóng gói để giao.
+- Khi build lại plugin SQLite, Xcode in vài dòng `error: … exit code 0`, nhưng `xcodebuild` vẫn trả mã 0. Chưa rõ nguyên nhân.
+- Build native tải phụ thuộc ngoài npm: SQLCipher.swift 4.22.0 và ZIPFoundation 0.9.21 từ GitHub, đã khóa trong `Package.resolved`. SQLCipher cần rà ghi công và khai báo mã hóa ở T25.
+- Icon và splash là mẫu của Capacitor, cần thay trước T20.
 
 ## Bằng chứng OpenSpec
 
@@ -91,7 +122,14 @@ TypeScript giữ ở 6.0.3 vì `typescript-eslint` 8.77.0 yêu cầu dưới 6.1
 | T01-B | `tests/workspace/ci-contract.test.ts` chạy `ci.mjs` thật trên bản sao tạm: bỏ từng script trong 5 script, script trống, sai Node, sai npm, thiếu lockfile, script lỗi, thiếu `index.html` | PASS, CI thất bại đúng lý do, có ca đối chứng đạt | macOS cục bộ, `npm` và `openspec` là stub có ghi nhãn | Sai Node được mô phỏng bằng cách đổi `.node-version`, chưa chạy bằng một bản Node khác |
 | T02-A | `npm run test:e2e`, 31 test ở ba file `tests/e2e/t02-*.spec.ts`. Đo điểm ảnh tóc Minh, bóng chân, bóng lá. Đếm `AudioContext` trước thao tác, đo tín hiệu sau chuột, chạm và phím khi trình duyệt chặn âm | PASS. Trước thao tác có 0 context, sau đó 1 context `running` | Chromium headless, macOS cục bộ | Nghe tiếng thật, Safari, WebView, máy thật |
 | T02-B | Cùng lệnh. 320×568 với chữ 200%, thêm 390×844, desktop, màn ngang, vùng an toàn giả lập, bàn phím, cuộn chạm, khi có lỗi âm | PASS. Mọi dòng cuộn tới được, không tràn ngang, nút từ 48 CSS px và bấm được | Chromium headless, macOS cục bộ | Cỡ chữ hệ thống trên Android và iOS |
+| T03-A | `npm run test:e2e`, ca T03-A trong `tests/e2e/t03-*.spec.ts`: giả lập ẩn rồi hiện trang, kiểm cảnh, âm thanh và bảng số đo | BLOCKED. Phần web PASS | Chromium headless, macOS cục bộ | Model, hệ điều hành, FPS, thời gian và cảnh sau khi quay lại trên Android và iPhone thật, theo `docs/T03-DEVICE-TRIAL.md` |
+| T03-B | Cùng lệnh: 5 lần mở trình duyệt mới khi mất mạng, 10 lần SIGKILL ngay sau "Đã lưu", hết dung lượng, hai tab, cập nhật bị ngắt. `tests/platform/` kiểm hai store | BLOCKED. Phần web PASS | Chromium headless, macOS cục bộ | Cắt mạng rồi mở lại trên Android và iPhone thật, plugin SQLite |
+| QA05, QA06 | Phần lưu và mở lại của T03-B | PASS phần này trên web | Như trên | Rút thẻ, câu hỏi, hồi sức, nhận thưởng và sổ tay chưa có. Chưa thử Android và iOS |
 | QA09 | Phần màn nhỏ và chữ lớn, theo T02-B | PASS phần này | Như trên | Đổi A1/A2, chỉnh giờ máy, đáp án và nút bỏ qua chưa có tính năng để thử |
+
+**Kết quả T03 trên bản cuối.** `ci.mjs` mức `web` đạt với 87 test. Sau đó chỉ siết hai kỳ vọng trong `t03-independent.spec.ts`, rồi `test:e2e` đạt 53/53, typecheck và lint đạt. `ci:ios` đạt. `ci:android` dừng với mã 1 vì thiếu JDK 21.
+
+**Agent đã chạy ở T03.** `mkt-platform` dựng phần native. `mkt-qa` kiểm độc lập và viết `t03-independent.spec.ts`, tìm ra hai ca đỏ. `mkt-reviewer` review hai vòng: vòng đầu yêu cầu sửa, vòng hai đồng ý tích hợp phần mã. Orchestrator viết phần lưu, offline và bảng số đo, sửa lỗi, đổi hai chỗ trong test của QA cho khớp hash và để kiểm tiêu điểm bàn phím, rồi tự chạy lại toàn bộ.
 
 **Agent đã chạy ở T02.** `mkt-ui` dựng cảnh. `mkt-qa` kiểm độc lập và viết `t02-independent.spec.ts`. `mkt-reviewer` review hai vòng: vòng đầu yêu cầu sửa, vòng hai đồng ý tích hợp. Orchestrator viết phần âm thanh, sửa lỗi và chạy lại toàn bộ. Sau vòng hai còn ba thay đổi nhỏ chỉ tự kiểm bằng test: bỏ qua Ctrl+click trên macOS, rút gọn câu báo lỗi âm, thêm hai ca test. Tạm gỡ lớp bóng lá và phần sửa đổi kích thước thì hai test tương ứng đỏ đúng như mong đợi.
 
@@ -113,7 +151,15 @@ TypeScript giữ ở 6.0.3 vì `typescript-eslint` 8.77.0 yêu cầu dưới 6.1
 3. Có thêm `.npmrc` chứa `engine-strict=true` không.
 4. Duyệt nguồn và giấy phép 5 SVG tạm trong `apps/game/src/assets/ASSETS.md`, hoặc thay bằng mỹ thuật chính thức trước T20.
 5. Mở bản web, nghe tiếng chào và xem hình Minh có đúng hướng mỹ thuật không.
+6. T03: cài JDK 21, kiểm Android SDK có platform 37, rồi chạy `ci:android` với `JAVA_HOME` trỏ tới JDK đó.
+7. T03: thử trên một máy Android và một iPhone, điền phiếu trong `docs/T03-DEVICE-TRIAL.md`.
+8. Android đang tắt cả sao lưu lẫn chuyển dữ liệu sang máy mới, nên đổi máy sẽ mất bản lưu cho đến khi có đồng bộ ở P6. Giữ như vậy hay cho phép chuyển máy?
+9. Chốt appId trước khi phát hành. Đổi sau đó sẽ thành một app khác, không còn bản lưu cũ.
 
 ## Bàn giao phiên
 
-Không có file dở. Kiểm lại T02 bằng `node .github/scripts/ci.mjs` rồi `npm run test:e2e`, ảnh chụp nằm ở `test-results/` (không đưa vào Git). Xem trực tiếp bằng `npm run dev`. Đối chiếu run `MKT / CI` đúng SHA, nếu thất bại thì mở lại ticket liên quan. Quay lui T02 bằng cách revert commit T02, chưa có dữ liệu lưu nên không cần migration.
+Không có file dở. Kiểm lại T03 bằng `node .github/scripts/ci.mjs`, `npm run test:e2e`, rồi `npm run build:web` và `npm run ci:ios`. Ảnh chụp nằm ở `test-results/` (không đưa vào Git). Xem trực tiếp bằng `npm run dev`. Đối chiếu run `MKT / CI` đúng SHA, nếu thất bại thì mở lại ticket liên quan.
+
+Các ô trong `tasks.md` của T03 vẫn để mở vì mục nào cũng cần số đo hoặc xác nhận từ máy thật.
+
+Quay lui T03 bằng cách revert commit T03. Chưa có người chơi nên không cần migration. Trình duyệt đã mở bản T03 vẫn giữ service worker, cần xóa dữ liệu trang để thấy bản cũ.

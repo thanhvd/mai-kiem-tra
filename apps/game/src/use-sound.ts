@@ -1,4 +1,4 @@
-import { createSoundPlayer } from '@mkt/platform';
+import { createSoundPlayer, watchAppVisibility } from '@mkt/platform';
 import type { SoundCue, SoundError, SoundPlayer } from '@mkt/platform';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -26,13 +26,20 @@ export function useSound(): Sound {
     return playerRef.current;
   }, []);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Phones interrupt audio in the background. A closed device is opened
+    // afresh by the next press, which is safer than waking an interrupted one.
+    const unwatch = watchAppVisibility((visible) => {
+      if (!visible) {
+        playerRef.current?.dispose();
+      }
+    });
+    return () => {
+      unwatch();
       playerRef.current?.dispose();
       playerRef.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const play = useCallback(
     (cue: SoundCue) => {
