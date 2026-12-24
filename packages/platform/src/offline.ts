@@ -57,6 +57,11 @@ export async function prepareOffline(
   }
   try {
     const registration = await navigator.serviceWorker.register(WORKER_URL);
+    if (registration.active) {
+      // Left alone, a busy browser puts off looking for a new version. Without a network this
+      // fails, which is no problem: the active version stays playable.
+      registration.update().catch(() => undefined);
+    }
     // An update may wait in the background. The active version stays playable.
     const worker = registration.active ?? registration.installing ?? registration.waiting;
     const complete = worker !== null && (await hasEveryFile(await activated(worker)));

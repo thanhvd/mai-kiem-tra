@@ -37,6 +37,7 @@ body {
   max-height: 60rem;
   margin: 0 auto;
   background: var(--paper);
+  container: schoolyard / size;
 }
 
 /* About 45% of the screen. Gives way to the text on short screens and with large type. */
@@ -220,23 +221,25 @@ body {
   cursor: progress;
 }
 
-/* Two buttons share the bottom row. The one that moves on is the wider one. */
+/* Two buttons share the bottom row. The one that moves on is the wider one, unless a long word
+   of the other needs the room. */
 .actions {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: stretch;
 }
 
 .actions .primary-action {
   flex: 3 1 0;
-  min-width: 0;
+  min-width: min-content;
   padding-inline: 0.4rem;
 }
 
 .actions .secondary-action {
   flex: 2 1 0;
-  min-width: 0;
+  min-width: min-content;
   margin-top: 0;
   padding-inline: 0.4rem;
 }
@@ -580,6 +583,48 @@ body {
   border-radius: 14px;
   font-weight: 600;
   line-height: 1.35;
+}
+
+/* Large type on a small phone. Sizes in rem follow the type, and some system fonts are a fifth
+   wider than others. What stays on the screen gets smaller here, so that the story keeps its room. */
+@container schoolyard (max-width: 13rem) or (max-height: 13rem) {
+  .stats {
+    padding-top: 4px;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  .actions .primary-action,
+  .actions .secondary-action {
+    padding: 0.25rem;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .actions .secondary-action:only-child {
+    padding-inline: 1rem;
+  }
+
+  .choice {
+    padding: 0.25rem 0.4rem;
+    line-height: 1.25;
+  }
+
+  .battle-caption {
+    font-size: 0.8rem;
+  }
+}
+
+@container schoolyard (max-height: 19rem) {
+  .scene,
+  .schoolyard:has([data-layout='boss']) .scene {
+    flex-basis: calc(25% + var(--safe-top) / 2);
+  }
+
+  /* Repeated, or the scene of a boss would take the room of the message. */
+  .schoolyard:has(.problem-line) .scene {
+    flex-basis: calc(20% + var(--safe-top) / 2);
+  }
 }
 
 /* Phones held sideways are too short to stack the scene above the text. */

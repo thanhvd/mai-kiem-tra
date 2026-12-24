@@ -280,8 +280,8 @@ for (const size of [
           });
           return lastLine();
         },
-        // Each swipe takes about a second.
-        { timeout: 20_000 },
+        // Each swipe takes about a second. The default pause between two of them is as long again.
+        { timeout: 20_000, intervals: [100] },
       )
       .toBe(true);
     // The page itself stays put, so the button is still under the thumb.

@@ -176,8 +176,6 @@ const workerStates = (page: Page) =>
       installing: registration?.installing?.state,
     };
   });
-/** Settled after a failed install: nothing is being downloaded any more. */
-const noInstall = async (page: Page) => (await workerStates(page)).installing === undefined;
 
 test.describe('T03-B sudden end of the browser', () => {
   test('ten kills right after "saved" lose nothing', async ({ baseURL }, testInfo) => {
@@ -230,10 +228,16 @@ test.describe('T03-B sudden end of the browser', () => {
             console.log(`shown ${count}`);
           }
         }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
-        // Bursts with gaps, so writes both overlap with presses and finish between them.
+        // Bursts in pairs: presses overlap with the write of the first one, and on a slow disk so does
+        // the whole second burst. The next pair waits until something was shown as saved, which
+        // never happens while presses outrun the disk.
+        let bursts = 0;
         setInterval(() => {
-          for (let i = 0; i < 5; i += 1) {
-            button?.click();
+          if (bursts === 0 || bursts % 2 === 1 || document.querySelector('[data-save="saved"]')) {
+            bursts += 1;
+            for (let i = 0; i < 5; i += 1) {
+              button?.click();
+            }
           }
         }, 40);
       });
@@ -495,8 +499,9 @@ test.describe('T03-B installing and updating', () => {
         server.site.fault = (path) => (path === wanted ? fault : null);
         await page.reload();
         await expect.poll(() => server.site.requests.includes(wanted ?? '')).toBe(true);
-        await expect.poll(() => noInstall(page)).toBe(true);
-        expect(await workerStates(page)).toEqual({ active: 'activated' });
+        // Settled after a failed install: nothing is being downloaded or waiting any more. The
+        // browser may look for the update a second time on its own.
+        await expect.poll(() => workerStates(page)).toEqual({ active: 'activated' });
 
         server.site.fault = () => 'drop';
         await page.reload();

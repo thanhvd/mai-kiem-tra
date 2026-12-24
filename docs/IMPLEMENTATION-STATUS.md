@@ -2,7 +2,7 @@
 
 Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator cập nhật.
 
-- **Phiên và revision:** T11, thay đổi chưa commit, nền là HEAD của nhánh tích lũy sau T10. Trình điều phối Python commit sau phiên.
+- **Phiên và revision:** T11, sửa CI lượt 1, thay đổi chưa commit, nền là `d4209d0`. Trình điều phối Python commit sau phiên.
 - **Phase:** P0 chưa đạt vì còn thiếu bằng chứng máy thật của T03. P1 và P2 làm trước theo ngoại lệ bên dưới.
 - **Đang làm / đang review:** không có. T10 chờ bốn tệp giọng đọc. Việc kế tiếp là T12, cần 5–8 người chơi thật.
 - **Lệnh đã xác minh ở phiên T11:** `node .github/scripts/ci.mjs` (Node 24.13.0, npm 11.6.2, macOS). Mức CI là `e2e`, đã gồm `test:e2e`, chưa gồm build native. Build native chạy lần cuối ở T03.
@@ -21,7 +21,7 @@ Khởi tạo từ `MKT-STATUS-TEMPLATE.md` ngày 23/12/2026. Chỉ Orchestrator 
 | P2 | T08 | DONE | mkt-ui | Không có. GitHub CI thất bại ở `12dde26` vì một test quá giờ, đã sửa, chờ chạy lại. Safari và máy thật chưa chạy. Chưa có câu hỏi (T10) và hoạt cảnh trận (T09) | T08-A, T08-B ở mục bằng chứng. `apps/game/src/journey/`, `tests/journey/`, `tests/e2e/t08-*.spec.ts` |
 | P2 | T09 | DONE | mkt-ui | Không có. GitHub CI, Safari và máy thật chưa chạy. Hình trận là hình tạm, chờ duyệt. Câu tiếng Anh trong trận chờ T10 | T09-A, T09-B ở mục bằng chứng. `apps/game/src/battle/`, `apps/game/src/phaser/battle-scene.ts`, `tests/journey/t09-*.test.ts`, `tests/e2e/t09-*.spec.ts` |
 | P2 | T10 | BLOCKED | mkt-content | Chưa có 4 tệp giọng đọc: phiên không được cấp quyền chạy lệnh tạo. T10-A và T10-B đã đạt trên Chromium. 24 câu còn là nháp, duyệt ở T20. GitHub CI, Safari và máy thật chưa chạy | T10-A, T10-B ở mục bằng chứng. `packages/content/data/questions/`, `apps/game/src/journey/`, `tests/journey/t10-*.test.ts`, `tests/content/t10-questions.test.ts`, `tests/e2e/t10-*.spec.ts` |
-| P2 | T11 | DONE | mkt-ui | Không có. Làm theo ngoại lệ khi T10 còn BLOCKED vì bốn tệp giọng đọc. GitHub CI, Safari, Android, iOS và máy thật chưa chạy | T11-A, T11-B, QA04, QA05 ở mục bằng chứng. `apps/game/src/journey/`, `packages/core/src/run/`, `tests/journey/t11-*.test.ts`, `tests/e2e/t11-*.spec.ts` |
+| P2 | T11 | DONE | mkt-ui | Không có. Làm theo ngoại lệ khi T10 còn BLOCKED vì bốn tệp giọng đọc. GitHub CI thất bại ở `d4209d0`, đã sửa và đạt ở máy, chờ chạy lại. Safari, Android, iOS và máy thật chưa chạy | T11-A, T11-B, QA04, QA05 ở mục bằng chứng. `apps/game/src/journey/`, `packages/core/src/run/`, `tests/journey/t11-*.test.ts`, `tests/e2e/t11-*.spec.ts` |
 | P2 | T12 | TODO | mkt-qa | — | — |
 | P3 | T13 | TODO | mkt-ui | — | — |
 | P3 | T14 | TODO | mkt-gameplay | — | — |
@@ -421,7 +421,20 @@ Chênh lệch này không hiện trong bảng mục 05, vì bảng đó lấy s�
 | QA05, QA06 | Phần lưu và mở lại của T03-B | PASS phần này trên web | Như trên | Rút thẻ, câu hỏi, hồi sức, nhận thưởng và sổ tay chưa có. Chưa thử Android và iOS |
 | QA09 | Phần màn nhỏ và chữ lớn, theo T02-B. T10 thêm: đổi A1 sang A2 qua hai lượt với đồng hồ lùi, câu hỏi ở 5 cỡ màn và ở 320×568 với chữ 200% | PASS phần này. Giữ câu đã trả lời, cuộn tới được mọi đáp án, nút "Bỏ qua" luôn trên màn | Như trên | Lịch ôn khi chỉnh giờ (T19). Cỡ chữ hệ thống trên máy thật |
 
-**Kết quả T11 trên bản cuối.** `CI=true node .github/scripts/ci.mjs` mức `e2e` đạt với 797 test đơn vị và 135/135 ca E2E trong 11,3 phút, 3 luồng. Còn 4 cảnh báo `missing_audio` của T10. Sau đó chỉ sửa file này và `tasks.md`. Lượt ngay trước đó đỏ hai ca T08 và T09 do cách đo trong test. Sau khi sửa, lặp lại đạt 30/30 và 6/6. Job GitHub giới hạn 35 phút và máy GitHub chậm hơn, chưa đo ở đó.
+**Sửa CI của T11, lượt 1.** Run 51586015408 (SHA `d4209d0`) thất bại: 121 ca E2E đạt, 14 ca đỏ. Đây là lần đầu các ca E2E chạy trên GitHub. Log nhận được bị cắt, chỉ còn chi tiết của ca cuối và tên 14 ca.
+
+- **10 ca chữ 200%: lỗi bố cục thật.** Font hệ thống trên Ubuntu rộng hơn trên macOS. Chữ tràn khỏi nút, nút chính và HP boss ra khỏi màn 320×568. Đặt tạm font Verdana thì 8 ca đỏ, có ca ra đúng tỷ lệ 0,82199 như trên CI. Hai ca cuộn ngón tay đạt nhưng mất 7,8 và 17,3 giây trên hạn 20 giây. Suy ra CI quá giờ, chưa có log để xác nhận.
+- Đã sửa `styles.css`: khi màn hẹp hoặc thấp so với cỡ chữ, cảnh, dòng chỉ số và hàng nút dưới thu gọn, nút không hẹp hơn từ dài nhất. Với Verdana, 14/14 ca liên quan đạt (chạy trước khi thêm quy tắc lỗi lưu ở boss).
+- **3 ca cập nhật offline:** trình duyệt bận thì hoãn việc tìm bản mới quá 5 giây. Tái hiện bằng 20 luồng. Game nay tự gọi `registration.update()` khi đã có bản cài. Sau sửa: 30/30 ở cùng mức tải.
+- **Ca bấm nhanh rồi SIGKILL:** test bấm 5 lần mỗi 40 ms, nhanh hơn tốc độ ghi đĩa, nên game không có lúc nào báo "Đã lưu". Test nay chờ ghi xong sau mỗi hai đợt bấm. Ngưỡng, 6 vòng và hạn 5 giây giữ nguyên. Ở 20 luồng vẫn đỏ 3/10. Khi đo với hạn 60 giây, mọi lần đều ghi xong, lâu nhất 6,9 giây. Ở 3 luồng như CI, lâu nhất 1,9 giây.
+- Ca cuộn ngón tay bớt thời gian nghỉ giữa hai lần vuốt, hạn 20 giây giữ nguyên. Ca cập nhật lỗi chờ đúng trạng thái cuối bằng một phép chờ thay vì hai dòng.
+- Hồi quy mới: `tests/e2e/t11-wide-type.spec.ts` ép font rộng, `packages/platform/src/offline.test.ts`. Tắt phần thu gọn thì ca 320×568 đỏ, ca 390×844 vẫn đạt.
+- `mkt-reviewer` review một vòng, yêu cầu sửa: cảnh boss lấy lại chỗ của thông báo lỗi lưu. Đã sửa và thêm ca kiểm. Phần sửa sau review chỉ được Orchestrator tự kiểm, `mkt-qa` không được gọi.
+- Bản cuối: `CI=true node .github/scripts/ci.mjs` mức `e2e` đạt trên macOS, 800 test đơn vị và 138/138 ca E2E trong 13,7 phút, 3 luồng. Sau đó chỉ sửa file này. GitHub trên bản sửa: NOT_RUN.
+- Đánh đổi: ở chữ 200% trên màn nhỏ, dòng chỉ số và nút chính chỉ to bằng khoảng 160% cỡ thường. Truyện, câu hỏi và chữ trong lựa chọn vẫn đủ 200%.
+- Còn lại: WebView không hỗ trợ container query vẫn chật như trước. Kiểm ở T22.
+
+**Kết quả T11 trước lượt sửa CI.** `CI=true node .github/scripts/ci.mjs` mức `e2e` đạt với 797 test đơn vị và 135/135 ca E2E trong 11,3 phút, 3 luồng. Còn 4 cảnh báo `missing_audio` của T10. Sau đó chỉ sửa file này và `tasks.md`. Lượt ngay trước đó đỏ hai ca T08 và T09 do cách đo trong test. Sau khi sửa, lặp lại đạt 30/30 và 6/6. Job GitHub giới hạn 35 phút và máy GitHub chậm hơn, chưa đo ở đó.
 
 **Agent đã chạy ở T11.** Orchestrator viết mã và test, `mkt-ui` không được gọi. `mkt-reviewer` review hai vòng, cả hai đều yêu cầu sửa, không có lỗi mức cao. Các lỗi mức trung bình đã sửa hết. Bản sửa sau vòng hai không có vòng review thứ ba, nhưng được `mkt-qa` kiểm độc lập bằng cách chạy thật: 9 ca E2E và 10 test đơn vị trong hai file `t11-independent`, không thấy lỗi trong mã game. Phần chạy song song và hai cách đo sửa ở T08, T09 chỉ được Orchestrator tự kiểm.
 
