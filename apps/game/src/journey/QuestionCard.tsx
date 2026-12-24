@@ -99,7 +99,8 @@ export function AnswerCard({ answer: { question, choiceId, correct }, voice }: A
       <p className="english" lang="en">
         {englishOf(question)}
       </p>
-      {!correct && (
+      {/* Unknown when the notebook shows an answer from before the question was rewritten. */}
+      {!correct && question.choices[choiceId] !== undefined && (
         <p>
           {QUESTION.chosen} <span lang={lang}>{question.choices[choiceId]}</span>
         </p>

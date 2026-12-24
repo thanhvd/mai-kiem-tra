@@ -75,10 +75,18 @@ export function createProfileSession({ store, contextFor, newProfileId }: Profil
 
   function contextForCommand({ run }: ProfileState, command: ProfileCommand): Result<RunContext, ProfileError> {
     if (command.type === 'play') {
-      return run ? contextOf(run) : err({ code: 'no_run', detail: command.command.runId });
+      if (!run) {
+        return err({ code: 'no_run', detail: command.command.runId });
+      }
+      // Leaving a run reads no content. It is the way out when the run cannot go on.
+      return command.command.action.type === 'abandon_run' ? latestContext(run.chapterId) : contextOf(run);
     }
-    const context = contextFor(command.chapterId, null);
-    return context ? ok(context) : err({ code: 'content_mismatch', detail: command.chapterId });
+    return latestContext(command.chapterId);
+  }
+
+  function latestContext(chapterId: string): Result<RunContext, RunError> {
+    const context = contextFor(chapterId, null);
+    return context ? ok(context) : err({ code: 'content_mismatch', detail: chapterId });
   }
 
   async function open(): Promise<Result<OpenedProfile, SaveError>> {

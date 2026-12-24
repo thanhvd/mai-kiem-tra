@@ -16,6 +16,8 @@ export interface Move {
   readonly lang?: 'en';
   /** Drawn instead of the label, which then only names it. */
   readonly picture?: QuestionPicture;
+  /** Ends the run, so it is asked again, in these words. */
+  readonly confirm?: string;
 }
 
 /** An English prompt that is still waiting. It never has to be taken. */
@@ -154,20 +156,28 @@ export function movesOf(content: GameContent, run: RunState): Moves {
         { label: JOURNEY.battleTurnButton(phase.battle.turn + 1), action: { type: 'play_battle_turn' } },
         offerOf(content, run),
       );
-    case 'revive':
+    case 'revive': {
+      const { turn, turnLimit } = phase.battle;
       return moves(
         JOURNEY.revivePrompt,
         [
-          { id: 'revive', label: JOURNEY.revive, detail: JOURNEY.reviveDetail, action: { type: 'revive' } },
+          {
+            id: 'revive',
+            label: JOURNEY.revive,
+            detail: JOURNEY.reviveDetail(turnLimit === null ? null : turnLimit - turn),
+            action: { type: 'revive' },
+          },
           {
             id: 'accept_defeat',
             label: JOURNEY.acceptDefeat,
             detail: JOURNEY.acceptDefeatDetail,
             action: { type: 'accept_defeat' },
+            confirm: JOURNEY.acceptDefeatConfirm,
           },
         ],
         null,
       );
+    }
     case 'support_pick':
       return moves(JOURNEY.supportPrompt(phase.threshold), phase.offeredSkillIds.map(pickSkill), null);
     case 'skill_pick':
@@ -191,6 +201,6 @@ export function movesOf(content: GameContent, run: RunState): Moves {
         null,
       );
     case 'finished':
-      return moves(JOURNEY.finished[phase.result], [], null);
+      return moves(null, [], null);
   }
 }

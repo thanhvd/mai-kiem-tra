@@ -364,7 +364,10 @@ test('T09-B a new speed, a pause, skipping and reloading while the page turns en
     speed: async () => {
       const startedAt = Date.now();
       await button(page, 'Hiệu ứng ×1').click();
-      await expect(flipped).toHaveCount(0);
+      // Looks at every frame. The retries of expect() are up to a second apart.
+      await page.waitForFunction(
+        () => !document.querySelector('.battle-caption')?.textContent.includes('Lật sang trang hai!'),
+      );
       // 1.6 s at normal speed, so less at a higher one, but never cut to nothing.
       expect(Date.now() - startedAt).toBeLessThan(1500);
     },

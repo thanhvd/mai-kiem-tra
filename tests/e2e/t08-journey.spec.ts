@@ -221,6 +221,9 @@ for (const [name, size, scale] of [
     await page.keyboard.press('Enter');
     await expect(diary(page)).toBeFocused();
     await playUntil(page, /./, async () => (await isOnDay(page, 3)()) && (await page.locator('.battle-status').count()) > 0);
+    // The battle opens with an effect of 0.9 s. Its end scrolls back to the HP, away from any button.
+    await expect(page.locator('.battle-caption')).toHaveCount(0);
+    await settle(page);
     await checkFit('day-3-battle');
     await button(page, 'Bản đồ').click();
     await checkFit('map');

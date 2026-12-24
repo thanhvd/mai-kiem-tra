@@ -16,7 +16,7 @@ const positive = z.int().positive();
 const time = z.number();
 const rng = z.strictObject({ state: z.uint32(), step: count });
 const level = z.enum(['A1', 'A2']);
-const runResult = z.enum(['won', 'lost']);
+const runResult = z.enum(['won', 'lost', 'abandoned']);
 
 const effect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('set_flag'), flagId: id }),
@@ -77,6 +77,7 @@ const action = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('play_battle_turn') }),
   z.strictObject({ type: z.literal('revive') }),
   z.strictObject({ type: z.literal('accept_defeat') }),
+  z.strictObject({ type: z.literal('abandon_run') }),
   z.strictObject({ type: z.literal('pick_skill'), skillId: id }),
   z.strictObject({ type: z.literal('swap_support'), removeSkillId: id, addSkillId: id }),
   z.strictObject({ type: z.literal('keep_support') }),
@@ -206,10 +207,15 @@ type Covered<Saved, State extends Saved> = State;
 export type SavedProfile = Covered<z.infer<typeof profileSchema>, Mutable<ProfileState>>;
 
 export const PROFILE_FORMAT: SnapshotFormat<ProfileState> = {
-  version: 2,
+  version: 3,
   migrations: {
     /** T10 adds the answered questions. Version 1 had no question bank, so there is nothing to carry over. */
     1: (data) => ({ ...(data as object), attempts: [] }),
+    /**
+     * T11 adds abandoned runs. Nothing changes in an older save. The number keeps the older game from
+     * taking a new save for a broken one and going on from the snapshot before it.
+     */
+    2: (data) => data,
   },
   parse(data) {
     const parsed = profileSchema.safeParse(data);

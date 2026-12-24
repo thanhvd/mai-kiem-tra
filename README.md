@@ -19,7 +19,7 @@ Cần đúng Node `24.13.0` (`.node-version`) và npm `11.6.2` (`packageManager`
 | `npm run typecheck` · `npm run lint` · `npm test` | Kiểm kiểu, lint và Vitest |
 | `npm run validate:content` | Kiểm schema, ID, tham chiếu và mọi đường đi của nội dung |
 | `npm run build:web` | Xuất web vào `apps/game/dist` |
-| `npm run test:e2e` | Playwright trên Chromium, tự build và mở server. Lần đầu chạy `./node_modules/.bin/playwright install chromium`. CI chỉ chạy lệnh này từ T11 |
+| `npm run test:e2e` | Playwright trên Chromium, tự build và mở server. Lần đầu chạy `./node_modules/.bin/playwright install chromium`. CI chạy lệnh này từ T11, với 3 luồng. Thêm `-- t11` để chỉ chạy một ticket |
 | `npm run ci:ios` · `npm run ci:android` | Build thử bản native sau `build:web`. iOS cần Xcode, Android cần JDK 21 và Android SDK. Không ký để phát hành |
 | `npm run build:device` | Bản web có bảng số đo cho [thử máy thật](docs/T03-DEVICE-TRIAL.md) |
 | `node .github/scripts/ci.mjs` | Cài sạch rồi chạy toàn bộ kiểm tra của mức CI hiện tại |

@@ -153,7 +153,10 @@ export type RunPhase =
   | { readonly kind: 'skill_pick'; readonly nodeId: string; readonly offeredSkillIds: readonly string[] }
   | { readonly kind: 'end_day'; readonly nodeId: string }
   | { readonly kind: 'end_chapter'; readonly nodeId: string }
-  | { readonly kind: 'finished'; readonly result: 'won' | 'lost' };
+  | { readonly kind: 'finished'; readonly result: RunResult };
+
+/** `abandoned` is the player's own wish, and the only one without a reward. */
+export type RunResult = 'won' | 'lost' | 'abandoned';
 
 export type RunAction =
   /** Moves on from story, end_day and end_chapter. */
@@ -170,6 +173,8 @@ export type RunAction =
   /** Uses the free milk of this chapter. */
   | { readonly type: 'revive' }
   | { readonly type: 'accept_defeat' }
+  /** Allowed until the run is finished, also with another version of its chapter. Pays nothing. */
+  | { readonly type: 'abandon_run' }
   /** Support card at the start of a day, or the main skill of a skill_pick node. */
   | { readonly type: 'pick_skill'; readonly skillId: string }
   | { readonly type: 'swap_support'; readonly removeSkillId: string; readonly addSkillId: string }
@@ -223,7 +228,7 @@ export type RunEvent =
   | { readonly type: 'skill_removed'; readonly skillId: string }
   | { readonly type: 'day_ended'; readonly day: number; readonly xpGained: number }
   | { readonly type: 'reward_granted'; readonly grant: RewardGrant }
-  | { readonly type: 'run_finished'; readonly result: 'won' | 'lost' };
+  | { readonly type: 'run_finished'; readonly result: RunResult };
 
 /** One accepted command. No timestamp, so the same choices always give the same journal. */
 export interface JournalEntry {
@@ -268,6 +273,7 @@ export interface RunState {
   readonly supportSkillIds: readonly string[];
   readonly claimedSupportThresholds: readonly number[];
   readonly supportSwapUsed: boolean;
+  /** Null until the run has finished, and after abandoning it. */
   readonly reward: RewardGrant | null;
   /** Rules read this to spot retries and used questions. Never trim it while the run is active. */
   readonly journal: readonly JournalEntry[];

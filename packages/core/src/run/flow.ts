@@ -256,6 +256,12 @@ export function finishRun(context: RunContext, progress: Progress, result: 'won'
   );
 }
 
+/** Needs no content, so that a run whose chapter was updated away can still be left. */
+export function abandonRun(progress: Progress): Progress {
+  const result = 'abandoned';
+  return advance(progress, { phase: { kind: 'finished', result } }, { type: 'run_finished', result });
+}
+
 /** Same for every run, so the ledger can only accept it once. */
 export function firstClearId(chapterId: string): string {
   return `first_clear:${chapterId}`;

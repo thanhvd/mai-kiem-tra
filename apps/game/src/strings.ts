@@ -39,6 +39,7 @@ export const JOURNEY = {
   enterDay: (day: number) => `Vào ngày ${String(day)}`,
   reward: (coins: number, item: string | null) =>
     `Qua chương nhận ${String(coins)} xu${item === null ? '' : ` và ${item}`}.`,
+  owned: (item: string, coins: number) => `Bạn đã có ${item} và ${String(coins)} xu.`,
   chooseCompanion: 'Bạn rủ ai đi cùng? Không đổi được giữa chương.',
   goWith: (name: string) => `Đi cùng ${name}`,
   hintsTitle: 'Manh mối đã có',
@@ -77,10 +78,15 @@ export const JOURNEY = {
   alreadyHeld: 'Bạn đang có một thẻ này.',
   revivePrompt: 'Bạn kiệt sức. Uống sữa để đánh tiếp?',
   revive: 'Uống sữa',
-  reviveDetail: 'Hồi một nửa tinh thần. Mỗi chương chỉ có một hộp.',
+  reviveDetail: (turnsLeft: number | null) =>
+    [
+      'Hồi một nửa tinh thần. Mỗi chương chỉ có một hộp.',
+      ...(turnsLeft === null ? [] : [`Còn ${String(turnsLeft)} lượt đánh, không thêm lượt.`]),
+    ].join(' '),
   acceptDefeat: 'Dừng lượt này',
+  acceptDefeatConfirm: 'Bạn chắc muốn dừng lượt này?',
+  acceptDefeatBack: 'Khoan, chọn lại',
   acceptDefeatDetail: 'Lần sau chơi lại từ ngày 1. Bạn vẫn nhận xu theo số ngày đã qua.',
-  finished: { won: 'Bạn đã qua chương!', lost: 'Lượt này dừng ở đây. Lần sau bắt đầu lại từ ngày 1.' },
 
   xpGain: (amount: number) => `+${String(amount)} EXP`,
   spiritGain: (amount: number) => `+${String(amount)} tinh thần`,
@@ -145,6 +151,65 @@ export const JOURNEY = {
   recovered: 'Bản lưu gần nhất bị hỏng nên trò chơi dùng bản ngay trước đó.',
   runBlocked: 'Lượt đang dở thuộc phiên bản khác nên chưa chơi tiếp được. Trò chơi giữ nguyên lượt đó.',
   refused: 'Lựa chọn này chưa dùng được. Tiến trình của bạn không đổi.',
+} as const;
+
+/** The end of a run, won or lost. */
+export const OUTCOME = {
+  title: { won: 'Bạn đã qua chương!', lost: 'Lượt này dừng ở đây', abandoned: 'Bạn đã bỏ lượt này' },
+  replay: 'Chơi lại từ ngày 1',
+
+  won: (enemy: string, turns: number, hp: number) =>
+    `Bạn hạ ${enemy} ở lượt ${String(turns)}, còn ${String(hp)} tinh thần.`,
+  noEnglish: 'Bạn qua chương mà không cần câu tiếng Anh nào.',
+  answered: (right: number, all: number) => `Bạn trả lời đúng ${String(right)}/${String(all)} câu tiếng Anh.`,
+  exhausted: (turn: number, enemy: string, left: number) =>
+    `Bạn hết tinh thần ở lượt ${String(turn)}, khi ${enemy} còn ${String(left)} HP.`,
+  outOfTurns: (turns: number, enemy: string, left: number) =>
+    `Hết giờ! Đã đánh đủ ${String(turns)} lượt mà ${enemy} còn ${String(left)} HP.`,
+  milkUsed: 'Hộp sữa của chương này đã uống rồi.',
+  milkTooLate: 'Đây là lượt đánh cuối nên uống sữa cũng không kịp.',
+  abandoned: (day: number) => `Bạn dừng ở ngày ${String(day)}. Bỏ lượt thì không nhận xu.`,
+
+  rewardsTitle: 'Phần thưởng',
+  coins: (amount: number) => `+${String(amount)} xu`,
+  itemOnce: (item: string) => `${item}, chỉ nhận một lần`,
+  itemOwned: (item: string) => `Bạn đã có ${item} từ lần qua chương trước`,
+  coinsNow: (coins: number) => `Bạn đang có ${String(coins)} xu`,
+
+  helpersTitle: 'Trong trận cuối, bạn có',
+  extraHits: (count: number, damage: number) =>
+    `Trận này: ${String(count)} đòn thêm, gây ${String(damage)} sát thương.`,
+  counters: (damage: number) => `Trận này: phản lại ${String(damage)} sát thương.`,
+  criticals: (count: number) => `Trận này: ${String(count)} đòn chí mạng.`,
+  healed: (amount: number) => `Trận này: hồi ${String(amount)} tinh thần.`,
+  milk: 'Hộp sữa',
+  english: 'Câu tiếng Anh',
+  pierced: (hits: number) => `Trận này: ${String(hits)} đòn xuyên giáp.`,
+
+  tipsTitle: 'Lần sau thử xem',
+  tryCompanion: (name: string, effect: string) => `Rủ ${name} đi cùng: ${effect}`,
+  trySkill: (name: string, effect: string) => `Chọn “${name}”: ${effect}`,
+  tryOther: 'Chọn hoạt động khác sau giờ học, hoặc đổi thẻ khác.',
+} as const;
+
+export const ABANDON = {
+  ask: 'Bỏ lượt này…',
+  prompt: (day: number) => `Bỏ lượt đang ở ngày ${String(day)}?`,
+  keep: 'Không, giữ lượt này',
+  confirm: 'Bỏ lượt',
+  detail: 'Lần sau chơi lại từ ngày 1, lượt này không nhận xu. Xu, đồ và sổ tay đã có vẫn còn.',
+} as const;
+
+export const NOTEBOOK = {
+  open: 'Mở sổ tay',
+  region: 'Sổ tay tiếng Anh',
+  title: 'Sổ tay',
+  intro: 'Các câu bạn đã trả lời. Xem lại không tính điểm.',
+  empty: 'Sổ còn trống. Câu tiếng Anh bạn trả lời sẽ nằm ở đây. Không trả lời câu nào vẫn qua chương được.',
+  note: (level: 'A1' | 'A2', correct: boolean, times: number) =>
+    [level, correct ? 'Đúng' : 'Chưa đúng', ...(times > 1 ? [`đã trả lời ${String(times)} lần`] : [])].join(' · '),
+  openQuestion: 'Câu đang chờ bạn trả lời tạm chưa hiện ở đây.',
+  close: 'Đóng sổ',
 } as const;
 
 /** English prompts. The questions themselves come from packages/content. */

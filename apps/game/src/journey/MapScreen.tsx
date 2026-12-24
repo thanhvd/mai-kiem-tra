@@ -1,15 +1,17 @@
 import type { GameContent } from '@mkt/content';
 import { firstClearId } from '@mkt/core';
 import type { DayDefinition, RunState } from '@mkt/core';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { JOURNEY } from '../strings.ts';
+import { AbandonRun } from './AbandonRun.tsx';
 import { CHAPTER_ID, chapterOf, hintText, messageOf, nameOf, runContextOf } from './chapter.ts';
 import { combatText } from './describe.ts';
 import { diaryOf } from './diary.ts';
 import type { DiaryEntry } from './diary.ts';
 import { DiaryList } from './DiaryList.tsx';
 import type { JourneySession, JourneyState } from './journey-session.ts';
-import { ProblemLine } from './ProblemLine.tsx';
+import { isRewardNear } from './outcome.ts';
+import { ProblemLine }from './ProblemLine.tsx';
 import { useFocusWhenLost } from './use-focus-when-lost.ts';
 
 interface MapScreenProps {
@@ -87,11 +89,16 @@ export function MapScreen({ content, journey, state, onEnterDay, onLeave }: MapS
   // The texts of an older version may be gone.
   const hasResult =
     saved?.phase.kind === 'finished' &&
+    saved.phase.result !== 'abandoned' &&
     runContextOf(content, saved.chapterId, saved.contentVersion) !== null;
   const entries = useMemo(() => (run ? diaryOf(content, run) : NO_ENTRIES), [content, run]);
   const isUnsaved = problem?.kind === 'save';
   const regionRef = useRef<HTMLElement>(null);
   useFocusWhenLost(regionRef, run?.runId);
+  useEffect(() => {
+    // A run is given up at the bottom of the map, and the next one starts at the top.
+    regionRef.current?.scrollTo(0, 0);
+  }, [run?.runId]);
 
   const start = async (companionId: string) => {
     await journey.start(chapter.id, companionId);
@@ -115,6 +122,9 @@ export function MapScreen({ content, journey, state, onEnterDay, onLeave }: MapS
       <section className="story" ref={regionRef} aria-label={JOURNEY.mapRegion} tabIndex={0}>
         <h1>{messageOf(content, chapter.titleKey)}</h1>
         <p>{reward}</p>
+        {isCleared && firstClearItemId !== undefined && (
+          <p>{JOURNEY.owned(nameOf(content, 'items', firstClearItemId), profile?.coins ?? 0)}</p>
+        )}
         {run ? (
           <>
             <h2>{JOURNEY.hintsTitle}</h2>
@@ -167,6 +177,15 @@ export function MapScreen({ content, journey, state, onEnterDay, onLeave }: MapS
             />
           ))}
         </ol>
+        {run && !isRewardNear(content, run) && (
+          <AbandonRun
+            // Another run starts without the question of this one.
+            key={run.runId}
+            day={run.day}
+            locked={busy || isUnsaved}
+            onAbandon={() => void journey.act({ type: 'abandon_run' }, run.revision)}
+          />
+        )}
       </section>
       <ProblemLine problem={problem} />
       <div className="actions">

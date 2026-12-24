@@ -21,6 +21,7 @@ import type {
   RunError,
   RunEvent,
   RunPhase,
+  RunResult,
   RunState,
 } from '@mkt/core';
 
@@ -126,7 +127,7 @@ export function dayTenReward(final: RunState): RewardGrant {
     : { operationId: `defeat:${final.runId}`, kind: 'defeat', coins: 24, itemId: null };
 }
 
-export function resultOf({ phase }: RunState): 'won' | 'lost' {
+export function resultOf({ phase }: RunState): RunResult {
   if (phase.kind !== 'finished') {
     throw new Error(`The run is still in ${phase.kind}`);
   }

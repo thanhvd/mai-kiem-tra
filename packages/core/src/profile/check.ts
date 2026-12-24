@@ -49,7 +49,7 @@ export function findProfileProblem({ revision, coins, ledger, attempts, run }: P
   if (phase.kind !== 'finished' && run.firstClear && isClearPaid) {
     return 'run: first clear was already paid';
   }
-  if ((phase.kind === 'finished') !== (reward !== null)) {
+  if ((phase.kind === 'finished' && phase.result !== 'abandoned') !== (reward !== null)) {
     return 'run: reward does not match the phase';
   }
   const paid = ledger.find(({ sourceId }) => sourceId === run.runId);

@@ -363,6 +363,8 @@ test.describe('T02-B', () => {
     await expect.poll(() => story.evaluate((region) => region.scrollTop)).toBeGreaterThan(0);
 
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Mở sổ tay' })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(greetButton(page)).toBeFocused();
     await expect(greetButton(page)).toHaveCSS('outline-style', 'solid');
     await page.keyboard.press('Enter');

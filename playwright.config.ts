@@ -10,6 +10,10 @@ export default defineConfig({
   forbidOnly: true,
   // A retry would hide flaky behaviour, so failures surface on the first run.
   retries: 0,
+  // Together the tests take about 45 minutes, mostly waiting for effects. GitHub stops after 35
+  // and would use two workers, with the longest file (11 minutes) in only one of them.
+  fullyParallel: true,
+  ...(process.env.CI ? { workers: 3 } : {}),
   reporter: 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,

@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BattleStatus } from '../battle/BattleStatus.tsx';
 import { SkillList } from '../battle/SkillList.tsx';
 import type { BattlePlayback, BattleSpeed } from '../battle/use-battle-playback.ts';
-import { BATTLE, JOURNEY, QUESTION } from '../strings.ts';
+import { BATTLE, JOURNEY, OUTCOME, QUESTION } from '../strings.ts';
 import type { Sound } from '../use-sound.ts';
 import { autoStep } from './auto-walk.ts';
 import { dayOf, messageOf, nameOf } from './chapter.ts';
@@ -13,6 +13,8 @@ import { DiaryList } from './DiaryList.tsx';
 import type { JourneySession, JourneyState } from './journey-session.ts';
 import { movesOf } from './moves.ts';
 import type { Move, Moves } from './moves.ts';
+import { outcomeOf } from './outcome.ts';
+import { OutcomeCard } from './OutcomeCard.tsx';
 import { PictureChoice } from './PictureChoice.tsx';
 import { ProblemLine } from './ProblemLine.tsx';
 import { askedQuestionOf } from './question.ts';
@@ -44,6 +46,9 @@ interface DayScreenProps {
   readonly onNextSpeed: () => void;
   readonly onPause: (paused: boolean) => void;
   readonly onLeave: () => void;
+  /** Goes to where the next run starts. */
+  readonly onReplay: () => void;
+  readonly onOpenNotebook: () => void;
 }
 
 const NO_MOVES: Moves = { prompt: null, choices: [], next: null, offer: null, helps: [] };
@@ -78,11 +83,15 @@ export function DayScreen({
   onNextSpeed,
   onPause,
   onLeave,
+  onReplay,
+  onOpenNotebook,
 }: DayScreenProps) {
   const promptId = useId();
   const regionRef = useRef<HTMLElement>(null);
   const [isDiaryOpen, setDiaryOpen] = useState(false);
   const [areSkillsOpen, setSkillsOpen] = useState(false);
+  /** The step and choice that was tapped once and needs a second, deliberate tap. */
+  const [askedAgain, setAskedAgain] = useState<string | null>(null);
   const { act, retry } = journey;
   const { phase, revision } = run;
   const { view, skip } = playback;
@@ -104,15 +113,31 @@ export function DayScreen({
   // The card with the answer says what the last step would add to the diary, and more.
   const isHeldBack = isPlaying || answer !== null;
   const told = useMemo(() => (isHeldBack ? withoutLastStep(run) : run), [run, isHeldBack]);
+  const { profile } = state;
+  const outcome = useMemo(
+    () => (isHeldBack || !profile ? null : outcomeOf(content, profile, run)),
+    [content, profile, run, isHeldBack],
+  );
   const entries = useMemo(
-    () => diaryOf(content, told).filter((entry) => entry.day === told.day),
-    [content, told],
+    () =>
+      diaryOf(content, told).filter(
+        // The card above the diary lists the reward already.
+        (entry) => entry.day === told.day && !(outcome && entry.text === JOURNEY.rewarded),
+      ),
+    [content, told, outcome],
   );
   const latest = useMemo(() => (isFolded ? latestLines(content, told) : []), [content, told, isFolded]);
-  const { prompt, choices, next, offer, helps } = isHeldBack ? NO_MOVES : movesOf(content, run);
+  const moves = isHeldBack ? NO_MOVES : movesOf(content, run);
+  const { next, offer, helps } = moves;
+  const confirming = moves.choices.find(
+    ({ id, confirm }) => confirm && askedAgain === `${run.runId}.${String(revision)}.${id}`,
+  );
+  const isConfirming = confirming !== undefined;
+  const prompt = confirming?.confirm ?? moves.prompt;
+  const choices = confirming ? [confirming] : moves.choices;
   const isUnsaved = state.problem?.kind === 'save';
   const locked = state.busy || isUnsaved;
-  const step = `${String(revision)}.${String(isPlaying)}.${String(answer !== null)}`;
+  const step = `${String(revision)}.${String(isPlaying)}.${String(answer !== null)}.${String(isConfirming)}`;
   const tap = useSettledTap(step);
   const choose = ({ action }: Pick<Move, 'action'>) => {
     tap(() => {
@@ -131,8 +156,10 @@ export function DayScreen({
     };
     const latestEntry = region.querySelector('.diary > li:last-child');
     const status = region.querySelector('.battle-status');
-    const question = region.querySelector('.question');
-    if (question) {
+    const question = region.querySelector('.question') ?? (isConfirming ? region.querySelector('.prompt') : null);
+    if (region.querySelector('.outcome')) {
+      region.scrollTop = 0;
+    } else if (question) {
       scrollTo(question);
     } else if (isFighting && status) {
       // A battle grows inside one entry, so only its newest line has to stay, and always the HP.
@@ -152,7 +179,7 @@ export function DayScreen({
     } else {
       region.scrollTop = 0;
     }
-  }, [step, entries, isFighting, isDiaryOpen]);
+  }, [step, entries, isFighting, isDiaryOpen, isConfirming]);
   useEffect(() => {
     if (areSkillsOpen) {
       document.getElementById('battle-skills')?.scrollIntoView({ block: 'nearest' });
@@ -173,6 +200,7 @@ export function DayScreen({
     }
     return auto && !isPlaying ? autoText(content, run, isStopped) : '';
   };
+  const DayTitle = outcome ? 'h2' : 'h1';
   const englishOffer = offer && (
     <div className="english-offer">
       <p className="note">{offer.text}</p>
@@ -204,13 +232,17 @@ export function DayScreen({
         }
       }}
     >
-      <p className="stats">
-        <span>{JOURNEY.spirit(view?.hp ?? run.hp, run.maxHp)}</span>
-        {/* No use in a battle, where a small screen with large type needs the line for the HP. */}
-        {!isFighting && <span>{JOURNEY.xp(run.xp)}</span>}
-      </p>
+      {/* The card says how it ended, and needs the room on a small screen with large type. */}
+      {!outcome && (
+        <p className="stats">
+          <span>{JOURNEY.spirit(view?.hp ?? run.hp, run.maxHp)}</span>
+          {/* No use in a battle, where a small screen with large type needs the line for the HP. */}
+          {!isFighting && <span>{JOURNEY.xp(run.xp)}</span>}
+        </p>
+      )}
       <section className="story" ref={regionRef} aria-label={JOURNEY.diaryRegion} tabIndex={0}>
-        <h1>{JOURNEY.day(run.day, day ? messageOf(content, day.titleKey) : '')}</h1>
+        {outcome && <OutcomeCard outcome={outcome} onOpenNotebook={onOpenNotebook} />}
+        <DayTitle>{JOURNEY.day(run.day, day ? messageOf(content, day.titleKey) : '')}</DayTitle>
         {day && <p className="place">{nameOf(content, 'locations', day.locationId)}</p>}
         <div role="log" id="battle-diary">
           {isFolded ? (
@@ -300,7 +332,27 @@ export function DayScreen({
             role="group"
             {...(prompt === null ? { 'aria-label': JOURNEY.choices } : { 'aria-labelledby': promptId })}
           >
-            {choices.map(({ id, label, detail, lang, picture, action }) => (
+            {confirming && (
+              <button
+                type="button"
+                className="choice"
+                // Says that something new is asked, and lets a held key keep the run.
+                autoFocus
+                aria-describedby={promptId}
+                aria-disabled={locked}
+                onClick={() => {
+                  // The end may be on its way to the disk already, and can no longer be taken back.
+                  if (!locked) {
+                    tap(() => {
+                      setAskedAgain(null);
+                    });
+                  }
+                }}
+              >
+                <strong>{JOURNEY.acceptDefeatBack}</strong>
+              </button>
+            )}
+            {choices.map(({ id, label, detail, lang, picture, action, confirm }) => (
               <button
                 key={id}
                 type="button"
@@ -309,7 +361,13 @@ export function DayScreen({
                 aria-label={picture && label}
                 aria-disabled={locked}
                 onClick={() => {
-                  choose({ action });
+                  if (confirm && !confirming) {
+                    tap(() => {
+                      setAskedAgain(`${run.runId}.${String(revision)}.${id}`);
+                    });
+                  } else {
+                    choose({ action });
+                  }
                 }}
               >
                 {picture ? <PictureChoice picture={picture} /> : <strong>{label}</strong>}
@@ -374,15 +432,26 @@ export function DayScreen({
           </button>
         ) : (
           phase.kind === 'finished' && (
-            <button
-              type="button"
-              className="primary-action"
-              onClick={() => {
-                tap(onLeave);
-              }}
-            >
-              {JOURNEY.backToYard}
-            </button>
+            <>
+              <button
+                type="button"
+                className="secondary-action"
+                onClick={() => {
+                  tap(onLeave);
+                }}
+              >
+                {JOURNEY.backToYard}
+              </button>
+              <button
+                type="button"
+                className="primary-action"
+                onClick={() => {
+                  tap(onReplay);
+                }}
+              >
+                {OUTCOME.replay}
+              </button>
+            </>
           )
         )}
       </div>

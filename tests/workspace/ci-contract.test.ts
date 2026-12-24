@@ -160,6 +160,7 @@ describe('T01-B CI contract at stage web', () => {
 describe.each([
   ['T04-B', 'content', 'validate:content'],
   ['T06-B', 'balance', 'test:balance'],
+  ['T11', 'e2e', 'test:e2e'],
 ])('%s CI contract at stage %s', (_, stage, script) => {
   beforeEach(() => {
     writeFileSync(join(repo, '.github/ci-stage'), `${stage}\n`);

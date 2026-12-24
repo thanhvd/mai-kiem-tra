@@ -265,6 +265,10 @@ test('T09 exhausted at the boss: milk or giving up, each shown once', async ({ p
   await button(other, 'Tiếp tục').click();
   await settle(other);
   await button(other, /^Dừng lượt này/).click();
+  // Since T11 it asks again.
+  await expect(other.getByText('Bạn chắc muốn dừng lượt này?')).toBeVisible();
+  await settle(other);
+  await button(other, /^Dừng lượt này/).click();
   await expect(caption(other)).toHaveText('Hết tinh thần…');
   // The coins are saved already, but come after the end of the battle.
   await expect(other.getByText(/^\+\d+ xu$/)).toHaveCount(0);

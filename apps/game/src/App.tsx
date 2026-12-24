@@ -1,5 +1,5 @@
 import type { GameContent } from '@mkt/content';
-import type { Result } from '@mkt/core';
+import type { LearningAttempt, Result } from '@mkt/core';
 import type { PlatformError, RuntimePlatform } from '@mkt/platform';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { captionOf } from './battle/caption.ts';
@@ -7,17 +7,19 @@ import { NEXT_SPEED, useBattlePlayback } from './battle/use-battle-playback.ts';
 import type { BattleSpeed } from './battle/use-battle-playback.ts';
 import { GameCanvas } from './GameCanvas.tsx';
 import type { SceneStatus } from './GameCanvas.tsx';
+import { AbandonRun } from './journey/AbandonRun.tsx';
 import { DayScreen } from './journey/DayScreen.tsx';
 import type { JourneySession } from './journey/journey-session.ts';
 import { MapScreen } from './journey/MapScreen.tsx';
+import { NotebookScreen } from './journey/NotebookScreen.tsx';
 import { ProblemLine } from './journey/ProblemLine.tsx';
-import { lastAnswerOf } from './journey/question.ts';
+import { askedQuestionOf, lastAnswerOf } from './journey/question.ts';
 import { useAppFocus } from './journey/use-auto-walk.ts';
 import { useFocusWhenLost } from './journey/use-focus-when-lost.ts';
 import { SoundToggle } from './SoundToggle.tsx';
 import { SaveLine } from './save/SaveLine.tsx';
 import type { SaveSession } from './save/save-session.ts';
-import { JOURNEY, PLATFORM_ERROR_TEXT, SOUND_ERROR_TEXT, STRINGS } from './strings.ts';
+import { JOURNEY, NOTEBOOK, PLATFORM_ERROR_TEXT, SOUND_ERROR_TEXT, STRINGS } from './strings.ts';
 import { useOfflineReady } from './use-offline-ready.ts';
 import { useSound } from './use-sound.ts';
 import type { Sound } from './use-sound.ts';
@@ -29,6 +31,10 @@ const DeviceReport =
         default: (await import('./diagnostics/DeviceReport.tsx')).DeviceReport,
       }))
     : null;
+
+const NO_ATTEMPTS: readonly LearningAttempt[] = [];
+
+type Screen ='yard' | 'map' | 'day' | 'notebook';
 
 interface AppProps {
   readonly platform: Result<RuntimePlatform, PlatformError>;
@@ -57,7 +63,9 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
   const [sceneReadyAt, setSceneReadyAt] = useState(0);
   /** Greetings since the app was opened. The saved total is in `save`. */
   const [greetings, setGreetings] = useState(0);
-  const [screen, setScreen] = useState<'yard' | 'map' | 'day'>('yard');
+  const [screen, setScreen] = useState<Screen>('yard');
+  /** Where closing the notebook leads. */
+  const [notebookFrom, setNotebookFrom] = useState<Screen>('yard');
   const [auto, setAuto] = useState(false);
   const [speed, setSpeed] = useState<BattleSpeed>(1);
   const [paused, setPaused] = useState(false);
@@ -95,6 +103,10 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
 
   const openYard = () => {
     setScreen('yard');
+  };
+  const openNotebook = () => {
+    setNotebookFrom(screen);
+    setScreen('notebook');
   };
   const { status, problem, profile } = journeyState;
   const run = profile?.run ?? null;
@@ -135,6 +147,22 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
         {!platform.ok && <p>{PLATFORM_ERROR_TEXT[platform.error.code]}</p>}
         <SaveLine save={save} onRetry={() => void saveSession.retry()} />
         {offlineReady && <p className="offline-line">{STRINGS.offlineReady}</p>}
+        {profile && (
+          <button type="button" className="secondary-action" onClick={openNotebook}>
+            {NOTEBOOK.open}
+          </button>
+        )}
+        {run && problem?.kind === 'run_blocked' && (
+          <AbandonRun
+            day={run.day}
+            locked={journeyState.busy}
+            onAbandon={() => {
+              void journey.act({ type: 'abandon_run' }, run.revision).then(() => {
+                yardRef.current?.focus({ preventScroll: true });
+              });
+            }}
+          />
+        )}
         {DeviceReport && scene === 'ready' && (
           <Suspense>
             <DeviceReport
@@ -162,6 +190,15 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
         ) : status === 'loading' ? (
           <button type="button" className="primary-action" aria-disabled="true">
             {JOURNEY.loading}
+          </button>
+        ) : problem?.kind === 'save' ? (
+          <button
+            type="button"
+            className="primary-action"
+            aria-disabled={journeyState.busy}
+            onClick={() => void journey.retry()}
+          >
+            {JOURNEY.saveRetry}
           </button>
         ) : (
           problem?.kind !== 'run_blocked' && (
@@ -235,6 +272,20 @@ export function App({ platform, saveSession, content, journey }: AppProps) {
           }}
           onPause={setPaused}
           onLeave={openYard}
+          onReplay={() => {
+            setScreen('map');
+          }}
+          onOpenNotebook={openNotebook}
+        />
+      ) : screen === 'notebook' ? (
+        <NotebookScreen
+          content={content}
+          attempts={profile?.attempts ?? NO_ATTEMPTS}
+          openQuestionId={(run && askedQuestionOf(content, run)?.question.id) ?? null}
+          sound={sound}
+          onLeave={() => {
+            setScreen(notebookFrom);
+          }}
         />
       ) : (
         <MapScreen

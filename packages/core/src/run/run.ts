@@ -3,6 +3,7 @@ import { availableOptions } from '../chapter/eligibility.ts';
 import { ok } from '../result.ts';
 import type { Result } from '../result.ts';
 import {
+  abandonRun,
   advance,
   applyEffects,
   battlePlayer,
@@ -132,7 +133,8 @@ export function applyCommand(
   if (commandId === '' || !Number.isFinite(at)) {
     return fail('invalid_command', commandId === '' ? 'commandId' : 'at');
   }
-  if (state.chapterId !== context.chapter.id || state.contentVersion !== context.contentVersion) {
+  const isAbandoned = action.type === 'abandon_run';
+  if (!isAbandoned && (state.chapterId !== context.chapter.id || state.contentVersion !== context.contentVersion)) {
     return fail('content_mismatch', `${state.chapterId}@${state.contentVersion}`);
   }
   if (state.phase.kind === 'finished') {
@@ -141,7 +143,8 @@ export function applyCommand(
   if (state.revision !== expectedRevision) {
     return fail('stale_revision', commandId);
   }
-  const step = runAction(context, { state, events: [] }, action);
+  const progress: Progress = { state, events: [] };
+  const step = isAbandoned ? ok(abandonRun(progress)) : runAction(context, progress, action);
   if (!step.ok) {
     return step;
   }

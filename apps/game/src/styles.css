@@ -435,6 +435,17 @@ body {
   cursor: pointer;
 }
 
+/* The end of a run comes first, the diary of its last day below it. */
+.outcome {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid var(--ink);
+}
+
+.outcome p + p {
+  margin-top: 0.25rem;
+}
+
 /* Side by side, so that their places can be compared at a glance. */
 .choices[data-pictures] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
