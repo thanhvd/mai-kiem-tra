@@ -3,3 +3,8 @@ export type { Err, Ok, Result } from './result.ts';
 export { availableOptions, eligibleCards, isConditionMet, RECENT_CARD_LIMIT } from './chapter/eligibility.ts';
 export { flagsAfter, rememberCard, storyTextKey } from './chapter/progress.ts';
 export type * from './chapter/definition.ts';
+export { SUPPORT_CARD_LIMIT } from './run/flow.ts';
+export { createRng, nextRandom } from './run/rng.ts';
+export type { Draw, RngState } from './run/rng.ts';
+export { applyCommand, createRun } from './run/run.ts';
+export type * from './run/types.ts';
