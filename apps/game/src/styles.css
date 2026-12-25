@@ -792,6 +792,11 @@ body {
     line-height: 1.2;
   }
 
+  /* A long name must not push the button below it off the screen. */
+  .actions .greet-action {
+    font-size: 0.8rem;
+  }
+
   .actions .secondary-action:only-child {
     padding-inline: 1rem;
   }
