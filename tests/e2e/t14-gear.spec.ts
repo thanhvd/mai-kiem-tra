@@ -4,6 +4,7 @@ import type { Locator, Page, TestInfo } from '@playwright/test';
 import { CHAPTER_ID } from '../../apps/game/src/journey/chapter.ts';
 import type { JourneySession } from '../../apps/game/src/journey/journey-session.ts';
 import { journeyOn, memoryStore, play } from '../journey/support.ts';
+import { scrollToEach } from './fit.ts';
 
 /*
  * The shipped bundle in desktop Chromium. Coins are earned in Node by the real session with a pinned
@@ -147,13 +148,11 @@ async function checkFit(page: Page, testInfo: TestInfo, label: string) {
   const story = await page.locator('.story').boundingBox();
   const size = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   expect(story?.height, label).toBeGreaterThanOrEqual(size * 1.75);
-  for (const control of await page.locator('main button').all()) {
-    await control.scrollIntoViewIfNeeded();
-    const box = await control.boundingBox();
-    expect(Math.min(box?.height ?? 0, box?.width ?? 0)).toBeGreaterThanOrEqual(44);
+  for (const { name, height, shortSide, visible } of await scrollToEach(page, 'main button')) {
+    expect(shortSide, `${label}: ${name}`).toBeGreaterThanOrEqual(44);
     // With large type a label can be taller than the text region, and is read by scrolling.
-    if ((box?.height ?? 0) < (story?.height ?? 0)) {
-      await expect(control).toBeInViewport({ ratio: 0.99 });
+    if (height < (story?.height ?? 0)) {
+      expect(visible, `${label}: ${name}`).toBeGreaterThanOrEqual(0.99);
     }
   }
   await page.locator('.story').evaluate((region) => {
