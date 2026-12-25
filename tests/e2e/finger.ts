@@ -63,7 +63,11 @@ export async function swipeUp(session: CDPSession, { frame }: Reading): Promise<
     session.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x, y: Math.round(y) }] });
 
   await touch('touchStart', from);
-  await Promise.all([0.25, 0.5, 0.75, 1].map((part) => touch('touchMove', from - (distance + TOUCH_SLOP) * part)));
+  // The browser guesses where the finger goes next, by up to half of its last step, and keeps that
+  // guess when no other step follows. So the last step is a small one, like a finger that stops.
+  const way = distance + TOUCH_SLOP;
+  const steps = [0.25, 0.5, 0.75, 1].map((part) => (way - 1) * part);
+  await Promise.all([...steps, way].map((moved) => touch('touchMove', from - moved)));
   await after(REST_MS, null);
   // Sent together, because on a slow page each answer takes several frames.
   const [, reading] = await Promise.all([

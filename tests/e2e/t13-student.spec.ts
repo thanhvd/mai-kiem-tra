@@ -8,6 +8,7 @@ import type { JourneySession } from '../../apps/game/src/journey/journey-session
 import { movesOf } from '../../apps/game/src/journey/moves.ts';
 import { askedQuestionOf } from '../../apps/game/src/journey/question.ts';
 import { CONTENT, journeyOn, memoryStore, play, runOf } from '../journey/support.ts';
+import { scrollToEach } from './fit.ts';
 
 /*
  * The shipped bundle in desktop Chromium. Where a test needs a run, it is played in Node by the real
@@ -186,17 +187,13 @@ async function checkFit(page: Page, testInfo: TestInfo, label: string) {
   const story = await page.locator('.story').boundingBox();
   const size = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   expect(story?.height, label).toBeGreaterThanOrEqual(size * 1.75);
-  for (const control of await page.locator('main button, main .option, main input').all()) {
-    // With large type an option can be taller than the text region, and is read by scrolling.
-    if (!(await control.evaluate((element) => element.matches('.option')))) {
-      await control.scrollIntoViewIfNeeded();
-      await expect(control).toBeInViewport({ ratio: 0.99 });
-    }
-    // The whole option is the target of its round mark.
-    if (!(await control.evaluate((element) => element.matches('[type="radio"]')))) {
-      const box = await control.boundingBox();
-      expect(Math.min(box?.height ?? 0, box?.width ?? 0)).toBeGreaterThanOrEqual(44);
-    }
+  // With large type an option can be taller than the text region, and is read by scrolling.
+  for (const { name, visible } of await scrollToEach(page, 'main button, main input')) {
+    expect(visible, `${label}: ${name}`).toBeGreaterThanOrEqual(0.99);
+  }
+  // The whole option is the target of its round mark.
+  for (const { name, shortSide } of await scrollToEach(page, 'main button, main .option, main input:not([type="radio"])')) {
+    expect(shortSide, `${label}: ${name}`).toBeGreaterThanOrEqual(44);
   }
   await page.locator('.story').evaluate((region) => {
     region.scrollTop = 0;

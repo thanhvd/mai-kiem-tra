@@ -353,6 +353,8 @@ body {
   height: 1.25rem;
   margin: 0;
   accent-color: var(--ink);
+  /* Reached with the keyboard, it stops short of the edge, so that the frame around it shows too. */
+  scroll-margin: 8px;
 }
 
 /* The round mark says it as well. */
@@ -777,6 +779,10 @@ body {
     padding-top: 4px;
     font-size: 0.8rem;
     line-height: 1.25;
+  }
+
+  .status {
+    line-height: 1.2;
   }
 
   .actions .primary-action,

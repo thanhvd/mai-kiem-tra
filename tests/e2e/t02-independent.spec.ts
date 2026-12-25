@@ -9,6 +9,8 @@ interface AudioSpy {
   /** Loudest sample currently leaving the game, and the loudest one so far. */
   level: number;
   peak: number;
+  /** When the last sound left the game, on the clock of the audio device. Looks back 0.7 seconds. */
+  lastHeardAt: () => number;
 }
 
 test.use({
@@ -55,7 +57,7 @@ async function centreOf(page: Page, selector: string): Promise<{ x: number; y: n
 
 async function spyOnAudio(page: Page) {
   await page.addInitScript(() => {
-    const spy: AudioSpy = { contexts: [], level: 0, peak: 0 };
+    const spy: AudioSpy = { contexts: [], level: 0, peak: 0, lastHeardAt: () => NaN };
     Object.assign(window, { audioSpy: spy });
     window.AudioContext = class extends window.AudioContext {
       constructor(options?: AudioContextOptions) {
@@ -87,6 +89,11 @@ async function spyOnAudio(page: Page) {
           return memory;
         });
         const past = new Float32Array(32768);
+        spy.lastHeardAt = () => {
+          history[0]?.getFloatTimeDomainData(past);
+          const silent = past.length - 1 - past.findLastIndex((sample) => Math.abs(sample) > 0.001);
+          return to.context.currentTime - silent / to.context.sampleRate;
+        };
         setInterval(() => {
           for (const memory of history) {
             memory.getFloatTimeDomainData(past);
@@ -210,7 +217,8 @@ test('T02-A rapid presses count once each and muting silences a playing sound', 
   await expect.poll(() => contextStates(page)).toEqual(['running']);
   await expect.poll(() => peek(page, 'audioSpy.level')).toBe(0);
 
-  // Timed inside the page, because the sound lasts only 300 ms.
+  // Timed inside the page, because the sound lasts only 300 ms, and by the clock of the audio
+  // device, because a busy page notices the silence late.
   const levels = await page.evaluate(async () => {
     const spy = Reflect.get(window, 'audioSpy') as AudioSpy;
     const heard = async (wanted: (level: number) => boolean) => {
@@ -222,10 +230,10 @@ test('T02-A rapid presses count once each and muting silences a playing sound', 
     };
     document.querySelector<HTMLElement>('.primary-action')?.click();
     const playing = await heard((level) => level > 0.05);
-    const mutedAt = performance.now();
+    const mutedAt = spy.contexts[0]?.currentTime ?? NaN;
     document.querySelector<HTMLElement>('.sound-toggle')?.click();
     const muted = await heard((level) => level === 0);
-    return { playing, muted, silentAfter: performance.now() - mutedAt };
+    return { playing, muted, silentAfter: (spy.lastHeardAt() - mutedAt) * 1000 };
   });
   expect(levels.playing).toBeGreaterThan(0.05);
   expect(levels.muted).toBe(0);
