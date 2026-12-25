@@ -1,0 +1,18 @@
+<!-- Placeholder, hand written for T09. The school bell. Feet rest on y=308. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <g stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M124 262V304H102M196 262V304H218" fill="none"/>
+    <circle cx="160" cy="262" r="24" fill="#c9653f"/>
+    <path d="M142 58Q142 30 160 30Q178 30 178 58" fill="none"/>
+    <path d="M160 52Q240 56 240 150Q240 208 272 234Q276 250 258 250H62Q44 250 48 234Q80 208 80 150Q80 56 160 52Z" fill="#ffc531"/>
+    <path d="M60 226H260" fill="none" stroke-width="5"/>
+  </g>
+  <path d="M106 130Q110 92 138 80" fill="none" stroke="#fff3cf" stroke-width="11" stroke-linecap="round"/>
+  <path d="M40 92Q22 122 36 156M20 78Q-2 122 16 172M280 92Q298 122 284 156M300 78Q322 122 304 172" fill="none" stroke="#e23b36" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#1c2b4a">
+    <ellipse cx="134" cy="146" rx="10" ry="15"/>
+    <ellipse cx="190" cy="146" rx="10" ry="15"/>
+  </g>
+  <path d="M112 120L146 132M212 120L178 132" stroke="#1c2b4a" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="162" cy="192" rx="24" ry="18" fill="#9d2b35" stroke="#1c2b4a" stroke-width="5"/>
+</svg>

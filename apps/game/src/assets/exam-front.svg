@@ -1,0 +1,21 @@
+<!-- Placeholder, hand written for T09. First page of the exam. Feet rest on y=308. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <g stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M120 270V304H98M200 270V304H222" fill="none"/>
+    <path d="M58 150L22 176L34 190M262 150L298 176L286 190" fill="none"/>
+    <path d="M60 24H228L262 58V276H60Z" fill="#fffdf5"/>
+    <path d="M228 24V58H262Z" fill="#d6deeb"/>
+  </g>
+  <path d="M84 52H172M84 74H140" stroke="#1c2b4a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M84 202H238M84 222H222M84 242H238" stroke="#4b86da" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#1c2b4a">
+    <ellipse cx="132" cy="124" rx="11" ry="15"/>
+    <ellipse cx="192" cy="124" rx="11" ry="15"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="136" cy="118" r="4"/>
+    <circle cx="196" cy="118" r="4"/>
+  </g>
+  <path d="M110 98L144 104M214 98L180 104" stroke="#1c2b4a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M136 164Q162 178 190 160" fill="none" stroke="#1c2b4a" stroke-width="6" stroke-linecap="round"/>
+</svg>

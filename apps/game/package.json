@@ -1,0 +1,34 @@
+{
+  "name": "@mkt/game",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "vite build",
+    "build:device": "vite build --mode device",
+    "build:trial": "vite build --mode trial",
+    "preview": "vite preview",
+    "preview:trial": "vite preview --mode trial --port 4180 --strictPort"
+  },
+  "dependencies": {
+    "@capacitor-community/sqlite": "9.0.0",
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1",
+    "@mkt/content": "0.0.0",
+    "@mkt/core": "0.0.0",
+    "@mkt/platform": "0.0.0",
+    "phaser": "4.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "vite": "8.4.5"
+  }
+}

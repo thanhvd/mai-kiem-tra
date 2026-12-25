@@ -1,0 +1,23 @@
+schema: spec-driven
+skillsScope: project
+context: |
+  Mai Kiểm Tra! là RPG học đường Việt Nam, tiếng Anh A1/A2 tự chọn.
+  Viết tài liệu tiếng Việt, giữ định danh tiếng Anh. Ưu tiên mã nguồn mở và chơi offline.
+  Đọc CLAUDE.md, docs/Mai-Kiem-Tra-Plan.md và docs/OPENSPEC-MATRIX.md.
+  Ánh xạ theo openspec/mkt-map.json. Phân biệt việc đang đề xuất và hành vi đã xác nhận.
+rules:
+  proposal:
+    - Ghi ticket, phạm vi, phụ thuộc, tác động và điều kiện nghiệm thu.
+  specs:
+    - Giữ các mã yêu cầu MKT-Txx-A/B. Mỗi scenario có WHEN và THEN quan sát được.
+  design:
+    - Ghi quyết định kỹ thuật, phương án kiểm lỗi và phục hồi.
+  tasks:
+    - Chỉ đánh dấu khi có bằng chứng. Giữ riêng các bước cần người thật.
+operations:
+  apply:
+    guidance:
+      - Chọn đúng tên thay đổi trong ánh xạ. Giữ tách biệt bằng chứng local và CI.
+  archive:
+    guidance:
+      - Kiểm tra phụ thuộc, kết quả thử và yêu cầu duyệt tay trước khi đồng bộ.

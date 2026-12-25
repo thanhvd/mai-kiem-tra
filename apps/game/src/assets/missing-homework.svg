@@ -1,0 +1,19 @@
+<!-- Placeholder, hand written for T09. A half-empty exercise book. Feet rest on y=308. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <g stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M118 268V304H96M202 268V304H224" fill="none"/>
+    <path d="M62 170L30 200L44 212M258 170L290 200L276 212" fill="none"/>
+    <path d="M66 48H250Q262 48 262 60V260Q262 272 250 272H66Q56 272 56 260V60Q56 48 66 48Z" fill="#2f9a7c"/>
+    <path d="M88 40H258V258H88Z" fill="#fffdf5"/>
+    <path d="M88 40V258" stroke="#e23b36" stroke-width="4"/>
+    <path d="M70 72H102M70 108H102M70 144H102M70 180H102M70 216H102" fill="none"/>
+  </g>
+  <path d="M112 70H232M112 92H206" stroke="#4b86da" stroke-width="5" stroke-linecap="round"/>
+  <path d="M112 212H240M112 232H240" stroke="#a9b4c8" stroke-width="4" stroke-linecap="round" stroke-dasharray="4 12"/>
+  <g fill="#1c2b4a">
+    <ellipse cx="150" cy="138" rx="10" ry="14"/>
+    <ellipse cx="206" cy="138" rx="10" ry="14"/>
+  </g>
+  <path d="M130 116L160 122M226 116L196 122" stroke="#1c2b4a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M152 176Q178 164 204 176Q202 196 178 196Q154 196 152 176Z" fill="#9d2b35" stroke="#1c2b4a" stroke-width="5" stroke-linejoin="round"/>
+</svg>

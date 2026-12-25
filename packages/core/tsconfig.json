@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Newer array methods such as toSorted are missing in older Android WebViews and are not polyfilled.
+    "lib": ["ES2022"]
+  },
+  "include": ["src"]
+}

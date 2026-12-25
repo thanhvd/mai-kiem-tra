@@ -1,0 +1,854 @@
+:root {
+  --ink: #1c2b4a;
+  --paper: #fffdf5;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  color: var(--ink);
+  background: #fbe7b2;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+
+.schoolyard {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 30rem);
+  height: 100vh;
+  height: 100dvh;
+  max-height: 60rem;
+  margin: 0 auto;
+  background: var(--paper);
+  container: schoolyard / size;
+}
+
+/* About 45% of the screen. Gives way to the text on short screens and with large type. */
+.scene {
+  position: relative;
+  flex: 0 0 calc(max(30%, min(45%, 100% - 24rem)) + var(--safe-top) / 2);
+  min-width: 0;
+  border-bottom: 3px solid var(--ink);
+}
+
+.scene-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The drawing buffer follows the pixel ratio, the element always fills its host. */
+.scene-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.sound-toggle {
+  position: absolute;
+  top: calc(var(--safe-top) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  width: clamp(48px, 3rem, 64px);
+  height: clamp(48px, 3rem, 64px);
+  padding: 8px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.sound-toggle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound-toggle .sound-toggle-speaker {
+  fill: currentcolor;
+}
+
+.panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px)
+    calc(var(--safe-left) + 16px);
+}
+
+/* Scrolls on its own, so the button below never leaves the screen. The shadow
+   at an edge shows that there is more text in that direction. */
+.story {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 12px 4px;
+  overflow: hidden auto;
+  overflow-wrap: break-word;
+  background:
+    linear-gradient(var(--paper) 30%, transparent) center top / 100% 32px no-repeat local,
+    linear-gradient(transparent, var(--paper) 70%) center bottom / 100% 32px no-repeat local,
+    linear-gradient(rgb(28 43 74 / 28%), transparent) center top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, rgb(28 43 74 / 28%)) center bottom / 100% 10px no-repeat scroll;
+}
+
+.story:focus-visible {
+  outline-offset: -3px;
+}
+
+.story h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.story p {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.story .save-line,
+.story .offline-line {
+  margin-top: 0.75rem;
+  font-size: 1rem;
+}
+
+.story .save-line:empty {
+  display: none;
+}
+
+.save-line p {
+  font-size: inherit;
+}
+
+.secondary-action {
+  min-height: 48px;
+  margin-top: 0.5rem;
+  padding: 0.4rem 1rem;
+  color: var(--ink);
+  background: #cfe8ff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.device-report {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 2px dashed var(--ink);
+  font-size: 0.875rem;
+  user-select: text;
+}
+
+.device-report h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.device-report dl,
+.device-report dd {
+  margin: 0;
+}
+
+.device-report dt {
+  margin-top: 0.4rem;
+  font-weight: 700;
+}
+
+.status {
+  flex: none;
+  margin: 0;
+  padding: 0 4px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.primary-action {
+  flex: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 1rem;
+  color: var(--ink);
+  background: #ffc531;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: transform 80ms ease-out;
+}
+
+.primary-action:active {
+  transform: translateY(3px);
+}
+
+.primary-action:focus-visible {
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 0 0 3px #fff;
+}
+
+[aria-disabled='true'] {
+  cursor: progress;
+}
+
+/* Two buttons share the bottom row. The one that moves on is the wider one, unless a long word
+   of the other needs the room. */
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.actions .primary-action {
+  flex: 3 1 0;
+  min-width: min-content;
+  padding-inline: 0.4rem;
+}
+
+.actions .secondary-action {
+  flex: 2 1 0;
+  min-width: min-content;
+  margin-top: 0;
+  padding-inline: 0.4rem;
+}
+
+/* While the player has to choose, it must not look like one of the answers. */
+.actions .secondary-action:only-child {
+  flex: 0 1 auto;
+  padding-inline: 1.5rem;
+}
+
+/* The name can be one long word. The button then takes a row of its own and breaks the word, instead
+   of growing out of the screen. Any other name leaves the width much as it was. */
+.actions .greet-action {
+  flex: 1 1 min-content;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  background: #cfe8ff;
+}
+
+/* With such a name the greeting is long as well. It then scrolls, and the buttons stay. */
+.panel:has(.greet-action) .status {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overflow-wrap: break-word;
+}
+
+.panel:has(.greet-action) .story {
+  min-height: calc(1.75rem + 24px);
+}
+
+.yard-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.yard-links + .note {
+  margin-top: 0.25rem;
+}
+
+.text-field label,
+.options legend {
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.text-field input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0.25rem 0;
+  padding: 0.2rem 0.75rem;
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.text-field input:read-only {
+  background: var(--paper);
+}
+
+.text-field input[aria-invalid='true'] {
+  border-color: #a3251b;
+}
+
+.story .field-error {
+  color: #a3251b;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.options {
+  min-width: 0;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.option-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 8px;
+  margin-top: 0.25rem;
+}
+
+.option {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.4rem 0.6rem;
+  background: #cfe8ff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.option input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+/* The round mark says it as well. */
+.option:has(:checked) {
+  background: #bfe6b8;
+}
+
+.option:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.option-detail {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.option[data-locked] {
+  background: none;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.options:disabled .option {
+  cursor: progress;
+}
+
+.gear-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gear {
+  padding: 0.5rem 0.6rem;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  line-height: 1.35;
+}
+
+.gear h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+/* The words "Đang mang" say it as well. */
+.gear[data-worn] {
+  background: #e3f4df;
+}
+
+.gear[data-locked] {
+  border-style: dashed;
+}
+
+.gear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+
+.gear-actions .secondary-action {
+  min-width: 0;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  line-height: 1.3;
+}
+
+.gear-actions .secondary-action[data-short] {
+  background: none;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.gear-missing {
+  font-weight: 600;
+}
+
+/* Always there for screen readers, but takes no room before there is something to say. */
+.bag-status:empty {
+  margin-top: -8px;
+}
+
+/* On or off is told by the tick as well as by the colour. */
+.secondary-action[aria-pressed='true'] {
+  background: #bfe6b8;
+}
+
+.secondary-action[aria-pressed='true']::before {
+  content: '✓ '; /* For browsers that do not know the silent form below. */
+  content: '✓ ' / '';
+}
+
+.map-button {
+  position: absolute;
+  top: calc(var(--safe-top) + 12px);
+  left: calc(var(--safe-left) + 12px);
+  margin: 0;
+}
+
+.stats {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+  padding: 8px 4px 0;
+  font-weight: 700;
+}
+
+.story h2 {
+  margin: 1rem 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.story .place,
+.story .note {
+  font-size: 1rem;
+}
+
+.story .prompt {
+  margin-top: 0.75rem;
+  font-weight: 700;
+}
+
+.diary,
+.days,
+.gains,
+.hints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diary > li {
+  margin-top: 0.5rem;
+  padding-left: 0.6rem;
+  border-left: 3px solid #ffc531;
+}
+
+.story .diary-choice {
+  font-weight: 700;
+}
+
+.gains li {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.gains li::before {
+  content: '★ ';
+  content: '★ ' / '';
+}
+
+.battle-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+}
+
+/* The line inside marks where the second page starts. */
+.hp-bar {
+  position: relative;
+  flex: 1 0 100%;
+  height: 14px;
+  overflow: hidden;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+}
+
+.hp-bar > span {
+  display: block;
+  height: 100%;
+  background: #e2574c;
+}
+
+.hp-bar > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink);
+}
+
+.battle-warning {
+  flex: 1 0 100%;
+  font-weight: 700;
+}
+
+.battle-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* All four on one line of a common phone. */
+.battle-tools .secondary-action {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0.25rem 0.3rem;
+  font-size: 0.9rem;
+}
+
+/* Whole sentences here, not only gains. */
+.battle-latest li::before {
+  content: none;
+}
+
+.skills {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skills li {
+  margin-top: 0.4rem;
+}
+
+/* Below the buttons of the scene. Lets taps through, since it covers nothing for long. */
+.battle-caption {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  left: 12px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 0.1rem 0.75rem;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+}
+
+.choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 0.5rem;
+}
+
+.choice {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  color: var(--ink);
+  background: #cfe8ff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* The end of a run comes first, the diary of its last day below it. */
+.outcome {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid var(--ink);
+}
+
+.outcome p + p {
+  margin-top: 0.25rem;
+}
+
+/* Side by side, so that their places can be compared at a glance. */
+.choices[data-pictures] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+}
+
+.choices[data-pictures] .choice {
+  padding: 0.25rem;
+  background: #fff;
+}
+
+.choice svg {
+  display: block;
+  width: 100%;
+  max-height: 9rem;
+}
+
+.question {
+  margin-top: 0.75rem;
+}
+
+.story .question p {
+  margin-top: 0.25rem;
+}
+
+.story .question p:empty {
+  margin: 0;
+}
+
+.story .question .english {
+  padding: 0.4rem 0.75rem;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font-size: 1.25rem;
+}
+
+/* The words say it as well. */
+.question[data-correct] {
+  padding: 0.6rem;
+  border-left: 6px solid #e08a1e;
+}
+
+.question[data-correct='true'] {
+  border-left-color: #3b9a4b;
+}
+
+.question-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.english-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 0.5rem;
+}
+
+.english-offer .note {
+  flex: 1 0 100%;
+}
+
+/* White, because answering is never the button to press. */
+.english-offer .secondary-action {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  background: #fff;
+  line-height: 1.3;
+}
+
+.english-offer .secondary-action span {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.days > li {
+  margin-top: 8px;
+}
+
+.days strong,
+.days span {
+  display: block;
+}
+
+.days summary {
+  display: block;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.days summary strong::before {
+  content: '▸ ';
+  content: '▸ ' / '';
+}
+
+.days details[open] summary strong::before {
+  content: '▾ ';
+  content: '▾ ' / '';
+}
+
+.days > li[data-day='locked'] {
+  padding-left: 0.75rem;
+  border-left: 3px dashed var(--ink);
+}
+
+/* A boss gets a bigger stage while the diary is folded away. */
+.schoolyard:has([data-layout='boss']) .scene {
+  flex-basis: calc(max(30%, min(55%, 100% - 22rem)) + var(--safe-top) / 2);
+}
+
+/* With large type the message takes room from the scene first, then scrolls, so that the
+   story keeps a line and the button below stays on the screen. */
+.schoolyard:has(.problem-line) .scene {
+  flex-basis: calc(max(20%, min(45%, 100% - 24rem)) + var(--safe-top) / 2);
+}
+
+.panel:has(.problem-line) .story {
+  min-height: calc(1.75rem + 24px);
+}
+
+.problem-line {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 3px solid #a3251b;
+  border-radius: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Large type on a small phone. Sizes in rem follow the type, and some system fonts are a fifth
+   wider than others. What stays on the screen gets smaller here, so that the story keeps its room. */
+@container schoolyard (max-width: 13rem) or (max-height: 13rem) {
+  .stats {
+    padding-top: 4px;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  .actions .primary-action,
+  .actions .secondary-action {
+    padding: 0.25rem;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .actions .secondary-action:only-child {
+    padding-inline: 1rem;
+  }
+
+  .choice {
+    padding: 0.25rem 0.4rem;
+    line-height: 1.25;
+  }
+
+  .option {
+    gap: 0.25rem;
+    padding: 0.2rem 0.3rem;
+    line-height: 1.2;
+  }
+
+  .battle-caption {
+    font-size: 0.8rem;
+  }
+}
+
+@container schoolyard (max-height: 19rem) {
+  .scene,
+  .schoolyard:has([data-layout='boss']) .scene {
+    flex-basis: calc(25% + var(--safe-top) / 2);
+  }
+
+  /* Repeated, or the scene of a boss would take the room of the message. */
+  .schoolyard:has(.problem-line) .scene {
+    flex-basis: calc(20% + var(--safe-top) / 2);
+  }
+}
+
+/* Phones held sideways are too short to stack the scene above the text. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .schoolyard {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .scene,
+  .schoolyard:has([data-layout='boss']) .scene,
+  .schoolyard:has(.problem-line) .scene {
+    flex-basis: 45%;
+    border-right: 3px solid var(--ink);
+    border-bottom: 0;
+  }
+
+  .sound-toggle {
+    right: 12px;
+  }
+
+  .panel {
+    padding-top: var(--safe-top);
+    padding-left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-action {
+    transition: none;
+  }
+
+  .primary-action:active {
+    transform: none;
+  }
+}

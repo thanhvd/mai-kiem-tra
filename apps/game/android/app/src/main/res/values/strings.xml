@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mai Kiểm Tra!</string>
+    <string name="title_activity_main">Mai Kiểm Tra!</string>
+    <string name="package_name">vn.maikiemtra.dev</string>
+    <string name="custom_url_scheme">vn.maikiemtra.dev</string>
+</resources>

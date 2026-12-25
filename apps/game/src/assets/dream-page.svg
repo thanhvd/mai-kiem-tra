@@ -1,0 +1,28 @@
+<!-- Placeholder, hand written for T09. An exercise book page drifting into a daydream. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 512">
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8f8fd8"/>
+      <stop offset="0.600" stop-color="#f3b7b0"/>
+      <stop offset="1" stop-color="#ffe3a6"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#fffdf5" stop-opacity="0.900"/>
+      <stop offset="1" stop-color="#fffdf5" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="ruled" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 31.500H32M31.500 0V32" stroke="#4b6fb5" stroke-width="1.500" opacity="0.350"/>
+      <path d="M0 8H32M0 16H32M0 24H32" stroke="#4b6fb5" stroke-width="0.800" opacity="0.200"/>
+    </pattern>
+  </defs>
+  <rect width="1024" height="512" fill="url(#dusk)"/>
+  <ellipse cx="512" cy="250" rx="430" ry="230" fill="url(#glow)"/>
+  <rect width="1024" height="512" fill="url(#ruled)"/>
+  <g fill="#fff" opacity="0.550">
+    <path d="M90 120Q98 90 130 96Q150 66 184 88Q220 80 226 112Q250 116 244 134H98Q84 132 90 120Z"/>
+    <path d="M770 96Q778 66 810 72Q830 42 864 64Q900 56 906 88Q930 92 924 110H778Q764 108 770 96Z"/>
+  </g>
+  <path d="M0 418Q256 396 512 416T1024 414V512H0Z" fill="#fffdf5"/>
+  <path d="M0 418Q256 396 512 416T1024 414" fill="none" stroke="#1c2b4a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M0 448H1024M0 480H1024" stroke="#4b6fb5" stroke-width="1.500" opacity="0.400"/>
+</svg>

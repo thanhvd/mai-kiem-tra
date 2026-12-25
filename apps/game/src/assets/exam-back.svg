@@ -1,0 +1,14 @@
+<!-- Placeholder, hand written for T09. The page that looked blank. Feet rest on y=308. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <g stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M120 270V304H98M200 270V304H222" fill="none"/>
+    <path d="M58 150L18 124L30 108M262 150L302 124L290 108" fill="none"/>
+    <path d="M60 58L94 24H262V276H60Z" fill="#ffe3dc"/>
+    <path d="M94 24V58H60Z" fill="#e9a9a0"/>
+  </g>
+  <path d="M146 60Q146 38 168 38Q190 38 190 58Q190 72 168 78V90" fill="none" stroke="#e23b36" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="168" cy="106" r="7" fill="#e23b36"/>
+  <path d="M100 126L152 140L108 156ZM224 126L172 140L216 156Z" fill="#e23b36" stroke="#1c2b4a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M112 172L128 184L144 172L162 184L180 172L196 184L212 172" fill="none" stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M84 258H238" stroke="#e23b36" stroke-width="5" stroke-linecap="round" stroke-dasharray="18 10"/>
+</svg>

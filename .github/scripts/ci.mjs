@@ -38,6 +38,7 @@ for (const role of roles) {
 const tickets = [...read('docs/MKT-ROUTING.md').matchAll(/^\| P[0-6] · T(\d{2}) \| `mkt-([a-z-]+)` \|/gm)];
 requireCheck(tickets.length === 28 && tickets.every(([, id, role], i) =>
   Number(id) === i + 1 && roles.includes(role)), 'Kiểm tra thứ tự T01–T28 và đầu mối');
+run('python3', '.github/scripts/check_specs.py');
 if (level === 0) {
   for (const file of ['package.json','package-lock.json','pnpm-lock.yaml','yarn.lock','bun.lock','bun.lockb',
     'apps','packages','src','services','tests','tools','index.html','android','ios']) {

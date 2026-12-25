@@ -1,0 +1,119 @@
+<!-- Placeholder, hand written for T02. The ground starts at y=340. Narrow screens show the middle half. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6cc3ec"/>
+      <stop offset="1" stop-color="#d9f1f3"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3c04f"/>
+      <stop offset="0.250" stop-color="#fbd873"/>
+      <stop offset="1" stop-color="#ffe59b"/>
+    </linearGradient>
+    <linearGradient id="yard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe2a8" stop-opacity="0.750"/>
+      <stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ray" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6c9" stop-opacity="0.700"/>
+      <stop offset="1" stop-color="#fff6c9" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="tiles" width="16" height="12" patternUnits="userSpaceOnUse">
+      <rect width="16" height="12" fill="#d9663f"/>
+      <path d="M0 2Q8 14 16 2" fill="#e67e52" stroke="#a8432b" stroke-width="1.500"/>
+    </pattern>
+    <pattern id="bricks" width="72" height="36" patternUnits="userSpaceOnUse">
+      <rect width="72" height="36" fill="#e39a72"/>
+      <rect x="2" y="2" width="33" height="15" rx="2" fill="#e9a57d"/>
+      <rect x="20" y="20" width="33" height="15" rx="2" fill="#dc9069"/>
+      <path d="M0 0H72M0 18H72M0 0V18M36 0V18M18 18V36M54 18V36" stroke="#c67a56" stroke-width="2"/>
+    </pattern>
+    <g id="window" stroke="#1c2b4a" stroke-width="2.500" stroke-linejoin="round">
+      <rect x="-20" y="0" width="40" height="54" fill="#315d6b"/>
+      <path d="M-20 27H20M0 0V54" stroke="#fff3cf"/>
+      <path d="M-20 0L-40 5V59L-20 54ZM20 0L40 5V59L20 54Z" fill="#2f9a7c"/>
+      <path d="M-37 16L-23 12M-37 26L-23 22M-37 36L-23 32M-37 46L-23 42M37 16L23 12M37 26L23 22M37 36L23 32M37 46L23 42" stroke="#1b6d59" stroke-width="2"/>
+    </g>
+    <g id="door" stroke="#1c2b4a" stroke-width="2.500" stroke-linejoin="round">
+      <rect x="-28" y="0" width="56" height="86" fill="#2f9a7c"/>
+      <path d="M0 0V86"/>
+      <path d="M-21 10H-7V36H-21ZM7 10H21V36H7ZM-21 46H-7V76H-21ZM7 46H21V76H7Z" fill="#48b795" stroke="#1b6d59" stroke-width="2"/>
+    </g>
+    <g id="tree" stroke-linejoin="round">
+      <path d="M-9 0Q-4-40-8-78H9Q5-40 11 0Z" fill="#8a5a3a" stroke="#1c2b4a" stroke-width="3"/>
+      <path d="M-62-86Q-84-112-56-132Q-58-168-22-168Q0-196 28-170Q62-170 60-136Q86-114 60-88Q36-62 0-74Q-36-60-62-86Z" fill="#5fa64a" stroke="#1c2b4a" stroke-width="3"/>
+      <path d="M-46-112Q-44-150-14-150Q8-174 30-150Q48-146 46-126Q20-140 0-122Q-22-134-46-112Z" fill="#93c95a"/>
+    </g>
+    <g id="pot" stroke="#1c2b4a" stroke-width="2.500" stroke-linejoin="round">
+      <path d="M0-22Q-28-30-26-52Q-8-50-2-34Q-6-60 4-70Q16-54 6-34Q14-50 28-48Q28-28 0-22Z" fill="#4d9a4a"/>
+      <path d="M-18-24H18L13 2H-13Z" fill="#c9653f"/>
+    </g>
+    <path id="petal" d="M0 0Q-7-7 0-11Q7-7 0 0Q8-4 11 2Q6 7 0 0Q0 8-7 8Q-9 1 0 0Z" fill="#e8402f"/>
+  </defs>
+
+  <rect width="1024" height="350" fill="url(#sky)"/>
+  <g fill="#fff" opacity="0.850">
+    <path d="M590 62Q596 40 620 44Q634 22 658 38Q684 32 688 54Q706 56 702 68H594Q586 68 590 62Z"/>
+    <path d="M120 58Q126 40 146 42Q160 24 180 38Q202 36 204 56Q216 60 212 68H124Q116 66 120 58Z"/>
+  </g>
+
+  <!-- Classroom block -->
+  <g stroke="#1c2b4a" stroke-width="3" stroke-linejoin="round">
+    <rect x="-10" y="130" width="1044" height="212" fill="url(#wall)"/>
+    <path d="M-10 86H1034V140H-10Z" fill="url(#tiles)"/>
+    <rect x="-10" y="82" width="1044" height="9" fill="#b94c32"/>
+    <rect x="-10" y="138" width="1044" height="8" fill="#fff3cf"/>
+  </g>
+  <path d="M-10 146H1034V160H-10Z" fill="#b9782d" opacity="0.350"/>
+  <g>
+    <use xlink:href="#window" x="64" y="164"/>
+    <use xlink:href="#window" x="192" y="164"/>
+    <use xlink:href="#window" x="320" y="164"/>
+    <use xlink:href="#window" x="448" y="164"/>
+    <use xlink:href="#window" x="576" y="164"/>
+    <use xlink:href="#window" x="704" y="164"/>
+    <use xlink:href="#window" x="832" y="164"/>
+    <use xlink:href="#window" x="960" y="164"/>
+    <use xlink:href="#window" x="64" y="266"/>
+    <use xlink:href="#door" x="192" y="256"/>
+    <use xlink:href="#window" x="320" y="266"/>
+    <use xlink:href="#door" x="448" y="256"/>
+    <use xlink:href="#window" x="576" y="266"/>
+    <use xlink:href="#door" x="704" y="256"/>
+    <use xlink:href="#window" x="832" y="266"/>
+    <use xlink:href="#door" x="960" y="256"/>
+  </g>
+  <g stroke="#1c2b4a" stroke-width="2.500" fill="#fff3cf">
+    <rect x="-10" y="234" width="1044" height="10"/>
+    <path d="M122 146H134V340H122ZM250 146H262V340H250ZM378 146H390V340H378ZM506 146H518V340H506ZM634 146H646V340H634ZM762 146H774V340H762ZM890 146H902V340H890Z"/>
+  </g>
+  <path d="M-10 244H1034V254H-10Z" fill="#b9782d" opacity="0.300"/>
+
+  <!-- Brick yard -->
+  <rect y="340" width="1024" height="172" fill="url(#bricks)"/>
+  <rect y="340" width="1024" height="172" fill="url(#yard)"/>
+  <path d="M0 340H1024V349H0Z" fill="#d8b48a" stroke="#1c2b4a" stroke-width="2.500"/>
+
+  <use xlink:href="#tree" x="80" y="352"/>
+  <use xlink:href="#tree" x="742" y="354"/>
+  <use xlink:href="#tree" x="940" y="350"/>
+  <use xlink:href="#pot" x="286" y="362"/>
+  <use xlink:href="#pot" x="352" y="360"/>
+  <use xlink:href="#pot" x="664" y="362"/>
+  <use xlink:href="#pot" x="840" y="362"/>
+
+  <!-- Sunlight -->
+  <path d="M1024 0L860 0L420 512H700ZM820 0H760L250 512H350Z" fill="url(#ray)" opacity="0.500"/>
+
+  <g>
+    <use xlink:href="#petal" x="300" y="424"/>
+    <use xlink:href="#petal" x="352" y="486"/>
+    <use xlink:href="#petal" x="410" y="398"/>
+    <use xlink:href="#petal" x="632" y="492"/>
+    <use xlink:href="#petal" x="690" y="414"/>
+    <use xlink:href="#petal" x="742" y="466"/>
+    <use xlink:href="#petal" x="180" y="462"/>
+    <use xlink:href="#petal" x="880" y="440"/>
+    <use xlink:href="#petal" x="70" y="410"/>
+  </g>
+</svg>

@@ -1,0 +1,106 @@
+<!-- Placeholder, hand written for T02, variants added for T13. Feet rest on y=308, right shoulder at (196,212).
+     A part with data-when is kept while one of the listed ids is chosen. See ASSETS.md. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <!-- Hair behind everything else -->
+  <g data-when="hair.bob hair.ponytail" fill="#29314a" stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path data-when="hair.bob" d="M160 54Q78 54 72 132Q66 168 76 190Q100 204 124 190H196Q220 204 244 190Q254 168 248 132Q242 54 160 54Z"/>
+    <path data-when="hair.ponytail" d="M106 62Q58 38 34 84Q18 126 42 168Q48 154 58 150Q62 114 102 92Z"/>
+    <path data-when="hair.ponytail" d="M80 72Q56 78 50 112" fill="none" stroke="#5a6788" stroke-width="5"/>
+  </g>
+  <g stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Backpack behind the body -->
+    <path d="M100 204Q104 192 122 192H200Q218 192 220 206L224 254Q222 266 208 266H112Q98 266 96 254Z" fill="#2f63b5"/>
+    <!-- Legs and shoes -->
+    <path data-when="body.boy" d="M122 246H198L200 294H168L161 268L153 294H120Z" fill="#33427a"/>
+    <g data-when="body.girl" fill="none">
+      <path d="M137 274V296M184 274V296" stroke-width="25"/>
+      <path d="M137 274V296M184 274V296" stroke="#ffd9b8" stroke-width="13"/>
+    </g>
+    <path d="M154 292V302Q154 308 146 308H112Q104 308 106 300Q108 292 122 290Z" fill="#fff"/>
+    <path d="M167 292V302Q167 308 175 308H209Q217 308 215 300Q213 292 199 290Z" fill="#fff"/>
+    <!-- Skirt, below the knee -->
+    <g data-when="body.girl">
+      <path d="M120 244H200L213 278Q160 290 107 278Z" fill="#33427a"/>
+      <path d="M138 260L133 279M160 262V281M182 260L187 279" fill="none" stroke-width="4"/>
+    </g>
+    <!-- Shirt -->
+    <g data-when="shirt.uniform">
+      <path d="M124 196Q160 184 196 196L204 254Q160 264 116 254Z" fill="#fffdf7"/>
+      <path d="M160 214V256" fill="none" stroke="#b9c3d6" stroke-width="3"/>
+    </g>
+    <g data-when="shirt.sport">
+      <path d="M124 196Q160 184 196 196L204 254Q160 264 116 254Z" fill="#25b3a4"/>
+      <path d="M118 236Q160 246 202 236L204 254Q160 264 116 254Z" fill="#fffdf7" stroke-width="4"/>
+    </g>
+    <g data-when="shirt.hoodie">
+      <path d="M124 196Q160 184 196 196L204 254Q160 264 116 254Z" fill="#ffc531"/>
+      <path d="M146 232H174L181 250Q160 254 139 250Z" fill="#f0a91f" stroke-width="4"/>
+    </g>
+    <!-- Backpack straps -->
+    <path d="M134 196Q128 220 132 250M186 196Q192 220 188 250" fill="none" stroke-width="15"/>
+    <path d="M134 198Q128 220 132 248M186 198Q192 220 188 248" fill="none" stroke="#4b86da" stroke-width="6"/>
+    <!-- Left arm -->
+    <path d="M106 232L100 256" fill="none" stroke-width="25"/>
+    <path d="M106 232L100 256" fill="none" stroke="#ffd9b8" stroke-width="13"/>
+    <path data-when="shirt.uniform" d="M124 198Q106 206 92 232L118 246L130 226Z" fill="#fffdf7"/>
+    <g data-when="shirt.sport">
+      <path d="M124 198Q106 206 92 232L118 246L130 226Z" fill="#25b3a4"/>
+      <path d="M98 222L123 237L118 246L92 232Z" fill="#fffdf7" stroke-width="4"/>
+    </g>
+    <g data-when="shirt.hoodie">
+      <path d="M124 198Q104 206 92 230L86 248Q98 258 112 256L130 226Z" fill="#ffc531"/>
+      <path d="M89 238L86 248Q98 258 112 256L117 247Q102 247 89 238Z" fill="#f0a91f" stroke-width="4"/>
+    </g>
+    <!-- Red scarf -->
+    <g data-when="shirt.uniform">
+      <path d="M128 192Q160 214 192 192L186 206Q160 222 134 206Z" fill="#e23b36"/>
+      <path d="M158 212L142 240L156 236L161 216L170 240L180 232L164 212Z" fill="#e23b36" stroke-width="5"/>
+    </g>
+    <!-- Sport collar -->
+    <path data-when="shirt.sport" d="M132 188L160 220L188 188Z" fill="#fffdf7"/>
+    <path data-when="shirt.sport" d="M144 188L160 207L176 188Z" fill="#ffd0a8" stroke-width="4"/>
+    <!-- Hood lying on the shoulders, with its cords -->
+    <g data-when="shirt.hoodie">
+      <path d="M114 200Q106 178 136 172H184Q214 178 206 200Q184 213 160 213Q136 213 114 200Z" fill="#f0a91f"/>
+      <path d="M150 212V226M170 212V226" fill="none" stroke-width="9"/>
+      <path d="M150 212V226M170 212V226" fill="none" stroke="#fffdf7" stroke-width="3"/>
+    </g>
+    <!-- Head -->
+    <ellipse cx="86" cy="136" rx="13" ry="15" fill="#ffd0a8"/>
+    <ellipse cx="234" cy="136" rx="13" ry="15" fill="#ffd0a8"/>
+    <ellipse cx="160" cy="128" rx="75" ry="65" fill="#ffe0c2"/>
+  </g>
+  <g fill="#ff9c8f" opacity="0.65">
+    <ellipse cx="112" cy="160" rx="12" ry="7"/>
+    <ellipse cx="208" cy="160" rx="12" ry="7"/>
+  </g>
+  <g fill="#1c2b4a">
+    <ellipse cx="131" cy="140" rx="10" ry="14"/>
+    <ellipse cx="189" cy="140" rx="10" ry="14"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="134.500" cy="134" r="4"/>
+    <circle cx="192.500" cy="134" r="4"/>
+  </g>
+  <!-- Eyelashes -->
+  <path data-when="body.girl" d="M125 131Q118 131 114 125M195 131Q202 131 206 125" fill="none" stroke="#1c2b4a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M143 160Q160 167 177 160Q175 183 160 183Q145 183 143 160Z" fill="#9d2b35" stroke="#1c2b4a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M151 177Q160 170 169 177Q160 183 151 177Z" fill="#ff8b85"/>
+  <!-- Hair in front of the face -->
+  <g data-when="hair.spiky">
+    <path d="M78 134L62 110L82 102L70 72L98 74L102 42L130 54Q138 20 174 14Q160 34 170 48L196 34L200 62L230 62L224 88L250 100L236 116L243 136L224 132L212 104L197 116L185 92L168 114L153 90L138 114L123 95L108 116L97 134Z"
+      fill="#29314a" stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M112 68Q132 60 150 66M176 62Q192 62 204 76" fill="none" stroke="#5a6788" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g data-when="hair.bob" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M76 190Q60 152 68 112Q78 42 160 40Q242 42 252 112Q260 152 244 190Q230 190 221 178Q231 146 222 114Q200 114 186 94Q160 116 98 114Q89 146 99 178Q90 190 76 190Z"
+      fill="#29314a" stroke="#1c2b4a" stroke-width="6"/>
+    <path d="M98 82Q114 62 146 58M196 62Q218 70 228 90" fill="none" stroke="#5a6788" stroke-width="5"/>
+  </g>
+  <g data-when="hair.ponytail" stroke="#1c2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M84 134Q62 42 160 40Q258 42 236 134Q222 128 217 106Q188 104 172 84Q150 110 103 108Q99 128 84 134Z" fill="#29314a"/>
+    <path d="M112 74Q130 60 152 58M192 62Q210 68 220 84" fill="none" stroke="#5a6788" stroke-width="5"/>
+    <!-- Hair tie -->
+    <path d="M90 52Q104 50 108 62Q106 80 92 90Q80 88 80 76Q88 66 90 52Z" fill="#ffc531"/>
+  </g>
+</svg>

@@ -47,3 +47,7 @@ Theo mục 10 và 11. Đính kèm đúng bằng chứng, phạm vi chưa đo và
 ## Bàn giao phiên
 
 Ghi file dở, kết quả gần nhất, test chưa chạy, cách tái hiện, việc tiếp theo và giới hạn người dùng đã đặt. Không ghi khóa, tên người thử, giọng nói hoặc dữ liệu nhận dạng.
+
+## Bằng chứng OpenSpec
+
+Ghi theo ticket và mã scenario Txx-A, Txx-B. Mỗi dòng gồm lệnh hoặc cách thử, kết quả, môi trường, tham chiếu bằng chứng đã lọc và phần còn thiếu. Không dùng mã mẫu làm bằng chứng. Ghi chủ thể xác nhận các bước duyệt tay. Không đăng dữ liệu cá nhân.

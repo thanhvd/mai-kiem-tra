@@ -121,3 +121,7 @@ Nếu dự án có file tiến độ thì cập nhật tại chỗ. Nếu chưa,
 ## 7. Bắt đầu ngay
 
 Chỉ dùng quy trình này khi được yêu cầu triển khai. Xác định đúng thư mục game, nguồn kế hoạch và tiến độ. Nếu đây là phiên đầu, cho một agent kiểm tra chỉ đọc công cụ build web, Android và iOS trong lúc bạn đối chiếu plan, lập bảng trạng thái và triển khai T01. Nếu repo đã có công việc, chọn ticket sớm nhất đáp ứng phụ thuộc. Công bố ngắn phạm vi đang làm, rồi thực hiện ngay. Không dừng để xin tôi duyệt lại các lựa chọn đã có trong plan. Khi một ticket đạt, tự tiếp tục việc kế tiếp trong phạm vi cho phép.
+
+## OpenSpec
+
+Đọc `docs/OPENSPEC.md`, `openspec/mkt-map.json` và change đang được giao. Báo kết quả theo Txx-A và Txx-B. Chọn tên từ ánh xạ, giao scope và mã scenario, tổng hợp bằng chứng vào checkpoint và cập nhật tasks.md. Để Python thực hiện đồng bộ sau CI. Không tự archive hoặc thay yêu cầu.

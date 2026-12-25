@@ -1,0 +1,568 @@
+{
+  "schemaVersion": 4,
+  "contentVersion": "0.2.0",
+  "status": "draft",
+  "id": "c3",
+  "titleKey": "c3.title",
+  "dayCount": 10,
+  "baseStats": { "maxHp": 100, "attack": 44, "critPercent": 10 },
+  "flags": [
+    "c3.flag.asked_lan",
+    "c3.flag.checked_desk",
+    "c3.flag.early_clue",
+    "c3.flag.pencil_trail",
+    "c3.flag.lent_umbrella",
+    "c3.flag.played_with_nam",
+    "c3.flag.shared_snack",
+    "c3.flag.read_message",
+    "c3.flag.library_clue",
+    "c3.flag.second_page",
+    "c3.flag.case_returned"
+  ],
+  "requiredFlags": ["c3.flag.pencil_trail", "c3.flag.library_clue", "c3.flag.case_returned"],
+  "xpRules": {
+    "perDay": 10,
+    "supportCardAt": [20, 60],
+    "rerollAt": 100,
+    "supportSkillIds": ["skill.support.deep_breath", "skill.support.extra_hint", "skill.support.quick_review"]
+  },
+  "rewards": { "firstClearCoins": 150, "replayCoins": 50, "firstClearItemId": "item.rare_pencil_case" },
+  "pools": [
+    {
+      "id": "c3.pool.schoolyard",
+      "cards": [
+        {
+          "id": "c3.card.sudden_rain",
+          "locationId": "location.schoolyard",
+          "weight": 1,
+          "textKey": "c3.card.sudden_rain.text",
+          "options": [
+            {
+              "id": "c3.card.sudden_rain.lend_umbrella",
+              "labelKey": "c3.card.sudden_rain.lend_umbrella.label",
+              "resultKey": "c3.card.sudden_rain.lend_umbrella.result",
+              "effects": [
+                { "type": "add_friendship", "companionId": "companion.lan", "amount": 1 },
+                { "type": "set_flag", "flagId": "c3.flag.lent_umbrella" }
+              ]
+            },
+            {
+              "id": "c3.card.sudden_rain.run_inside",
+              "labelKey": "c3.card.sudden_rain.run_inside.label",
+              "resultKey": "c3.card.sudden_rain.run_inside.result",
+              "effects": [{ "type": "heal", "amount": 8 }]
+            }
+          ]
+        },
+        {
+          "id": "c3.card.stray_shuttlecock",
+          "locationId": "location.schoolyard",
+          "weight": 1,
+          "textKey": "c3.card.stray_shuttlecock.text",
+          "options": [
+            {
+              "id": "c3.card.stray_shuttlecock.join_nam",
+              "labelKey": "c3.card.stray_shuttlecock.join_nam.label",
+              "resultKey": "c3.card.stray_shuttlecock.join_nam.result",
+              "effects": [
+                { "type": "add_friendship", "companionId": "companion.nam", "amount": 1 },
+                { "type": "set_flag", "flagId": "c3.flag.played_with_nam" }
+              ]
+            },
+            {
+              "id": "c3.card.stray_shuttlecock.watch",
+              "labelKey": "c3.card.stray_shuttlecock.watch.label",
+              "resultKey": "c3.card.stray_shuttlecock.watch.result",
+              "effects": [{ "type": "heal", "amount": 8 }]
+            }
+          ]
+        },
+        {
+          "id": "c3.card.last_snack",
+          "locationId": "location.schoolyard",
+          "weight": 1,
+          "textKey": "c3.card.last_snack.text",
+          "options": [
+            {
+              "id": "c3.card.last_snack.share",
+              "labelKey": "c3.card.last_snack.share.label",
+              "resultKey": "c3.card.last_snack.share.result",
+              "effects": [
+                { "type": "add_friendship", "companionId": "companion.lan", "amount": 1 },
+                { "type": "set_flag", "flagId": "c3.flag.shared_snack" }
+              ]
+            },
+            {
+              "id": "c3.card.last_snack.eat",
+              "labelKey": "c3.card.last_snack.eat.label",
+              "resultKey": "c3.card.last_snack.eat.result",
+              "effects": [{ "type": "heal", "amount": 8 }]
+            }
+          ]
+        }
+      ],
+      "fallback": {
+        "id": "c3.card.schoolyard_rest",
+        "locationId": "location.schoolyard",
+        "weight": 1,
+        "textKey": "c3.card.schoolyard_rest.text",
+        "options": [
+          {
+            "id": "c3.card.schoolyard_rest.sit",
+            "labelKey": "c3.card.schoolyard_rest.sit.label",
+            "resultKey": "c3.card.schoolyard_rest.sit.result",
+            "effects": [{ "type": "heal", "amount": 8 }]
+          }
+        ]
+      }
+    },
+    {
+      "id": "c3.pool.classroom",
+      "cards": [
+        {
+          "id": "c3.card.group_cleanup",
+          "locationId": "location.classroom",
+          "weight": 1,
+          "textKey": "c3.card.group_cleanup.text",
+          "options": [
+            {
+              "id": "c3.card.group_cleanup.help_nam",
+              "labelKey": "c3.card.group_cleanup.help_nam.label",
+              "resultKey": "c3.card.group_cleanup.help_nam.result",
+              "effects": [{ "type": "add_friendship", "companionId": "companion.nam", "amount": 1 }]
+            },
+            {
+              "id": "c3.card.group_cleanup.wipe_board",
+              "labelKey": "c3.card.group_cleanup.wipe_board.label",
+              "resultKey": "c3.card.group_cleanup.wipe_board.result",
+              "effects": [{ "type": "heal", "amount": 8 }]
+            }
+          ]
+        },
+        {
+          "id": "c3.card.paper_plane",
+          "locationId": "location.classroom",
+          "weight": 1,
+          "textKey": "c3.card.paper_plane.text",
+          "options": [
+            {
+              "id": "c3.card.paper_plane.return_it",
+              "labelKey": "c3.card.paper_plane.return_it.label",
+              "resultKey": "c3.card.paper_plane.return_it.result",
+              "effects": [{ "type": "add_friendship", "companionId": "companion.nam", "amount": 1 }]
+            },
+            {
+              "id": "c3.card.paper_plane.fly_it",
+              "labelKey": "c3.card.paper_plane.fly_it.label",
+              "resultKey": "c3.card.paper_plane.fly_it.result",
+              "effects": [{ "type": "heal", "amount": 8 }]
+            }
+          ]
+        },
+        {
+          "id": "c3.card.umbrella_back",
+          "locationId": "location.classroom",
+          "weight": 2,
+          "when": { "allFlags": ["c3.flag.lent_umbrella"], "noneFlags": [] },
+          "textKey": "c3.card.umbrella_back.text",
+          "options": [
+            {
+              "id": "c3.card.umbrella_back.chat",
+              "labelKey": "c3.card.umbrella_back.chat.label",
+              "resultKey": "c3.card.umbrella_back.chat.result",
+              "effects": [{ "type": "add_friendship", "companionId": "companion.lan", "amount": 1 }]
+            },
+            {
+              "id": "c3.card.umbrella_back.take_candy",
+              "labelKey": "c3.card.umbrella_back.take_candy.label",
+              "resultKey": "c3.card.umbrella_back.take_candy.result",
+              "effects": [{ "type": "heal", "amount": 8 }]
+            }
+          ]
+        }
+      ],
+      "fallback": {
+        "id": "c3.card.classroom_rest",
+        "locationId": "location.classroom",
+        "weight": 1,
+        "textKey": "c3.card.classroom_rest.text",
+        "options": [
+          {
+            "id": "c3.card.classroom_rest.nap",
+            "labelKey": "c3.card.classroom_rest.nap.label",
+            "resultKey": "c3.card.classroom_rest.nap.result",
+            "effects": [{ "type": "heal", "amount": 8 }]
+          }
+        ]
+      }
+    }
+  ],
+  "days": [
+    {
+      "id": "c3.d01",
+      "day": 1,
+      "titleKey": "c3.d01.title",
+      "locationId": "location.classroom",
+      "entry": "c3.d01.intro",
+      "nodes": [
+        {
+          "id": "c3.d01.intro",
+          "kind": "story",
+          "textKey": "c3.d01.intro.text",
+          "variants": [],
+          "effects": [],
+          "next": "c3.d01.investigate"
+        },
+        {
+          "id": "c3.d01.investigate",
+          "kind": "choice",
+          "textKey": "c3.d01.investigate.text",
+          "options": [
+            {
+              "id": "c3.d01.investigate.ask_lan",
+              "labelKey": "c3.d01.investigate.ask_lan.label",
+              "resultKey": "c3.d01.investigate.ask_lan.result",
+              "effects": [
+                { "type": "set_flag", "flagId": "c3.flag.asked_lan" },
+                { "type": "reveal_hint", "hintId": "hint.c3.library" }
+              ],
+              "next": "c3.d01.end"
+            },
+            {
+              "id": "c3.d01.investigate.check_desk",
+              "labelKey": "c3.d01.investigate.check_desk.label",
+              "resultKey": "c3.d01.investigate.check_desk.result",
+              "effects": [
+                { "type": "set_flag", "flagId": "c3.flag.checked_desk" },
+                { "type": "reveal_hint", "hintId": "hint.c3.torn_note" }
+              ],
+              "next": "c3.d01.end"
+            }
+          ]
+        },
+        { "id": "c3.d01.end", "kind": "end_day", "textKey": "c3.d01.end.text" }
+      ]
+    },
+    {
+      "id": "c3.d02",
+      "day": 2,
+      "titleKey": "c3.d02.title",
+      "locationId": "location.classroom",
+      "entry": "c3.d02.intro",
+      "nodes": [
+        {
+          "id": "c3.d02.intro",
+          "kind": "story",
+          "textKey": "c3.d02.intro.text",
+          "variants": [
+            {
+              "when": { "allFlags": ["c3.flag.checked_desk"], "noneFlags": [] },
+              "textKey": "c3.d02.intro.checked_desk"
+            }
+          ],
+          "effects": [],
+          "next": "c3.d02.find_object"
+        },
+        {
+          "id": "c3.d02.find_object",
+          "kind": "english",
+          "textKey": "c3.d02.find_object.text",
+          "opportunity": {
+            "id": "c3.opportunity.find_object",
+            "context": "context.find_object",
+            "objectives": {
+              "A1": "objective.a1.place_prepositions",
+              "A2": "objective.a2.identify_by_position"
+            }
+          },
+          "onCorrect": [
+            { "type": "set_flag", "flagId": "c3.flag.early_clue" },
+            { "type": "reveal_hint", "hintId": "hint.c3.footprints" }
+          ],
+          "next": "c3.d02.trail"
+        },
+        {
+          "id": "c3.d02.trail",
+          "kind": "story",
+          "textKey": "c3.d02.trail.text",
+          "variants": [
+            {
+              "when": { "allFlags": ["c3.flag.early_clue"], "noneFlags": [] },
+              "textKey": "c3.d02.trail.early_clue"
+            }
+          ],
+          "effects": [{ "type": "set_flag", "flagId": "c3.flag.pencil_trail" }],
+          "next": "c3.d02.end"
+        },
+        { "id": "c3.d02.end", "kind": "end_day", "textKey": "c3.d02.end.text" }
+      ]
+    },
+    {
+      "id": "c3.d03",
+      "day": 3,
+      "titleKey": "c3.d03.title",
+      "locationId": "location.classroom",
+      "entry": "c3.d03.intro",
+      "nodes": [
+        {
+          "id": "c3.d03.intro",
+          "kind": "story",
+          "textKey": "c3.d03.intro.text",
+          "variants": [],
+          "effects": [],
+          "next": "c3.d03.battle"
+        },
+        { "id": "c3.d03.battle", "kind": "battle", "enemyId": "enemy.scrap_paper", "next": "c3.d03.end" },
+        { "id": "c3.d03.end", "kind": "end_day", "textKey": "c3.d03.end.text" }
+      ]
+    },
+    {
+      "id": "c3.d04",
+      "day": 4,
+      "titleKey": "c3.d04.title",
+      "locationId": "location.schoolyard",
+      "entry": "c3.d04.intro",
+      "nodes": [
+        {
+          "id": "c3.d04.intro",
+          "kind": "story",
+          "textKey": "c3.d04.intro.text",
+          "variants": [],
+          "effects": [],
+          "next": "c3.d04.draw"
+        },
+        { "id": "c3.d04.draw", "kind": "draw", "poolId": "c3.pool.schoolyard", "next": "c3.d04.end" },
+        { "id": "c3.d04.end", "kind": "end_day", "textKey": "c3.d04.end.text" }
+      ]
+    },
+    {
+      "id": "c3.d05",
+      "day": 5,
+      "titleKey": "c3.d05.title",
+      "locationId": "location.schoolyard",
+      "entry": "c3.d05.intro",
+      "nodes": [
+        {
+          "id": "c3.d05.intro",
+          "kind": "story",
+          "textKey": "c3.d05.intro.text",
+          "variants": [],
+          "effects": [],
+          "next": "c3.d05.battle"
+        },
+        { "id": "c3.d05.battle", "kind": "battle", "enemyId": "enemy.ringing_bell", "next": "c3.d05.end" },
+        { "id": "c3.d05.end", "kind": "end_day", "textKey": "c3.d05.end.text" }
+      ]
+    },
+    {
+      "id": "c3.d06",
+      "day": 6,
+      "titleKey": "c3.d06.title",
+      "locationId": "location.schoolyard",
+      "entry": "c3.d06.intro",
+      "nodes": [
+        {
+          "id": "c3.d06.intro",
+          "kind": "story",
+          "textKey": "c3.d06.intro.text",
+          "variants": [],
+          "effects": [],
+          "next": "c3.d06.message"
+        },
+        {
+          "id": "c3.d06.message",
+          "kind": "english",
+          "textKey": "c3.d06.message.text",
+          "opportunity": {
+            "id": "c3.opportunity.message",
+            "context": "context.meeting",
+            "objectives": { "A1": "objective.a1.school_places", "A2": "objective.a2.changed_time" }
+          },
+          "onCorrect": [
+            { "type": "set_flag", "flagId": "c3.flag.read_message" },
+            { "type": "reveal_hint", "hintId": "hint.c3.meeting_words" }
+          ],
+          "next": "c3.d06.meet"
+        },
+        {
+          "id": "c3.d06.meet",
+          "kind": "story",
+          "textKey": "c3.d06.meet.text",
+          "variants": [
+            {
+              "when": { "allFlags": ["c3.flag.read_message"], "noneFlags": [] },
+              "textKey": "c3.d06.meet.read_message"
+            }
+          ],
+          "effects": [{ "type": "set_flag", "flagId": "c3.flag.library_clue" }],
+          "next": "c3.d06.end"
+        },
+        { "id": "c3.d06.end", "kind": "end_day", "textKey": "c3.d06.end.text" }
+      ]
+    },
+    {
+      "id": "c3.d07",
+      "day": 7,
+      "titleKey": "c3.d07.title",
+      "locationId": "location.classroom",
+      "entry": "c3.d07.intro",
+      "nodes": [
+        {
+          "id": "c3.d07.intro",
+          "kind": "story",
+          "textKey": "c3.d07.intro.text",
+          "variants": [],
+          "effects": [],
+          "next": "c3.d07.draw"
+        },
+        { "id": "c3.d07.draw", "kind": "draw", "poolId": "c3.pool.classroom", "next": "c3.d07.board_note" },
+        {
+          "id": "c3.d07.board_note",
+          "kind": "english",
+          "textKey": "c3.d07.board_note.text",
+          "opportunity": {
+            "id": "c3.opportunity.board_note",
+            "context": "context.classroom",
+            "objectives": {
+              "A1": "objective.a1.class_instructions",
+              "A2": "objective.a2.message_requests"
+            }
+          },
+          "onCorrect": [{ "type": "heal", "amount": 5 }],
+          "next": "c3.d07.battle"
+        },
+        { "id": "c3.d07.battle", "kind": "battle", "enemyId": "enemy.missing_homework", "next": "c3.d07.end" },
+        { "id": "c3.d07.end", "kind": "end_day", "textKey": "c3.d07.end.text" }
+      ]
+    },
+    {
+      "id": "c3.d08",
+      "day": 8,
+      "titleKey": "c3.d08.title",
+      "locationId": "location.library",
+      "entry": "c3.d08.intro",
+      "nodes": [
+        {
+          "id": "c3.d08.intro",
+          "kind": "story",
+          "textKey": "c3.d08.intro.text",
+          "variants": [
+            {
+              "when": { "allFlags": ["c3.flag.lent_umbrella"], "noneFlags": [] },
+              "textKey": "c3.d08.intro.lent_umbrella"
+            },
+            {
+              "when": { "allFlags": ["c3.flag.played_with_nam"], "noneFlags": [] },
+              "textKey": "c3.d08.intro.played_with_nam"
+            },
+            {
+              "when": { "allFlags": ["c3.flag.shared_snack"], "noneFlags": [] },
+              "textKey": "c3.d08.intro.shared_snack"
+            }
+          ],
+          "effects": [],
+          "next": "c3.d08.activity"
+        },
+        {
+          "id": "c3.d08.activity",
+          "kind": "choice",
+          "textKey": "c3.d08.activity.text",
+          "options": [
+            {
+              "id": "c3.d08.activity.study_lan",
+              "labelKey": "c3.d08.activity.study_lan.label",
+              "resultKey": "c3.d08.activity.study_lan.result",
+              "effects": [{ "type": "add_xp", "amount": 20 }],
+              "next": "c3.d08.end"
+            },
+            {
+              "id": "c3.d08.activity.shuttlecock",
+              "labelKey": "c3.d08.activity.shuttlecock.label",
+              "resultKey": "c3.d08.activity.shuttlecock.result",
+              "effects": [{ "type": "heal", "amount": 15 }],
+              "next": "c3.d08.end"
+            },
+            {
+              "id": "c3.d08.activity.search_case",
+              "labelKey": "c3.d08.activity.search_case.label",
+              "resultKey": "c3.d08.activity.search_case.result",
+              "effects": [
+                { "type": "set_flag", "flagId": "c3.flag.second_page" },
+                { "type": "reveal_hint", "hintId": "hint.c3.boss_armor" }
+              ],
+              "next": "c3.d08.end"
+            }
+          ]
+        },
+        { "id": "c3.d08.end", "kind": "end_day", "textKey": "c3.d08.end.text" }
+      ]
+    },
+    {
+      "id": "c3.d09",
+      "day": 9,
+      "titleKey": "c3.d09.title",
+      "locationId": "location.classroom",
+      "entry": "c3.d09.intro",
+      "nodes": [
+        {
+          "id": "c3.d09.intro",
+          "kind": "story",
+          "textKey": "c3.d09.intro.text",
+          "variants": [],
+          "effects": [],
+          "next": "c3.d09.main_skill"
+        },
+        {
+          "id": "c3.d09.main_skill",
+          "kind": "skill_pick",
+          "textKey": "c3.d09.main_skill.text",
+          "skillIds": ["skill.main.swift_writing", "skill.main.steady_mind", "skill.main.lucky_guess"],
+          "next": "c3.d09.end"
+        },
+        { "id": "c3.d09.end", "kind": "end_day", "textKey": "c3.d09.end.text" }
+      ]
+    },
+    {
+      "id": "c3.d10",
+      "day": 10,
+      "titleKey": "c3.d10.title",
+      "locationId": "location.classroom",
+      "entry": "c3.d10.intro",
+      "nodes": [
+        {
+          "id": "c3.d10.intro",
+          "kind": "story",
+          "textKey": "c3.d10.intro.text",
+          "variants": [
+            {
+              "when": { "allFlags": ["c3.flag.second_page"], "noneFlags": [] },
+              "textKey": "c3.d10.intro.second_page"
+            }
+          ],
+          "effects": [],
+          "next": "c3.d10.battle"
+        },
+        {
+          "id": "c3.d10.battle",
+          "kind": "battle",
+          "enemyId": "enemy.two_sided_exam",
+          "opportunity": {
+            "id": "c3.opportunity.boss",
+            "context": "context.boss",
+            "objectives": { "A1": "objective.a1.daily_routines", "A2": "objective.a2.past_events" }
+          },
+          "next": "c3.d10.case_returned"
+        },
+        {
+          "id": "c3.d10.case_returned",
+          "kind": "story",
+          "textKey": "c3.d10.case_returned.text",
+          "variants": [],
+          "effects": [{ "type": "set_flag", "flagId": "c3.flag.case_returned" }],
+          "next": "c3.d10.end"
+        },
+        { "id": "c3.d10.end", "kind": "end_chapter", "textKey": "c3.d10.end.text" }
+      ]
+    }
+  ]
+}

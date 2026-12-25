@@ -1,6 +1,31 @@
 # Mai Kiểm Tra! · Bộ prompt cho Claude Code
 
+[Autopilot v4 trên macOS](docs/AUTOPILOT.md) · Dùng `python3 automation/mkt.py check` trước khi khởi động. Không chạy song song CLI cũ.
+
+## Bản tích hợp OpenSpec v3
+
+**Đọc [quy trình hiện hành](docs/OPENSPEC.md) và [ma trận ticket](docs/OPENSPEC-MATRIX.md) trước khi chạy.** Repo `thanhvd/mai-kiem-tra` hiện công khai, đã khởi tạo Git và OpenSpec. Bỏ qua phần tạo repo mới và thiết lập private bên dưới khi làm việc với repo này. Cài OpenSpec CLI 2.4.1 và Python 3.11+ cho kiểm tra cục bộ, bên cạnh Node 24.13.0. GitHub Actions cài CLI riêng. Autopilot chạy từ `automation/mkt.py`. Không chạy v2 đồng thời. Mọi PR, mã, log Actions và artifact trên repo public cần phù hợp để công khai.
+
 Gồm một Orchestrator chạy trong phiên chính và chín agent chuyên trách theo dự án. Mỗi agent có mô tả, phạm vi, đầu vào, test, điều kiện dừng và cách báo cáo. Hệ thống gọi vai trò theo ticket để giảm chi phí và xung đột. Không cần khởi chạy mười cửa sổ.
+
+## Chạy mã game (từ T01)
+
+Cần đúng Node `24.13.0` (`.node-version`) và npm `11.6.2` (`packageManager`). Mọi phiên bản thư viện được ghim chính xác, chỉ có một `package-lock.json` ở gốc. Riêng `ci.mjs` cần thêm Python 3.11+ và OpenSpec CLI 2.4.1.
+
+| Lệnh ở gốc repo | Tác dụng |
+|---|---|
+| `npm ci` | Cài sạch từ lockfile |
+| `npm run dev` | Mở bản phát triển tại `127.0.0.1` |
+| `npm run typecheck` · `npm run lint` · `npm test` | Kiểm kiểu, lint và Vitest |
+| `npm run validate:content` | Kiểm schema, ID, tham chiếu và mọi đường đi của nội dung |
+| `npm run build:web` | Xuất web vào `apps/game/dist` |
+| `npm run test:e2e` | Playwright trên Chromium, tự build và mở server. Lần đầu chạy `./node_modules/.bin/playwright install chromium`. CI chạy lệnh này từ T11, với 3 luồng. Thêm `-- t11` để chỉ chạy một ticket |
+| `npm run ci:ios` · `npm run ci:android` | Build thử bản native sau `build:web`. iOS cần Xcode, Android cần JDK 21 và Android SDK. Không ký để phát hành |
+| `npm run build:device` | Bản web có bảng số đo cho [thử máy thật](docs/T03-DEVICE-TRIAL.md) |
+| `npm run trial` · `npm run playtest -- playtest-data/<tên>` | Bản thử có ghi số liệu tại máy, và tổng hợp phiếu cho [buổi thử với người chơi](docs/T12-PLAYTEST.md) |
+| `node .github/scripts/ci.mjs` | Cài sạch rồi chạy toàn bộ kiểm tra của mức CI hiện tại |
+
+`packages/core` là TypeScript thuần, lint chặn React, Phaser, DOM, đồng hồ và số ngẫu nhiên. `packages/platform` bọc Capacitor. `apps/game` chứa React và Phaser. `packages/content` chứa dữ liệu chương, bản dịch và bộ kiểm, xem [README riêng](packages/content/README.md).
 
 ## Dùng từ thư mục mới
 
@@ -50,6 +75,6 @@ Nếu chỉ muốn làm một ticket, yêu cầu “Chỉ xử lý T06 nếu đ�
 
 ## GitHub · bộ v3
 
-Đọc [hướng dẫn GitHub và CI/CD](docs/GITHUB-CICD.md) trước khi tạo repo hoặc tích hợp bộ v2. Giữ `.github`, `.claude`, `.node-version`, `CLAUDE.md` và `docs` ở gốc. Từ thư mục này, chạy `node .github/scripts/ci.mjs` bằng Node 24 để kiểm tra cấu trúc ban đầu. Từ T01 lệnh sẽ cài sạch dependency và chạy các script của dự án.
+Đọc [hướng dẫn GitHub và CI/CD](docs/GITHUB-CICD.md) trước khi tạo repo hoặc tích hợp bộ v2. Giữ `.github`, `.claude`, `.node-version`, `CLAUDE.md` và `docs` ở gốc. Từ thư mục này, chạy `node .github/scripts/ci.mjs` bằng Node 24.13.0. Lệnh này kiểm cấu trúc, cài sạch dependency rồi chạy các script của dự án.
 
-PR vào `main` chạy CI. Sau T01, push vào `main` tạo gói web nội bộ khi kiểm tra đạt. Build mobile và GitHub Release nháp cần bật riêng. Bộ này chưa chứa mã game và chưa kết nối repo từ xa.
+PR vào `main` chạy CI. Sau T01, push vào `main` tạo gói web nội bộ khi kiểm tra đạt. Build mobile và GitHub Release nháp cần bật riêng. Mã game hiện mới có cảnh sân trường thử của T02, chưa có nội dung chơi.

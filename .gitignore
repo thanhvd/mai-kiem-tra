@@ -2,6 +2,9 @@
 .DS_Store
 node_modules/
 dist/
+dist-trial/
+# Observations and logs of real players (docs/T12-PLAYTEST.md)
+playtest-data/
 coverage/
 playwright-report/
 test-results/
@@ -32,3 +35,7 @@ local.properties
 *.ipa
 google-services.json
 GoogleService-Info.plist
+
+# Local Python helper caches
+__pycache__/
+*.py[cod]
