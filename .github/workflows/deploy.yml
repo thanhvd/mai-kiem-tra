@@ -1,0 +1,43 @@
+# Deploy main to https://mai-kiem-tra.thanhvu.work after "MKT CI and delivery"
+# passes on a push to main (see deploy/README.md). The runner only opens SSH:
+# the build runs on the server, where the deploy key is a forced command.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [MKT CI and delivery]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: Deploy to mai-kiem-tra.thanhvu.work
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-main
+      cancel-in-progress: false
+    steps:
+      - name: Deploy on the server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::Add the DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS secrets (see deploy/README.md)."
+            exit 1
+          fi
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/known_hosts"
+          chmod 600 "$dir/key"
+          ssh -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o UserKnownHostsFile="$dir/known_hosts" -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 thanhvd@15.235.167.42 "$SHA"

@@ -39,3 +39,6 @@ GoogleService-Info.plist
 # Local Python helper caches
 __pycache__/
 *.py[cod]
+
+# Served site (built by scripts/deploy.sh)
+deploy/www/

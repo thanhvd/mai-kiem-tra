@@ -1,0 +1,17 @@
+name: mai-kiem-tra
+
+services:
+  mai-kiem-tra:
+    image: nginx:alpine
+    container_name: mai-kiem-tra
+    restart: unless-stopped
+    volumes:
+      - ./www:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./headers.conf:/etc/nginx/snippets/headers.conf:ro
+    networks:
+      - proxy-net
+
+networks:
+  proxy-net:
+    external: true
