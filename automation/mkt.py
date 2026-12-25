@@ -18,6 +18,9 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 ENGINE = ROOT / "automation/mkt-auto.py"
+# Updating the controller must not change the Git tree of a running campaign.
+if ROOT.parts[-3:] == (".git", "mkt-auto", "runner"):
+    ROOT = ROOT.parents[2]
 REPO = "thanhvd/mai-kiem-tra"
 BASE = "chore/openspec-autopilot-v3"
 LABEL = "com.thanhvd.mkt." + hashlib.sha256(os.fsencode(ROOT)).hexdigest()[:12]
